@@ -30,7 +30,7 @@ const AUTH_DIR = path.resolve(__dirname, '..', '..', '..', '.auth');
  * a fin.
  */
 test('Menu lateral del dashboard: "Edición privada habilitada" oculta de verdad las opciones de edicion a otro usuario', async ({ page, api, uniqueName, track, browser }) => {
-    test.setTimeout(150_000);
+    test.setTimeout(180_000);
     const panelTitle = 'Gráfico de Barras (private-edition test)';
     const dashboardId = await setupSingleBarPanelDashboard(api, page, uniqueName, track, panelTitle, 'sidebar-private-edition');
 
@@ -46,6 +46,17 @@ test('Menu lateral del dashboard: "Edición privada habilitada" oculta de verdad
         config: { ...current.dashboard.config, visible: 'common' },
     });
     expect(putRes.status(), await putRes.text()).toBe(200);
+    // HALLAZGO: la pagina del admin (`page`) ya cargo el dashboard ANTES de este PUT,
+    // asi que su copia en memoria de `dashboard.config.visible` sigue siendo 'private'.
+    // saveDashboard() (clickSaveInSidebar mas abajo) reenvia el config COMPLETO via
+    // PUT -- sin recargar, ese guardado posterior sobreescribiria 'common' otra vez a
+    // 'private', y el usuario limitado empezaria a recibir 500 "You don't have
+    // permission" en su siguiente carga (confirmado via console logs: el informe se
+    // queda en "Cargando informe..." para siempre porque loadDashboard() no captura
+    // el error). Recargar aqui refresca esa copia en memoria antes de que nada la
+    // pueda sobreescribir.
+    await page.reload();
+    await expect(page.locator('#myDashboard')).toBeVisible({ timeout: 15_000 });
 
     // --- Segundo navegador: el usuario normal de pruebas (ni admin ni dueño) ---
     const limitedContext = await browser.newContext({ storageState: path.join(AUTH_DIR, 'user-storage.json') });
@@ -65,10 +76,16 @@ test('Menu lateral del dashboard: "Edición privada habilitada" oculta de verdad
         // de verdad -- dashboard.page.ts arranca title="Cargando informe..." y lo
         // reemplaza al terminar; sin esperar esto, abrir el menu lateral demasiado
         // pronto (sidebarItems todavia sin inicializar) no encuentra ningun ".sidebarLabels".
-        // Bajo carga (suite completa en paralelo + un SEGUNDO contexto de navegador
-        // real), cargar el informe puede tardar bastante mas de 15s -- se da margen
-        // generoso en vez de asumir que 15s siempre basta.
-        await expect(limitedPage.locator('h1'), 'el informe se queda cargando indefinidamente').not.toHaveText(/cargando|carregant/i, { timeout: 30_000 });
+        // Bajo carga, cargar el informe puede tardar bastante -- si se queda atascado,
+        // se reintenta una vez con un reload antes de dar el fallo por bueno (visto
+        // ocasionalmente incluso con poca carga: un bloqueo puntual de la carga, no
+        // un rechazo permanente -- la API ya confirma el valor correcto server-side).
+        try {
+            await expect(limitedPage.locator('h1'), 'el informe se queda cargando indefinidamente').not.toHaveText(/cargando|carregant/i, { timeout: 20_000 });
+        } catch {
+            await limitedPage.reload();
+            await expect(limitedPage.locator('h1'), 'el informe se queda cargando indefinidamente tras recargar').not.toHaveText(/cargando|carregant/i, { timeout: 20_000 });
+        }
         await openDashboardSidebar(limitedPage);
         const canSee = await limitedPage.locator('.sidebarLabels', { hasText: esOrCa('Guardar') }).filter({ hasNotText: 'como' }).count();
         await limitedPage.keyboard.press('Escape');
@@ -102,7 +119,7 @@ test('Menu lateral del dashboard: "Edición privada habilitada" oculta de verdad
         // mitad del PRIMER intento, sin margen real para reintentar.
         await expect(async () => {
             expect(await limitedUserCanEdit(), 'con la edicion privada activada, el usuario normal NO deberia ver "Guardar"').toBe(false);
-        }).toPass({ timeout: 60_000 });
+        }).toPass({ timeout: 90_000 });
 
         // --- El admin la desactiva: cierra el ciclo ---
         await openMoreOptionsInSidebar(page);

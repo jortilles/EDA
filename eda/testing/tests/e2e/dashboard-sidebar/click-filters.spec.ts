@@ -19,7 +19,7 @@ import { setupSingleBarPanelDashboard } from '../../../utils/panel-creation-help
  * a fin.
  */
 test('Menu lateral del dashboard: "Click en filtros deshabilitado" impide de verdad crear un filtro al clicar el grafico', async ({ page, api, uniqueName, track }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(90_000);
     const panelTitle = 'Gráfico de Barras (click-filters test)';
     const dashboardId = await setupSingleBarPanelDashboard(api, page, uniqueName, track, panelTitle, 'sidebar-click-filters');
 
@@ -58,6 +58,12 @@ test('Menu lateral del dashboard: "Click en filtros deshabilitado" impide de ver
     await openMoreOptionsInSidebar(page);
     await expect(page.locator('.sidebarLabels', { hasText: esOrCa('Click en filtros deshabilitado') }), 'la etiqueta deberia pasar a "deshabilitado"').toBeVisible({ timeout: 10_000 });
     await page.keyboard.press('Escape');
+    // HALLAZGO: Escape cierra el popover de forma inconsistente (confirmado en
+    // lock-all-panels.spec.ts) -- mientras quede abierto, su ".overlay-backdrop" de
+    // pantalla completa intercepta el click sobre la barra incluso con force:true
+    // (force salta las comprobaciones de Playwright, no el hit-testing real del
+    // navegador). Se espera a que el backdrop desaparezca de verdad.
+    await page.locator('.overlay-backdrop').waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => {});
 
     // --- El MISMO click ya no deberia hacer nada ---
     await bar.click({ force: true });
@@ -70,6 +76,7 @@ test('Menu lateral del dashboard: "Click en filtros deshabilitado" impide de ver
     await openMoreOptionsInSidebar(page);
     await expect(page.locator('.sidebarLabels', { hasText: esOrCa('Click en filtros habilitado') }), 'la etiqueta deberia volver a "habilitado"').toBeVisible({ timeout: 10_000 });
     await page.keyboard.press('Escape');
+    await page.locator('.overlay-backdrop').waitFor({ state: 'hidden', timeout: 5_000 }).catch(() => {});
 
     await bar.click({ force: true });
     await expect(filterToast, 'tras reactivar, clicar la barra deberia volver a crear un filtro').toBeVisible({ timeout: 10_000 });

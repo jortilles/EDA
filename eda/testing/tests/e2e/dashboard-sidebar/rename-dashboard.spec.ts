@@ -48,17 +48,21 @@ test('Menu lateral del dashboard: renombrar el informe aplica y persiste el nuev
     // el click en vez de asumir que el primero siempre llega a tiempo.
     await openDashboardSidebar(page);
     const pencilButton = page.locator('button:has(eda-icon[name="pencil"])');
+    // La misma inestabilidad (Angular todavia asentando el swap input<->h4+boton)
+    // puede hacer que CUALQUIER paso de este tramo -- clicar el lapiz, encontrar el
+    // input, o rellenarlo -- se tope con un elemento a medio reemplazar. Se reintenta
+    // el tramo COMPLETO en vez de solo el primer paso.
     for (let attempt = 0; attempt < 3; attempt++) {
         try {
             await pencilButton.click({ timeout: 5_000 });
+            await expect(titleInput, 'no aparece el input de edicion de titulo (segundo intento)').toBeVisible({ timeout: 5_000 });
+            await titleInput.fill(newTitle, { timeout: 5_000 });
+            await titleInput.press('Enter');
             break;
         } catch {
             await openDashboardSidebar(page);
         }
     }
-    await expect(titleInput, 'no aparece el input de edicion de titulo (segundo intento)').toBeVisible({ timeout: 10_000 });
-    await titleInput.fill(newTitle);
-    await titleInput.press('Enter');
     await expect(titleHeading, 'el titulo no refleja el nuevo nombre tras Enter').toHaveText(newTitle, { timeout: 10_000 });
 
     await clickSaveInSidebar(page);

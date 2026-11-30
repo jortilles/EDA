@@ -49,9 +49,20 @@ test('Menu lateral del dashboard: "Nuevo filtro" crea y persiste un filtro globa
     // "vacio" bajo "Filtrat per"). Clicar el switch "Filtre autocomplete?" dos veces
     // (autocompleteFilterCheck() alterna isAutocompleted y lo escribe tambien en
     // globalFilter) lo deja en `false` de verdad, no solo "falsy".
+    // Un pequeño respiro entre los dos clicks: el switch tiene su propia transicion
+    // CSS (`transition-colors`) y, bajo carga, un segundo click demasiado pegado al
+    // primero puede no registrarse -- visto intermitente sin esta espera.
     const autocompleteSwitch = dialog.locator('button[role="switch"]').nth(1);
     await autocompleteSwitch.click();
+    await page.waitForTimeout(300);
     await autocompleteSwitch.click();
+    await page.waitForTimeout(300);
+    // Autocorrector: si por el motivo que sea (click perdido, transicion) no quedo
+    // en "false", se corrige en vez de asumir que los dos clicks siempre bastan.
+    if (await autocompleteSwitch.getAttribute('aria-checked') !== 'false') {
+        await autocompleteSwitch.click();
+        await page.waitForTimeout(300);
+    }
 
     // "#selectFilterValue" por si solo da un strict-mode violation: tanto el
     // <p-multiselect id="selectFilterValue"> como su <div> interno (PrimeNG) llevan

@@ -60,8 +60,12 @@ test('Menu lateral del dashboard: "Bloquear los paneles" bloquea TODOS los panel
             // desplazamiento tambien horizontal puede invadir la columna del otro
             // panel y que gridster revierta el drag por colision, dando un falso
             // "sin cambios" aunque el arrastre en si funcione (igual que
-            // compact-panels.spec.ts, que solo mueve en Y).
-            await page.mouse.move(startX, startY + 220, { steps: 15 });
+            // compact-panels.spec.ts, que solo mueve en Y). Con ambos paneles ya
+            // empaquetados en la misma fila, sin hueco debajo, un desplazamiento
+            // pequeño puede no bastar para cruzar a una celda de grid distinta y
+            // el drag vuelve a su sitio aunque SI estuviera desbloqueado -- se usa
+            // la misma distancia (400px) que ya funciona en compact-panels.spec.ts.
+            await page.mouse.move(startX, startY + 400, { steps: 15 });
             await page.mouse.up();
         }
         const after = await panel.evaluate((el: HTMLElement) => el.style.transform);
@@ -73,6 +77,13 @@ test('Menu lateral del dashboard: "Bloquear los paneles" bloquea TODOS los panel
     const lockButton = page.locator('.sidebarLabels', { hasText: esOrCa('Bloquear los paneles') });
     await expect(lockButton, 'no aparece la opcion "Bloquear los paneles" en el menu lateral').toBeVisible({ timeout: 10_000 });
     await lockButton.click();
+    // HALLAZGO: el popover del menu lateral se queda ABIERTO tras el toggle (no
+    // llama a hidePopover()) -- su ".overlay-backdrop" de pantalla completa
+    // intercepta el mousedown/mouseup de attemptDrag() antes de que lleguen al
+    // panel. Con los paneles BLOQUEADOS esto da igualmente "sin cambios" (resultado
+    // esperado, por la razon equivocada), pero con los paneles DESBLOQUEADOS
+    // enmascara que el arrastre real si funciona -- hay que cerrar el popover antes.
+    await page.keyboard.press('Escape');
 
     // --- Ambos paneles quedan bloqueados: sin handles de resize, y arrastrar no mueve nada ---
     await expect(panelA.locator('.gridster-item-resizable-handler'), 'el panel A deberia perder los handles de resize').toHaveCount(0);
@@ -100,6 +111,7 @@ test('Menu lateral del dashboard: "Bloquear los paneles" bloquea TODOS los panel
     // --- Desbloquear: cierra el ciclo en ambos paneles ---
     await openMoreOptionsInSidebar(page);
     await page.locator('.sidebarLabels', { hasText: esOrCa('Desbloquear los paneles') }).click();
+    await page.keyboard.press('Escape'); // mismo hallazgo: cerrar el popover antes de arrastrar
 
     await expect(panelA.locator('.gridster-item-resizable-handler'), 'el panel A deberia recuperar los handles de resize').not.toHaveCount(0);
     await expect(panelB.locator('.gridster-item-resizable-handler'), 'el panel B deberia recuperar los handles de resize').not.toHaveCount(0);
