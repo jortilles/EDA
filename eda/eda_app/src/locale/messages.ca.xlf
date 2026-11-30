@@ -6740,9 +6740,9 @@ Resum d'atributs
   <source>copiar URL pública</source>
   <target>copiar URL pública</target>
 </trans-unit>
-      <trans-unit id="preparingDependentFilters">
-        <source> filtros globales para la configuracion de los filtros dependientes: </source>
-        <target> filtres globals per a la configuració dels filtres dependents: </target>
+      <trans-unit id="preparingDependentFilters" datatype="html">
+        <source><x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span&gt;"/><x id="INTERPOLATION" equiv-text="{{dependentFilterGrid.length}}"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/> filtros globales para la configuracion de los filtros dependientes: </source>
+        <target><x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span&gt;"/><x id="INTERPOLATION" equiv-text="{{dependentFilterGrid.length}}"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/> filtres globals per a la configuració dels filtres dependents: </target>
       </trans-unit>
 <trans-unit id="vistaSeleccionador" datatype="html">
 <source>

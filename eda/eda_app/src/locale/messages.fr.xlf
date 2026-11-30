@@ -6711,9 +6711,9 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
   <source>copiar URL pública</source>
   <target>copier l'URL publique</target>
 </trans-unit>
-      <trans-unit id="preparingDependentFilters">
-        <source> filtros globales para la configuracion de los filtros dependientes: </source>
-        <target> filtres globaux pour la configuration des filtres dépendants : </target>
+      <trans-unit id="preparingDependentFilters" datatype="html">
+        <source><x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span&gt;"/><x id="INTERPOLATION" equiv-text="{{dependentFilterGrid.length}}"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/> filtros globales para la configuracion de los filtros dependientes: </source>
+        <target><x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span&gt;"/><x id="INTERPOLATION" equiv-text="{{dependentFilterGrid.length}}"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/> filtres globaux pour la configuration des filtres dépendants : </target>
       </trans-unit>
 <trans-unit id="vistaSeleccionador" datatype="html">
 <source>

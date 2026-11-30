@@ -194,6 +194,11 @@ export async function setupSingleBarPanelDashboard(
     await openDashboardSidebar(page);
     await clickSaveInSidebar(page);
     await expect(page.locator('.swal2-popup, .p-toast-message-success')).toBeVisible({ timeout: 20_000 });
+    // Deja que el toast de "guardado" de este setup termine de desaparecer antes de
+    // devolver el control -- si no, un test que compruebe su PROPIO toast justo
+    // despues (p.ej. por clase de severidad) puede toparse con DOS toasts a la vez
+    // (el de este guardado + el suyo), un strict-mode violation.
+    await page.locator('.p-toast-message-success').first().waitFor({ state: 'hidden', timeout: 10_000 }).catch(() => {});
 
     return dashboardId;
 }

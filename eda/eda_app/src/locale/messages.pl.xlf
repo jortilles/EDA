@@ -7222,9 +7222,9 @@ Po skonfigurowaniu możesz go wywołać w dowolnym momencie za pomocą przycisku
   <source>copiar URL pública</source>
   <target>skopiuj publiczny adres URL</target>
 </trans-unit>
-      <trans-unit id="preparingDependentFilters">
-        <source> filtros globales para la configuracion de los filtros dependientes: </source>
-        <target> globalne filtry do konfiguracji filtrów zależnych: </target>
+      <trans-unit id="preparingDependentFilters" datatype="html">
+        <source><x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span&gt;"/><x id="INTERPOLATION" equiv-text="{{dependentFilterGrid.length}}"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/> filtros globales para la configuracion de los filtros dependientes: </source>
+        <target><x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span&gt;"/><x id="INTERPOLATION" equiv-text="{{dependentFilterGrid.length}}"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/> globalne filtry do konfiguracji filtrów zależnych: </target>
       </trans-unit>
 <trans-unit id="vistaSeleccionador" datatype="html">
 <source>
