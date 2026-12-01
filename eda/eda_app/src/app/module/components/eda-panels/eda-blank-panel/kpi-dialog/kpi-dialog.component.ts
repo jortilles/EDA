@@ -11,6 +11,7 @@ import { FormsModule } from '@angular/forms';
 import { CommonModule } from '@angular/common';
 import { ColorPickerModule } from 'primeng/colorpicker';
 import { DropdownModule } from 'primeng/dropdown';
+import { InputSwitchModule } from 'primeng/inputswitch';
 import { MediaLibraryComponent } from '@eda/components/media-library/media-library.component';
 import { MediaSrcPipe } from '@eda/pipes/media-src.pipe';
 
@@ -20,7 +21,7 @@ import { MediaSrcPipe } from '@eda/pipes/media-src.pipe';
     selector: 'app-kpi-dialog',
     templateUrl: './kpi-dialog.component.html',
     styleUrls: ['./kpi-dialog.component.css'],
-    imports: [FormsModule, CommonModule, EdaDialog2Component, ColorPickerModule, PanelChartComponent, KpiMailConfigModal, DropdownModule, MediaLibraryComponent, MediaSrcPipe]
+    imports: [FormsModule, CommonModule, EdaDialog2Component, ColorPickerModule, PanelChartComponent, KpiMailConfigModal, DropdownModule, MediaLibraryComponent, MediaSrcPipe, InputSwitchModule]
 })
 export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewChecked, OnDestroy {
     @Input() controller: any;
@@ -50,14 +51,24 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
     public modifiedFontPoints: number = 0;
     /** true → Edalitics mode (numeric inputs below) | false → forks mode (hover +/- buttons on the KPI itself) */
     public readonly useHoverResize: boolean = !KPI_CONFIG.USE_EDALITICS_SIZE_LOGIC;
-    /** Edalitics mode only (plain kpi / kpi+chart, not kpitrend/kpideviation): image-vs-text and independent value/suffix scales. */
+    /** Edalitics mode only (plain kpi / kpi+chart); imageScale also reused as-is by kpideviation (both modes). */
     public imageScale: number = KPI_CONFIG.IMAGE_DEFAULT_SCALE;
     public valueFontScale: number = KPI_CONFIG.DEFAULT_FONT_SCALE;
     public sufixFontScale: number = KPI_CONFIG.DEFAULT_FONT_SCALE;
+    /** kpitrend/kpideviation only: auxiliary texts and the increment/decrement row, each independently
+     *  resizable - both modes, no hover equivalent (the texts are too small to hover individually).
+     *  Same percentage-scale mechanism as the Edalitics image/value/suffix scales below. */
+    public auxFontScale: number = KPI_CONFIG.DEFAULT_FONT_SCALE;
+    public deltaFontScale: number = KPI_CONFIG.DEFAULT_FONT_SCALE;
     public readonly fontScaleMin = KPI_CONFIG.MIN_FONT_SCALE;
     public readonly fontScaleMax = KPI_CONFIG.MAX_FONT_SCALE;
     public readonly imageScaleMin = KPI_CONFIG.IMAGE_MIN_SCALE;
-    public readonly imageScaleMax = KPI_CONFIG.IMAGE_MAX_SCALE;
+    /** kpideviation's image lives in a fixed-width column and only its own fill fraction scales -
+     *  capped at 250% of its default fill so it can't dwarf the number; plain kpi/kpi+chart keep the
+     *  full configured max. */
+    public get imageScaleMax(): number {
+        return this.isKpiDeviation ? Math.min(0.5, KPI_CONFIG.IMAGE_MAX_SCALE) : KPI_CONFIG.IMAGE_MAX_SCALE;
+    }
     public readonly scaleStep = 0.1;
     public previewAspectRatio: string = '4/3';
     public previewBoxStyle: any = {};
@@ -72,6 +83,8 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
     public kpiTextColor: string = '';
     public prefixImage: string = '';  // base64 data URI (legacy) or media library url
     public mediaPickerOpen: boolean = false;
+    /** kpitrend/kpideviation only: corner roundness of the bars. */
+    public roundedBars: boolean = true;
 
     public currentAlert = null;
     public canIRunAlerts: boolean = false;
@@ -122,7 +135,7 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
     }
 
     get tabCount(): number {
-        return 1 + (this.showGraphTab ? 1 : 0) + (!this.isKpiTrend ? 1 : 0);
+        return 2 + (this.showGraphTab ? 1 : 0);
     }
 
     /** Live suffix value, to only show its size control once there's actually a suffix to size. */
@@ -135,14 +148,34 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
         return !this.isKpiTrend && !this.isKpiDeviation;
     }
 
-    /** Value size: plain kpi / kpi+chart, Edalitics mode only — forks adjusts it via the hover +/- on the KPI itself instead. */
+    /** Value size: plain kpi / kpi+chart and kpideviation (both use valueFontScale), Edalitics mode only — forks adjusts it via the hover +/- on the KPI itself instead. */
     get showValueSizeControl(): boolean {
-        return !this.useHoverResize && !this.isKpiTrend && !this.isKpiDeviation;
+        return !this.useHoverResize && !this.isKpiTrend;
     }
 
-    /** Old single numeric "Tamaño" input: kpitrend/kpideviation only, Edalitics mode only (unchanged). */
+    /** Old single numeric "Tamaño" input: kpitrend only (kpideviation moved to valueFontScale, same as plain kpi), Edalitics mode only. */
     get showLegacySizeControl(): boolean {
-        return !this.useHoverResize && (this.isKpiTrend || this.isKpiDeviation);
+        return !this.useHoverResize && this.isKpiTrend;
+    }
+
+    /** kpideviation only, both modes: prefix image width-share and suffix size - reuses plain kpi's imageScale/sufixFontScale fields/controls. */
+    get showDeviationImageSufixControls(): boolean {
+        return this.isKpiDeviation;
+    }
+
+    /** kpitrend/kpideviation only, both modes: auxiliary texts and the increment/decrement row. */
+    get showAuxDeltaControls(): boolean {
+        return this.isKpiTrend || this.isKpiDeviation;
+    }
+
+    /** kpitrend/kpideviation only: bar corner roundness toggle. */
+    get showRoundedBarsControl(): boolean {
+        return this.isKpiTrend || this.isKpiDeviation;
+    }
+
+    /** Alerts: kpitrend and kpideviation both threshold a percentage (vsPercent), not a plain value. */
+    get isPercentThreshold(): boolean {
+        return this.isKpiTrend || this.isKpiDeviation;
     }
 
     constructor(
@@ -210,12 +243,15 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
         this.imageScale = typeof config.imageScale === 'number' ? config.imageScale : KPI_CONFIG.IMAGE_DEFAULT_SCALE;
         this.valueFontScale = typeof config.valueFontScale === 'number' ? config.valueFontScale : KPI_CONFIG.DEFAULT_FONT_SCALE;
         this.sufixFontScale = typeof config.sufixFontScale === 'number' ? config.sufixFontScale : KPI_CONFIG.DEFAULT_FONT_SCALE;
+        this.auxFontScale = typeof config.auxFontScale === 'number' ? config.auxFontScale : KPI_CONFIG.DEFAULT_FONT_SCALE;
+        this.deltaFontScale = typeof config.deltaFontScale === 'number' ? config.deltaFontScale : KPI_CONFIG.DEFAULT_FONT_SCALE;
         // '' would show as red in p-colorPicker (its default hue when no valid hex is bound) -
         // fall back to the same defaults the KPI itself actually renders with when unset.
         this.originalKpiBackgroundColor = config.backgroundColor || '';
         this.kpiBackgroundColor = config.backgroundColor || '#ffffff';
         this.kpiTextColor = config.kpiColor || '#000000';
         this.prefixImage = config.prefixImage || '';
+        this.roundedBars = config.roundedBars ?? true;
         this.isKpiTrend = this.panelChartConfig.chartType === 'kpitrend';
         this.isKpiDeviation = this.panelChartConfig.chartType === 'kpideviation';
         this.activeTab = 'aspecto';
@@ -283,20 +319,26 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
             this.applyColorsToChart();
         }
 
+        const kpiInject = this.panelChartComponent.componentRef.instance.inject;
         this.onClose(EdaDialogCloseEvent.UPDATE, {
             alerts: this.alerts,
-            sufix: this.panelChartComponent.componentRef.instance.inject.sufix || '',
+            sufix: kpiInject.sufix || '',
             edaChart: this.edaChart,
             chartType: this.panelChartConfig.chartType,
             chartSubType: this.panelChartConfig.edaChart,
             assignedColors: [...this.assignedColors],
             modifiedFontPoints: this.modifiedFontPoints,
             imageScale: this.imageScale,
-            valueFontScale: this.valueFontScale,
+            // Read from the live instance when available: kpideviation changes it via the
+            // hover +/- directly on the preview, bypassing this dialog's own tracked property.
+            valueFontScale: kpiInject?.valueFontScale ?? this.valueFontScale,
             sufixFontScale: this.sufixFontScale,
+            auxFontScale: this.auxFontScale,
+            deltaFontScale: this.deltaFontScale,
             backgroundColor: this.kpiBackgroundColorTouched ? this.kpiBackgroundColor : this.originalKpiBackgroundColor,
             kpiColor: this.kpiTextColor,
             prefixImage: this.prefixImage,
+            roundedBars: this.roundedBars,
             graphOptions: this.showGraphTab ? this.buildGraphFieldsPatch() : undefined,
         });
     }
@@ -588,7 +630,11 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
         this.valueFontScale = Math.min(this.fontScaleMax, Math.max(this.fontScaleMin, (newValue ?? this.valueFontScale) || KPI_CONFIG.DEFAULT_FONT_SCALE));
         const instance = this.panelChartComponent.componentRef.instance;
         instance.inject.valueFontScale = this.valueFontScale;
-        this.panelChartComponent.componentRef.changeDetectorRef.detectChanges();
+        if (this.isKpiDeviation) {
+            instance.updateChart?.();
+        } else {
+            this.panelChartComponent.componentRef.changeDetectorRef.detectChanges();
+        }
     }
 
     setSufixFontScale(newValue?: number): void {
@@ -602,7 +648,59 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
         this.imageScale = Math.min(this.imageScaleMax, Math.max(this.imageScaleMin, (newValue ?? this.imageScale) || KPI_CONFIG.IMAGE_DEFAULT_SCALE));
         const instance = this.panelChartComponent.componentRef.instance;
         instance.inject.imageScale = this.imageScale;
+        if (this.isKpiDeviation) {
+            instance.updateChart?.();
+        } else {
+            this.panelChartComponent.componentRef.changeDetectorRef.detectChanges();
+        }
+    }
+
+    /** kpitrend only: live-updates the bar dataset's corner roundness in the preview. */
+    applyRoundedBars(): void {
+        if (this.isKpiDeviation) {
+            // No Chart.js dataset here - the deviation bar is plain CSS, driven straight off inject.
+            const instance = this.panelChartComponent?.componentRef?.instance;
+            if (instance?.inject) {
+                instance.inject.roundedBars = this.roundedBars;
+                instance.updateChart?.();
+            }
+            return;
+        }
+        const instance = this.panelChartComponent?.componentRef?.instance;
+        if (instance?.inject) {
+            instance.inject.roundedBars = this.roundedBars;
+        }
+        const chartContent = this.panelChartComponent?.componentRef?.instance?.inject?.edaChart;
+        if (chartContent?.chartDataset) {
+            const bar = chartContent.chartDataset.find((d: any) => d.type === 'bar');
+            if (bar) bar.borderRadius = this.roundedBars ? 6 : 0;
+            if (chartContent) chartContent.useRoundedBars = this.roundedBars;
+        }
         this.panelChartComponent.componentRef.changeDetectorRef.detectChanges();
+    }
+
+    /** kpitrend/kpideviation only: auxiliary texts/delta row size controls - same percentage-scale
+     *  mechanism (10% steps, KPI_CONFIG-bounded) as plain kpi's Edalitics image/value/suffix scales. */
+    setAuxFontScale(newValue?: number): void {
+        this.auxFontScale = Math.min(this.fontScaleMax, Math.max(this.fontScaleMin, (newValue ?? this.auxFontScale) || KPI_CONFIG.DEFAULT_FONT_SCALE));
+        this._applyAuxDeltaToInstance();
+    }
+
+    setDeltaFontScale(newValue?: number): void {
+        this.deltaFontScale = Math.min(this.fontScaleMax, Math.max(this.fontScaleMin, (newValue ?? this.deltaFontScale) || KPI_CONFIG.DEFAULT_FONT_SCALE));
+        this._applyAuxDeltaToInstance();
+    }
+
+    private _applyAuxDeltaToInstance(): void {
+        const instance = this.panelChartComponent?.componentRef?.instance;
+        if (!instance?.inject) return;
+        instance.inject.auxFontScale = this.auxFontScale;
+        instance.inject.deltaFontScale = this.deltaFontScale;
+        if (this.isKpiDeviation) {
+            instance.updateChart?.();
+        } else {
+            this.panelChartComponent.componentRef.changeDetectorRef.detectChanges();
+        }
     }
 
     /** Collapse/expand toggle for the "Tamaño"/"Estilo visual" cards - forks mode (useHoverResize) only. */
@@ -616,6 +714,10 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
     resetSizeSection(): void {
         this.setSufixFontScale(KPI_CONFIG.DEFAULT_FONT_SCALE);
         this.setImageScale(KPI_CONFIG.IMAGE_DEFAULT_SCALE);
+        if (this.isKpiTrend || this.isKpiDeviation) {
+            this.setAuxFontScale(KPI_CONFIG.DEFAULT_FONT_SCALE);
+            this.setDeltaFontScale(KPI_CONFIG.DEFAULT_FONT_SCALE);
+        }
     }
 
     resetAppearanceSection(): void {
@@ -625,5 +727,9 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
         this.updateKpiTextColor();
         this.prefixImage = '';
         this.updatePrefixImage();
+        if (this.isKpiTrend || this.isKpiDeviation) {
+            this.roundedBars = true;
+            this.applyRoundedBars();
+        }
     }
 }

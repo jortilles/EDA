@@ -3409,6 +3409,26 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
         <source>Reducir tamaño</source>
         <target>Réduire la taille</target>
       </trans-unit>
+      <trans-unit id="kpiDeviationVsLabel" datatype="html">
+        <source>Vs.</source>
+        <target>Vs.</target>
+      </trans-unit>
+      <trans-unit id="addUnitsTitle" datatype="html">
+        <source>Añadir unidades</source>
+        <target>Ajouter des unités</target>
+      </trans-unit>
+      <trans-unit id="increaseKpiAuxSize" datatype="html">
+        <source>Tamaño de los textos auxiliares (%)</source>
+        <target>Taille des textes auxiliaires (%)</target>
+      </trans-unit>
+      <trans-unit id="increaseKpiDeltaSize" datatype="html">
+        <source>Tamaño de la variación (%)</source>
+        <target>Taille de la variation (%)</target>
+      </trans-unit>
+      <trans-unit id="kpiRoundedBars" datatype="html">
+        <source>Bordes redondeados</source>
+        <target>Coins arrondis</target>
+      </trans-unit>
       <trans-unit id="kpiIncreaseFontSize" datatype="html">
         <source>Aumentar tamaño</source>
         <target>Augmenter la taille</target>
@@ -5030,6 +5050,7 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
 </trans-unit>
   <trans-unit id="trendTitleYear"><source>Año actual</source><target>Année en cours</target></trans-unit>
   <trans-unit id="trendTitleMonth"><source>Mes actual</source><target>Mois en cours</target></trans-unit>
+  <trans-unit id="trendWeekChartLabel"><source>Sem</source><target>Sem</target></trans-unit>
   <trans-unit id="trendTitleWeek"><source>Semana actual</source><target>Semaine en cours</target></trans-unit>
   <trans-unit id="trendTitleDay"><source>Hoy</source><target>Aujourd'hui</target></trans-unit>
   <trans-unit id="trendTitlePeriod"><source>Período actual</source><target>Période en cours</target></trans-unit>

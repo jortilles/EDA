@@ -4401,6 +4401,26 @@ Once configured you can invoke it whenever you want from the button.</target>
         <source>Reducir tamaño</source>
         <target>Decrease size</target>
       </trans-unit>
+      <trans-unit id="kpiDeviationVsLabel" datatype="html">
+        <source>Vs.</source>
+        <target>Vs.</target>
+      </trans-unit>
+      <trans-unit id="addUnitsTitle" datatype="html">
+        <source>Añadir unidades</source>
+        <target>Add units</target>
+      </trans-unit>
+      <trans-unit id="increaseKpiAuxSize" datatype="html">
+        <source>Tamaño de los textos auxiliares (%)</source>
+        <target>Auxiliary text size (%)</target>
+      </trans-unit>
+      <trans-unit id="increaseKpiDeltaSize" datatype="html">
+        <source>Tamaño de la variación (%)</source>
+        <target>Variation size (%)</target>
+      </trans-unit>
+      <trans-unit id="kpiRoundedBars" datatype="html">
+        <source>Bordes redondeados</source>
+        <target>Rounded corners</target>
+      </trans-unit>
       <trans-unit id="kpiIncreaseFontSize" datatype="html">
         <source>Aumentar tamaño</source>
         <target>Increase size</target>
@@ -5596,6 +5616,7 @@ Once configured you can invoke it whenever you want from the button.</target>
 </trans-unit>
 <trans-unit id="trendTitleYear"><source>Año actual</source><target>Current Year</target></trans-unit>
 <trans-unit id="trendTitleMonth"><source>Mes actual</source><target>Current Month</target></trans-unit>
+<trans-unit id="trendWeekChartLabel"><source>Sem</source><target>Wk</target></trans-unit>
 <trans-unit id="trendTitleWeek"><source>Semana actual</source><target>Current Week</target></trans-unit>
 <trans-unit id="trendTitleDay"><source>Hoy</source><target>Today</target></trans-unit>
 <trans-unit id="trendTitlePeriod"><source>Período actual</source><target>Current Period</target></trans-unit>

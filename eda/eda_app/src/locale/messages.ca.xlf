@@ -3436,6 +3436,26 @@ Resum d'atributs
         <source>Reducir tamaño</source>
         <target>Reduir mida</target>
       </trans-unit>
+      <trans-unit id="kpiDeviationVsLabel" datatype="html">
+        <source>Vs.</source>
+        <target>Vs.</target>
+      </trans-unit>
+      <trans-unit id="addUnitsTitle" datatype="html">
+        <source>Añadir unidades</source>
+        <target>Afegir unitats</target>
+      </trans-unit>
+      <trans-unit id="increaseKpiAuxSize" datatype="html">
+        <source>Tamaño de los textos auxiliares (%)</source>
+        <target>Mida dels textos auxiliars (%)</target>
+      </trans-unit>
+      <trans-unit id="increaseKpiDeltaSize" datatype="html">
+        <source>Tamaño de la variación (%)</source>
+        <target>Mida de la variació (%)</target>
+      </trans-unit>
+      <trans-unit id="kpiRoundedBars" datatype="html">
+        <source>Bordes redondeados</source>
+        <target>Vores arrodonides</target>
+      </trans-unit>
       <trans-unit id="kpiIncreaseFontSize" datatype="html">
         <source>Aumentar tamaño</source>
         <target>Augmentar mida</target>
@@ -5062,6 +5082,7 @@ Resum d'atributs
 </trans-unit>
   <trans-unit id="trendTitleYear"><source>Año actual</source><target>Any actual</target></trans-unit>
   <trans-unit id="trendTitleMonth"><source>Mes actual</source><target>Mes actual</target></trans-unit>
+  <trans-unit id="trendWeekChartLabel"><source>Sem</source><target>Set</target></trans-unit>
   <trans-unit id="trendTitleWeek"><source>Semana actual</source><target>Setmana actual</target></trans-unit>
   <trans-unit id="trendTitleDay"><source>Hoy</source><target>Avui</target></trans-unit>
   <trans-unit id="trendTitlePeriod"><source>Período actual</source><target>Període actual</target></trans-unit>

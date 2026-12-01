@@ -30,14 +30,12 @@
           Gráfico
         </button>
         }
-        @if (!isKpiTrend) {
-          <button
-            class="kpi-tab-btn"
-            [class.kpi-tab-btn--active]="activeTab === 'alerts'"
-            (click)="setActiveTab('alerts')" i18n="@@kpiAlerts">
-          Alertas
-        </button>
-        }
+        <button
+          class="kpi-tab-btn"
+          [class.kpi-tab-btn--active]="activeTab === 'alerts'"
+          (click)="setActiveTab('alerts')" i18n="@@kpiAlerts">
+        Alertas
+      </button>
       </div>
 
       <!-- Tab content scrollable -->
@@ -98,6 +96,36 @@
                                 class="w-1/2 px-3 py-2 border rounded-md bg-white text-center" />
                               </div>
                             }
+                            @if (showDeviationImageSufixControls && currentSufix) {
+                              <div class="inline-flex w-full gap-4 items-center justify-between">
+                                <span i18n="@@increaseKpiSufixSize">Tamaño del sufijo (%, relativo al KPI)</span>
+                                <input type="number" [ngModel]="sufixFontScale * 100" [min]="fontScaleMin * 100" [max]="fontScaleMax * 100" [step]="scaleStep * 100"
+                                  (ngModelChange)="setSufixFontScale($event / 100)"
+                                  class="w-1/2 px-3 py-2 border rounded-md bg-white text-center" />
+                                </div>
+                              }
+                              @if (showDeviationImageSufixControls && prefixImage) {
+                                <div class="inline-flex w-full gap-4 items-center justify-between">
+                                  <span i18n="@@increaseKpiImageSize">Tamaño de la imagen (% del ancho)</span>
+                                  <input type="number" [ngModel]="imageScale * 100" [min]="imageScaleMin * 100" [max]="imageScaleMax * 100" [step]="scaleStep * 100"
+                                    (ngModelChange)="setImageScale($event / 100)"
+                                    class="w-1/2 px-3 py-2 border rounded-md bg-white text-center" />
+                                  </div>
+                                }
+                                @if (showAuxDeltaControls) {
+                                  <div class="inline-flex w-full gap-4 items-center justify-between">
+                                    <span i18n="@@increaseKpiAuxSize">Tamaño de los textos auxiliares (%)</span>
+                                    <input type="number" [ngModel]="auxFontScale * 100" [min]="fontScaleMin * 100" [max]="fontScaleMax * 100" [step]="scaleStep * 100"
+                                      (ngModelChange)="setAuxFontScale($event / 100)"
+                                      class="w-1/2 px-3 py-2 border rounded-md bg-white text-center" />
+                                    </div>
+                                    <div class="inline-flex w-full gap-4 items-center justify-between">
+                                      <span i18n="@@increaseKpiDeltaSize">Tamaño de la variación (%)</span>
+                                      <input type="number" [ngModel]="deltaFontScale * 100" [min]="fontScaleMin * 100" [max]="fontScaleMax * 100" [step]="scaleStep * 100"
+                                        (ngModelChange)="setDeltaFontScale($event / 100)"
+                                        class="w-1/2 px-3 py-2 border rounded-md bg-white text-center" />
+                                      </div>
+                                    }
                           </div>
                         }
                       </div>
@@ -178,6 +206,13 @@
                                           }
                                         </div>
                                       </div>
+
+                                      @if (showRoundedBarsControl) {
+                                        <div class="space-y-2 flex items-center gap-3 md:col-span-2">
+                                          <label class="text-sm font-medium" i18n="@@kpiRoundedBars">Bordes redondeados</label>
+                                          <p-inputSwitch [(ngModel)]="roundedBars" (onChange)="applyRoundedBars()"></p-inputSwitch>
+                                        </div>
+                                      }
 
                                     </div>
                                   }
@@ -642,7 +677,7 @@
                                         }
 
                                         <!-- TAB: Alerts -->
-                                        @if (activeTab === 'alerts' && !isKpiTrend) {
+                                        @if (activeTab === 'alerts') {
                                           <div class="space-y-6">
                                             <div class="grid gap-6">
 
@@ -685,17 +720,17 @@
 
                                                     <div class="space-y-3">
                                                       <label for="value" class="text-sm font-medium">
-                                                        @if (isKpiDeviation) {
+                                                        @if (isPercentThreshold) {
                                                           <span i18n="@@thresholdValuePercent">Valor umbral (%)</span>
                                                         } @else {
                                                           <span i18n="@@thresholdValue">Valor umbral</span>
                                                         }
                                                       </label>
                                                       <input id="value" type="text"
-                                                        [placeholder]="isKpiDeviation ? 'Ej: -10' : 'Ej: 50.5'"
+                                                        [placeholder]="isPercentThreshold ? 'Ej: -10' : 'Ej: 50.5'"
                                                         [(ngModel)]="value" class="w-full px-3 py-2 border rounded-md bg-white" />
                                                         <p class="text-xs text-slate-500 italic">
-                                                          @if (isKpiDeviation) {
+                                                          @if (isPercentThreshold) {
                                                             <span i18n="@@deviationPercTrigAlert">% de desviación que activará la alerta (ej: -10 = cuando la desviación sea inferior al -10%)</span>
                                                           } @else {
                                                             <span i18n="@@numValTrigAlert">Valor numérico que activará la alerta</span>
@@ -727,13 +762,13 @@
                                                         <div class="mt-4 flex items-center justify-between">
                                                           <div class="text-sm text-slate-600">
                                                             <span class="font-medium" i18n="@@alertsPreview">Vista previa: </span>
-                                                            @if (isKpiDeviation) {
+                                                            @if (isPercentThreshold) {
                                                               <span i18n="@@whenKpiDeviationIs">Cuando el % es</span>
                                                             } @else {
                                                               <span i18n="@@valueKPI">Cuando el valor KPI es</span>
                                                             }
                                                             <span class="font-mono">{{operand}}</span> que
-                                                            <span class="font-mono">{{value || "X"}}{{ isKpiDeviation ? '%' : '' }}</span>,
+                                                            <span class="font-mono">{{value || "X"}}{{ isPercentThreshold ? '%' : '' }}</span>,
                                                             <span class="ml-1 font-medium" [style.color]="color" i18n="@@textChangeColor">el texto cambiará a este color</span>
                                                           </div>
                                                           <button (click)="addAlert()"

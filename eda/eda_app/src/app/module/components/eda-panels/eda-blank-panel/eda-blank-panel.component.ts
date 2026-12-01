@@ -1,5 +1,5 @@
 // Angular
-import { Component, Input, Output, EventEmitter, ViewChild, OnInit, OnChanges, SimpleChanges, inject, computed, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, ElementRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ViewChild, OnInit, OnChanges, AfterViewChecked, SimpleChanges, inject, computed, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, NgClass } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { DragDropModule, CdkDrag, CdkDragDrop, moveItemInArray, transferArrayItem, copyArrayItem } from '@angular/cdk/drag-drop';
@@ -15,7 +15,7 @@ import { ConfirmationService, SharedModule } from 'primeng/api';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TreeModule } from 'primeng/tree';
 // Eda config
-import { AGG_TYPES, NULL_VALUE, EMPTY_VALUE, SHOW_LOCK_IN_PANEL_HEADER, SHOW_HIDDEN_FIELDS_BUTTON, SHOW_HIDDEN_FIELDS_BUTTON_ADMIN_ONLY, ALLOWED_QUERY_MODES, SHOW_WHAT_IF, ALLOWED_JOIN_TYPES } from '@eda/configs/customizable/customizable_merged';
+import { AGG_TYPES, NULL_VALUE, EMPTY_VALUE, SHOW_LOCK_IN_PANEL_HEADER, SHOW_HIDDEN_FIELDS_BUTTON, SHOW_HIDDEN_FIELDS_BUTTON_ADMIN_ONLY, ALLOWED_QUERY_MODES, SHOW_WHAT_IF, ALLOWED_JOIN_TYPES, KPI_CONFIG } from '@eda/configs/customizable/customizable_merged';
 import { resolveQueryMode } from '@eda/shared/utils/query-mode.util';
 
 import {Column, EdaPanel, InjectEdaPanel } from '@eda/models/model.index';
@@ -25,7 +25,6 @@ import { PanelOptions } from './panel-utils/panel-menu-options';
 import { TableConfig } from './panel-charts/chart-configuration-models/table-config';
 import { ChartConfig } from './panel-charts/chart-configuration-models/chart-config';
 import { KpiConfig } from './panel-charts/chart-configuration-models/kpi-config';
-import { KpiDeviationConfig } from './panel-charts/chart-configuration-models/kpi-deviation-config';
 import { DynamicTextConfig } from './panel-charts/chart-configuration-models/dynamicText-config';
 import { LinkedDashboardProps } from '@eda/components/eda-panels/eda-blank-panel/link-dashboards/link-dashboard-props';
 // Eda Services
@@ -128,7 +127,7 @@ export const QUERY_MODE_LABELS: any[] = [
     styleUrls: ['./eda-blank-panel.component.css'],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EdaBlankPanelComponent implements OnInit, OnChanges {
+export class EdaBlankPanelComponent implements OnInit, OnChanges, AfterViewChecked {
     /** Reference to the dashboard root element (used for image capture during Excel export) */
     public elRef = inject(ElementRef);
 
@@ -639,6 +638,27 @@ public tableNodeExpand(event: any): void {
         panel.resizeEnabled = locked;
         this.dashboard.gridsterOptions.api?.optionsChanged();
         this.dashboardService.setNotSaved(true);
+        this.refreshKpiResizeControls();
+    }
+
+    ngAfterViewChecked(): void {
+        this.refreshKpiResizeControls();
+    }
+
+    /**
+     * forks mode only (KPI_CONFIG.USE_EDALITICS_SIZE_LOGIC === false): keeps the KPI's hover +/- resize
+     * buttons visible only while the panel is editable and unlocked.
+     */
+    private refreshKpiResizeControls(): void {
+        if (KPI_CONFIG.USE_EDALITICS_SIZE_LOGIC) return;
+        const chartType = this.panelChartConfig?.chartType;
+        if (!chartType?.startsWith('kpi')) return;
+        const instance = this.panelChart?.componentRef?.instance;
+        if (!instance?.inject) return;
+        const desired = this.isEditable() && !this.isPanelLocked();
+        if (instance.inject.showResizeControls !== desired) {
+            instance.inject.showResizeControls = desired;
+        }
     }
 
     isClickFiltersEnabled(): boolean {
@@ -1891,17 +1911,62 @@ public tableNodeExpand(event: any): void {
                 backgroundColor: response.backgroundColor || '',
                 kpiColor: response.kpiColor || '',
                 prefixImage: response.prefixImage || '',
-                modifiedFontPoints: response.modifiedFontPoints || 0,
+                sufix: response.sufix || '',
+                valueFontScale: response.valueFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE,
                 alertLimits: response.alerts || [],
+                roundedBars: response.roundedBars ?? true,
+                imageScale: response.imageScale,
+                sufixFontScale: response.sufixFontScale,
+                auxFontScale: response.auxFontScale,
+                deltaFontScale: response.deltaFontScale,
             };
-            const config = new ChartConfig(new KpiDeviationConfig({
+            const config = new ChartConfig(new KpiConfig({
                 backgroundColor: response.backgroundColor || '',
                 kpiColor: response.kpiColor || '',
                 prefixImage: response.prefixImage || '',
-                modifiedFontPoints: response.modifiedFontPoints || 0,
+                sufix: response.sufix || '',
+                valueFontScale: response.valueFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE,
                 alertLimits: response.alerts || [],
+                roundedBars: response.roundedBars ?? true,
+                imageScale: response.imageScale,
+                sufixFontScale: response.sufixFontScale,
+                auxFontScale: response.auxFontScale,
+                deltaFontScale: response.deltaFontScale,
             }));
             this.renderChart(this.currentQuery, this.chartLabels, this.chartData, 'kpideviation', 'kpideviation', config);
+            this.dashboardService.setNotSaved(true);
+            this.kpiController = undefined;
+            this.cdr.markForCheck();
+            return;
+        }
+
+        if (response.chartType === 'kpitrend') {
+            this.panel.content.query.output.config = {
+                ...this.panel.content.query.output.config,
+                sufix: response.sufix || '',
+                backgroundColor: response.backgroundColor || '',
+                kpiColor: response.kpiColor || '',
+                assignedColors: response.assignedColors,
+                modifiedFontPoints: response.modifiedFontPoints || 0,
+                prefixImage: response.prefixImage || '',
+                alertLimits: response.alerts || [],
+                roundedBars: response.roundedBars ?? true,
+                auxFontScale: response.auxFontScale,
+                deltaFontScale: response.deltaFontScale,
+            };
+            const config = new ChartConfig(new KpiConfig({
+                sufix: response.sufix || '',
+                backgroundColor: response.backgroundColor || '',
+                kpiColor: response.kpiColor || '',
+                assignedColors: response.assignedColors,
+                modifiedFontPoints: response.modifiedFontPoints || 0,
+                prefixImage: response.prefixImage || '',
+                alertLimits: response.alerts || [],
+                roundedBars: response.roundedBars ?? true,
+                auxFontScale: response.auxFontScale,
+                deltaFontScale: response.deltaFontScale,
+            }));
+            this.renderChart(this.currentQuery, this.chartLabels, this.chartData, 'kpitrend', 'kpitrend', config);
             this.dashboardService.setNotSaved(true);
             this.kpiController = undefined;
             this.cdr.markForCheck();

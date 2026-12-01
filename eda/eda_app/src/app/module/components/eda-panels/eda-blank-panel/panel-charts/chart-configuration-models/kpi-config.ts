@@ -42,13 +42,25 @@ export class KpiConfig {
     modifiedFontPoints: number = 0;
     /** Multiplicative font-size factor used in forks mode (hover +/- buttons). Only applies when KPI_CONFIG.USE_EDALITICS_SIZE_LOGIC is false. */
     fontScale: number = 1;
-    /** Edalitics mode only (KPI_CONFIG.USE_EDALITICS_SIZE_LOGIC true). */
+    /** Edalitics mode only (KPI_CONFIG.USE_EDALITICS_SIZE_LOGIC true) for plain kpi, where it's a
+     *  width-share; also reused as-is by kpideviation (both modes), where it instead scales the
+     *  image's own fill fraction within its fixed-width column. */
     imageScale?: number;
     valueFontScale?: number;
     sufixFontScale?: number;
     backgroundColor: string = '';
     kpiColor: string = '';
     prefixImage: string = '';
+    /** kpideviation only */
+    positiveColor: string = '';
+    negativeColor: string = '';
+    /** kpitrend/kpideviation only: there's no dedicated config class for them, this is the single shared KPI config. */
+    roundedBars: boolean = true;
+    /** kpitrend/kpideviation only: independent percentage scales (10% steps) for auxiliary texts and the increment/decrement row - same mechanism as the image/value/suffix scales above. */
+    auxFontScale?: number;
+    deltaFontScale?: number;
+    /** forks mode only: show the hover +/- resize buttons (driven by eda-blank-panel's editable/lock state). */
+    showResizeControls: boolean = false;
     constructor(init?: Partial<KpiConfig>) {
         this.edaChart = {
             colors: init?.edaChart?.colors || [],

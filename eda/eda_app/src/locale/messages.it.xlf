@@ -4306,6 +4306,26 @@
         <source>Reducir tamaño</source>
         <target>Riduci dimensione</target>
       </trans-unit>
+      <trans-unit id="kpiDeviationVsLabel" datatype="html">
+        <source>Vs.</source>
+        <target>Vs.</target>
+      </trans-unit>
+      <trans-unit id="addUnitsTitle" datatype="html">
+        <source>Añadir unidades</source>
+        <target>Aggiungi unità</target>
+      </trans-unit>
+      <trans-unit id="increaseKpiAuxSize" datatype="html">
+        <source>Tamaño de los textos auxiliares (%)</source>
+        <target>Dimensione dei testi ausiliari (%)</target>
+      </trans-unit>
+      <trans-unit id="increaseKpiDeltaSize" datatype="html">
+        <source>Tamaño de la variación (%)</source>
+        <target>Dimensione della variazione (%)</target>
+      </trans-unit>
+      <trans-unit id="kpiRoundedBars" datatype="html">
+        <source>Bordes redondeados</source>
+        <target>Angoli arrotondati</target>
+      </trans-unit>
       <trans-unit id="kpiIncreaseFontSize" datatype="html">
         <source>Aumentar tamaño</source>
         <target>Aumenta dimensione</target>
@@ -5322,6 +5342,10 @@
       <trans-unit id="trendTitleMonth" datatype="html">
         <source>Mes actual</source>
         <target>Mese corrente</target>
+      </trans-unit>
+      <trans-unit id="trendWeekChartLabel" datatype="html">
+        <source>Sem</source>
+        <target>Sett</target>
       </trans-unit>
       <trans-unit id="trendTitleWeek" datatype="html">
         <source>Semana actual</source>

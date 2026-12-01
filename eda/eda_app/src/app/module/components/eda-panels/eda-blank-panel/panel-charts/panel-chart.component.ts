@@ -54,9 +54,7 @@ import { KnobConfig } from './chart-configuration-models/knob-config';
 import { MapConfig } from './chart-configuration-models/map-config';
 import { Subscription } from 'rxjs';
 import { EdaKpiTrendComponent } from '@eda/components/eda-kpi-trend/eda-kpi-trend.component';
-import { KpiTrendConfig } from './chart-configuration-models/kpi-trend-config';
 import { EdaKpiDeviationComponent } from '@eda/components/eda-kpi-deviation/eda-kpi-deviation.component';
-import { KpiDeviationConfig } from './chart-configuration-models/kpi-deviation-config';
 import { EdaDoughnut } from '@eda/components/eda-doughnut-d3/eda-doughnut.component';
 import { EdaDoughnutD3 } from '@eda/components/eda-doughnut-d3/eda-doughnut';
 import { EdaPolarAreaComponent } from '@eda/components/eda-polar-area-d3/eda-polar-area.component';
@@ -72,7 +70,7 @@ import { EdaAreaD3 } from '@eda/components/eda-area-d3/eda-area';
 import { EdaBarlineComponent } from '@eda/components/eda-barline-d3/eda-barline.component';
 import { EdaBarlineD3 } from '@eda/components/eda-barline-d3/eda-barline';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { CHART_RENDER_LIMITS } from '@eda/configs/customizable/customizable_merged';
+import { CHART_RENDER_LIMITS, KPI_CONFIG } from '@eda/configs/customizable/customizable_merged';
 
 @Component({
     standalone: true,
@@ -1051,7 +1049,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
             label: header,
             data: currentSeries,
             type: 'bar',
-            borderRadius: 2,
+            borderRadius: (cfg?.roundedBars ?? true) ? 6 : 0,
             order: 2,
             datalabels: { display: false }
         }];
@@ -1105,7 +1103,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
             // full legend would show.
             compact: true,
             useGradient: true,
-            useRoundedBars: true
+            useRoundedBars: cfg?.roundedBars ?? true
         };
 
         // --- KPI values ---
@@ -1119,20 +1117,26 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         chartConfig.comparisonLabel = compLabel;
         chartConfig.decimals = decimals;
         chartConfig.prefixImage = cfg?.prefixImage || '';
+        chartConfig.roundedBars = cfg?.roundedBars ?? true;
+        chartConfig.alertLimits = cfg?.alertLimits || [];
 
         // --- Style config – same pattern as renderEdaKpiChart ---
         const propsConfig: any = this.props.config;
         if (propsConfig) {
-            const trendCfg = <KpiTrendConfig>propsConfig.getConfig();
+            const trendCfg = <KpiConfig>propsConfig.getConfig();
             chartConfig.sufix = trendCfg?.sufix || '';
             chartConfig.backgroundColor = trendCfg?.backgroundColor || '';
             chartConfig.kpiColor = trendCfg?.kpiColor || '';
             chartConfig.modifiedFontPoints = trendCfg?.modifiedFontPoints || 0;
+            chartConfig.auxFontScale = trendCfg?.auxFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE;
+            chartConfig.deltaFontScale = trendCfg?.deltaFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE;
         } else {
             chartConfig.sufix = '';
             chartConfig.backgroundColor = '';
             chartConfig.kpiColor = '';
             chartConfig.modifiedFontPoints = 0;
+            chartConfig.auxFontScale = KPI_CONFIG.DEFAULT_FONT_SCALE;
+            chartConfig.deltaFontScale = KPI_CONFIG.DEFAULT_FONT_SCALE;
         }
         chartConfig.currentYearColor = color0;
         chartConfig.previousYearColor = color1;
@@ -1183,8 +1187,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
                 weekNum = parts.length > 1 ? (parseInt(parts[1].replace(/^W/i, ''), 10) || 1) : 1;
                 const approxMonth = Math.min(12, Math.ceil(weekNum * 12 / 52.18));
                 groupKey = `${year}-${String(approxMonth).padStart(2, '0')}`;
-                const mNames = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-                groupLabel = `${mNames[approxMonth - 1]} '${year.slice(-2)}`;
+                groupLabel = `${this._localizedMonthAbbrev(approxMonth)} '${year.slice(-2)}`;
                 period = 0; // will be assigned after sorting weeks within group
 
             } else if (format === 'day') {
@@ -1192,8 +1195,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
                 const monthPart = parts.length > 1 ? parts[1] : '01';
                 groupKey = `${year}-${monthPart}`;
                 const mNum = parseInt(monthPart, 10);
-                const mNames = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-                groupLabel = `${mNames[mNum - 1] || monthPart} '${year.slice(-2)}`;
+                groupLabel = `${this._localizedMonthAbbrev(mNum) || monthPart} '${year.slice(-2)}`;
                 period = parts.length > 2 ? (parseInt(parts[2], 10) || 1) : 1;
 
             } else {
@@ -1280,13 +1282,18 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
     /** X-axis label for a given period number */
     private _periodToChartLabel(period: number, format: string): string {
         if (format === 'month') {
-            const months = getLocaleMonthNames(this.locale, FormStyle.Standalone, TranslationWidth.Abbreviated);
-            const raw = months[(period - 1) % 12];
-            if (!raw) return String(period);
-            return raw.charAt(0).toUpperCase() + raw.slice(1).replace(/\.$/, '');
+            return this._localizedMonthAbbrev(period);
         }
-        if (format === 'week') return 'Sem ' + String(period);
+        if (format === 'week') return `${$localize`:@@trendWeekChartLabel:Sem`} ${period}`;
         return String(period);
+    }
+
+    /** Localized, capitalized month abbreviation (1-12) - shared by the trend group labels and the chart's own X-axis labels. */
+    private _localizedMonthAbbrev(monthNum: number): string {
+        const months = getLocaleMonthNames(this.locale, FormStyle.Standalone, TranslationWidth.Abbreviated);
+        const raw = months[(monthNum - 1 + 12) % 12];
+        if (!raw) return String(monthNum);
+        return raw.charAt(0).toUpperCase() + raw.slice(1).replace(/\.$/, '');
     }
 
     /** Current period title according to date format */
@@ -1325,6 +1332,15 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         this.componentRef = this.entry.createComponent(EdaKpiTrendComponent);
         this.componentRef.instance.panelStyleOverride = this.props.panelStyleOverride;
         this.componentRef.instance.inject = inject;
+        // Forks mode's hover +/- buttons change the config without going through the dialog.
+        this.componentRef.instance.onNotify.subscribe(data => {
+            const cfg: any = this.props.config.getConfig();
+            if (cfg && data.modifiedFontPoints !== undefined && cfg.modifiedFontPoints !== data.modifiedFontPoints) {
+                cfg.modifiedFontPoints = data.modifiedFontPoints;
+                this.props.config.setConfig(cfg);
+                this.dashboardService.setNotSaved(true);
+            }
+        });
         this.currentConfig = inject;
         this.configUpdated.emit(this.currentConfig);
     }
@@ -1356,6 +1372,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         let header: string;
         let value: number;
         let refValue: number;
+        let referenceLabel: string = '';
 
         if (twoColumnShape) {
             if (data.values.length === 0) return;
@@ -1375,6 +1392,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
                 : (query[numIdx]?.display_name?.default || '');
             value = this._roundDecimals(Number(data.values[0][numIdx]) || 0, decimals);
             refValue = this._roundDecimals(Number(data.values[1][numIdx]) || 0, decimals);
+            referenceLabel = catIdx !== -1 ? String(data.values[1][catIdx]) : '';
         }
 
         const vsPercent = (refValue !== null && refValue !== 0)
@@ -1387,6 +1405,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         chartConfig.header = header;
         chartConfig.value = value;
         chartConfig.referenceValue = refValue;
+        chartConfig.referenceLabel = referenceLabel;
         chartConfig.vsPercent = vsPercent;
         chartConfig.decimals = decimals;
         chartConfig.backgroundColor = cfg.backgroundColor || '';
@@ -1394,8 +1413,14 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         chartConfig.positiveColor = cfg.positiveColor || '';
         chartConfig.negativeColor = cfg.negativeColor || '';
         chartConfig.prefixImage = cfg.prefixImage || '';
-        chartConfig.modifiedFontPoints = cfg.modifiedFontPoints || 0;
+        chartConfig.sufix = cfg.sufix || '';
+        chartConfig.valueFontScale = cfg.valueFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE;
         chartConfig.alertLimits = cfg.alertLimits || [];
+        chartConfig.roundedBars = cfg.roundedBars ?? true;
+        chartConfig.imageScale = cfg.imageScale ?? KPI_CONFIG.IMAGE_DEFAULT_SCALE;
+        chartConfig.sufixFontScale = cfg.sufixFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE;
+        chartConfig.auxFontScale = cfg.auxFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE;
+        chartConfig.deltaFontScale = cfg.deltaFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE;
 
         this.createEdaKpiDeviationComponent(chartConfig);
     }
@@ -1405,6 +1430,25 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         this.componentRef = this.entry.createComponent(EdaKpiDeviationComponent);
         this.componentRef.instance.panelStyleOverride = this.props.panelStyleOverride;
         this.componentRef.instance.inject = inject;
+        // Forks mode's hover +/- buttons and the inline suffix edit change the config without
+        // going through the dialog.
+        this.componentRef.instance.onNotify.subscribe(data => {
+            const cfg: any = this.props.config.getConfig();
+            if (!cfg) return;
+            let changed = false;
+            if (data.valueFontScale !== undefined && cfg.valueFontScale !== data.valueFontScale) {
+                cfg.valueFontScale = data.valueFontScale;
+                changed = true;
+            }
+            if (data.sufix !== undefined && (cfg.sufix || '') !== (data.sufix || '')) {
+                cfg.sufix = data.sufix;
+                changed = true;
+            }
+            if (changed) {
+                this.props.config.setConfig(cfg);
+                this.dashboardService.setNotSaved(true);
+            }
+        });
         this.currentConfig = inject;
         this.configUpdated.emit(this.currentConfig);
     }
@@ -2424,7 +2468,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         const config = this.props.config.getConfig();
         const assignedColors = config['assignedColors'];
 
-        this.props.config.setConfig(new KpiTrendConfig({ assignedColors }));
+        this.props.config.setConfig(new KpiConfig({ ...config, assignedColors }));
         this.renderEdaKpiTrend();
     }
 
