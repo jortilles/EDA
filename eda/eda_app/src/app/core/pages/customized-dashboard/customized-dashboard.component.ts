@@ -3,7 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { DomSanitizer, SafeHtml, SafeResourceUrl } from '@angular/platform-browser';
 import { IconComponent } from '@eda/shared/components/icon/icon.component';
-import { EdaDialog2Component } from '@eda/shared/components/shared-components.index';
+import { EdaDialog2Component, CodeEditorComponent } from '@eda/shared/components/shared-components.index';
 import { CustomHTMLService } from '@eda/services/api/customHTML.service';
 import { DashboardService } from '@eda/services/api/dashboard.service';
 import { AlertService } from '@eda/services/service.index';
@@ -12,7 +12,7 @@ import { lastValueFrom } from 'rxjs';
 @Component({
   selector: 'app-customized-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, IconComponent, EdaDialog2Component],
+  imports: [CommonModule, FormsModule, IconComponent, EdaDialog2Component, CodeEditorComponent],
   templateUrl: './customized-dashboard.component.html',
 })
 export class CustomizedDashboardComponent implements OnInit, OnDestroy {
@@ -21,11 +21,12 @@ export class CustomizedDashboardComponent implements OnInit, OnDestroy {
   public canEdit: boolean = false;
   public showEditDialog: boolean = false;
   public haveUnsavedChanges: boolean = false;
-  public sidebarOpen: boolean = true;
+  public isPinned: boolean = localStorage.getItem('portalSidebarPinned') !== 'false';
+  public sidebarOpen: boolean = this.isPinned;
   public sidebarLocked: boolean = false;
-  public isPinned: boolean = true;
   public isMobile: boolean = window.innerWidth <= 768;
   private _closeTimer: ReturnType<typeof setTimeout> | null = null;
+  private _dashboardsLoaded: boolean = false;
 
   get sidebarWidth(): string { return this.isMobile ? '30dvw' : '16dvw'; }
 
@@ -60,7 +61,12 @@ export class CustomizedDashboardComponent implements OnInit, OnDestroy {
 
   togglePin(): void {
     this.isPinned = !this.isPinned;
-    if (this.isPinned) this.sidebarOpen = true;
+    localStorage.setItem('portalSidebarPinned', String(this.isPinned));
+    if (this.isPinned) {
+      this.sidebarOpen = true;
+    } else {
+      this.closeSidebar();
+    }
   }
 
   async ngOnInit(): Promise<void> {
@@ -70,10 +76,13 @@ export class CustomizedDashboardComponent implements OnInit, OnDestroy {
     this.canEdit = isAdmin || isDataSourceCreator;
 
     try {
-      const { open } = await lastValueFrom(this.dashboardService.getDashboards());
-      this.publicDashboards = (open || []).sort((a: any, b: any) =>
+      // Accept either response shape  with `open`(legacy), while Edalitics uses `publics` — APIs may diverged.
+      const response = await lastValueFrom(this.dashboardService.getDashboards());
+      const openDashboards = response?.open ?? response?.publics;
+      this.publicDashboards = (openDashboards || []).sort((a: any, b: any) =>
         (a.config?.title || '').localeCompare(b.config?.title || '')
       );
+      this._dashboardsLoaded = true;
     } catch (err) {
       console.error('[CustomizedDashboard] Error loading public dashboards:', err);
     }
@@ -82,7 +91,7 @@ export class CustomizedDashboardComponent implements OnInit, OnDestroy {
       next: ({ value }) => {
         const config = this._parsePortalConfig(value);
         this.sidebarHtml = config.html;
-        this.selectedInitialDashboardId = config.initialDashboardId;
+        this.selectedInitialDashboardId = this._validInitialDashboardId(config.initialDashboardId);
         this._applySidebarHtml(this.sidebarHtml);
         this._updateIframeSrc();
       },
@@ -111,6 +120,12 @@ export class CustomizedDashboardComponent implements OnInit, OnDestroy {
       error: (err) => console.error('Error saving portal config', err)
     });
     this.alertService.addSuccess($localize`:@@customHtmlSaved:HTML personalizado guardado correctamente.`);
+  }
+
+  /** Ignore a configured dashboard that no longer exists so the portal never opens a broken iframe. */
+  private _validInitialDashboardId(id: string): string {
+    if (!id || !this._dashboardsLoaded || this.publicDashboards.length === 0) return id;
+    return this.publicDashboards.some((dashboard: any) => dashboard._id === id) ? id : '';
   }
 
   private _parsePortalConfig(value: string): { html: string; initialDashboardId: string } {

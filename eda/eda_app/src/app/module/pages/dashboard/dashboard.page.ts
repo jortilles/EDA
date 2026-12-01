@@ -305,7 +305,9 @@ export class DashboardPage implements OnInit {
     this.stylesProviderService.setDefaultBackgroundColor();
     this.stylesProviderService.loadingFromPalette = false;
     this.stopRefresh = true;
-    this.dashboard.config.stopRefresh = true;
+    if (this.dashboard?.config) {
+      this.dashboard.config.stopRefresh = true;
+    }
     clearInterval(this.countdownInterval);
     this.mobileResizeObserver?.disconnect();
     if (this.edaPanelsSubscription) {
@@ -387,7 +389,16 @@ export class DashboardPage implements OnInit {
     this.savedLayout = null;
     this.layoutReadyAt = Date.now() + 1000;
     const dashboardId = this.route.snapshot.paramMap.get('id');
-    const data = await lastValueFrom(this.dashboardService.getDashboard(dashboardId));
+    let data;
+    try {
+      data = await lastValueFrom(this.dashboardService.getDashboard(dashboardId));
+    } catch (err) {
+      console.error('[Dashboard] Error loading dashboard:', err);
+      this.panels = [];
+      this.title = $localize`:@@ErrorMessage:Ha ocurrido un error`;
+      this.dashboardService.setNotSaved(false);
+      return;
+    }
     const dashboard = data.dashboard;
     this.dataSource = data.datasource;
     if (dashboard?.config) {
