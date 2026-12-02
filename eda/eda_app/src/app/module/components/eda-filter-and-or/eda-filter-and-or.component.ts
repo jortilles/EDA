@@ -477,7 +477,9 @@ export class EdaFilterAndOrComponent implements OnInit {
     const filterType = liveFilter?.display_filter_type
       || getDateFilterOperatorLabel(item.filter_type, this.chartUtils.filterTypesLabels);
 
-    const filterDescription = item.isGlobal ? 'Filtro Global' : 'Filtro Panel';
+    const filterDescription = item.isGlobal
+      ? $localize`:@@globalFilterTooltipLabel:Filtro Global`
+      : $localize`:@@panelFilterTooltipLabel:Filtro Panel`;
     str = `${tableName} [${columnName}] ${filterType} ${valueStr} > ${filterDescription}`;
     return str;
   }
