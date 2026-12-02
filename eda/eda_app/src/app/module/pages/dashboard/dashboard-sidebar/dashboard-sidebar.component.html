@@ -4,12 +4,12 @@
     <!-- Gray menu -->
     <div class="bg-gray-100">
       <div class="px-3 pt-3">
-        <div (mouseleave)="showZoomControls = false">
+        <div (mouseleave)="onZoomAreaMouseLeave()">
           <div class="flex items-center gap-1 min-w-0 h-8">
             @if(!editingTitle) {
               <h4 class="text-lg font-bold truncate flex-1 min-w-0 leading-8">{{ dashboard.title }}</h4>
               @if(!isReadOnly && showZoomInSidebar && dashboard.canIedit()) {
-                <button (mouseenter)="showZoomControls = true" (click)="showZoomControls = !showZoomControls" class="shrink-0 rounded-md p-1 cursor-pointer hover:bg-gray-200">
+                <button (mouseenter)="showZoomControls = true" (click)="toggleZoomPin()" class="shrink-0 rounded-md p-1 cursor-pointer hover:bg-gray-200">
                   <eda-icon class="pointer-events-none" name="magnifying-glass"></eda-icon>
                 </button>
               }
@@ -30,7 +30,7 @@
             }
           </div>
           @if (showZoomInSidebar && showZoomControls) {
-            <div class="mt-2" [@slideDown]>
+            <div class="mt-2" [@slideDown] (mouseenter)="showZoomControls = true">
               <zoom-control [dashboard]="dashboard" layout="sidebar"></zoom-control>
             </div>
           }

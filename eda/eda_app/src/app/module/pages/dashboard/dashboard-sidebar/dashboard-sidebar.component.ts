@@ -139,6 +139,9 @@ export class DashboardSidebarComponent implements AfterViewInit {
   editingTitle: boolean = false;
   editableTitle: string = '';
   showZoomControls: boolean = false;
+  // Set by clicking the magnifying-glass button: keeps the zoom control open even
+  // after the mouse leaves, until clicked again (plain hover never sets this).
+  zoomControlsPinned: boolean = false;
   public readonly showZoomInSidebar = SHOW_ZOOM_IN_SIDEBAR;
 
   // Panels touched by filters removed from the sidebar during this popover session,
@@ -412,6 +415,18 @@ export class DashboardSidebarComponent implements AfterViewInit {
     this.mostrarDescargas = false;
     this.flushPendingFilterRemovalRefresh();
     this.showZoomControls = false;
+    this.zoomControlsPinned = false;
+  }
+
+  toggleZoomPin(): void {
+    this.zoomControlsPinned = !this.zoomControlsPinned;
+    this.showZoomControls = true;
+  }
+
+  onZoomAreaMouseLeave(): void {
+    if (!this.zoomControlsPinned) {
+      this.showZoomControls = false;
+    }
   }
 
   public onAddGlobalFilter(): void {
