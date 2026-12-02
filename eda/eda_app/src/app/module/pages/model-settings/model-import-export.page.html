@@ -192,17 +192,29 @@
         </div>
       </div>
     </div>
-    <!-- Mondrian Schema Card -->
+    <!-- Importers provided by plugins ('model-import' action plugins), one collapsible card each -->
+    @for (plugin of importPlugins; track plugin.key) {
     <div class="md:col-span-2 bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
-      <div class="p-10">
-        <h2 class="text-xl font-semibold" i18n="@@mondrianTitle">Importar modelo de datos de Mondrian</h2>
-        <p class="font-semibold text-gray-500 dark:text-gray-400" i18n="@@mondrianSubtitle">
-          Traduce un esquema OLAP de Mondrian (Pentaho) a una nueva fuente de datos de Edalitics
-        </p>
-      </div>
-      <div class="p-10 pt-0">
-        <app-mondrian-import></app-mondrian-import>
+      <button type="button" (click)="togglePlugin(plugin.key)"
+        class="flex w-full items-center justify-between gap-4 px-10 py-5 text-left"
+        [attr.aria-expanded]="isPluginExpanded(plugin.key)" [attr.aria-controls]="'plugin-panel-' + plugin.key">
+        <span>
+          <span class="block text-base font-semibold">{{ plugin.label }}</span>
+          @if (plugin.description) {
+          <span class="block text-sm text-gray-500 dark:text-gray-400">{{ plugin.description }}</span>
+          }
+        </span>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+          stroke-linecap="round" stroke-linejoin="round"
+          class="h-5 w-5 shrink-0 text-gray-500 transition-transform" [class.rotate-180]="isPluginExpanded(plugin.key)">
+          <polyline points="6 9 12 15 18 9"></polyline>
+        </svg>
+      </button>
+      <!-- Hidden instead of removed, so the plugin form keeps its values when the panel is collapsed -->
+      <div [id]="'plugin-panel-' + plugin.key" class="px-10 pb-10" [class.hidden]="!isPluginExpanded(plugin.key)">
+        <ng-container *ngComponentOutlet="plugin.component"></ng-container>
       </div>
     </div>
+    }
   </div>
 </div>

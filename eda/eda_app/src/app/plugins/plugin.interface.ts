@@ -3,6 +3,8 @@ import { Type } from '@angular/core';
 interface IBasePlugin {
     key: string;
     label: string;
+    /** Optional short text shown under the label */
+    description?: string;
 }
 
 export interface IChartPlugin extends IBasePlugin {
@@ -31,7 +33,8 @@ export interface IActionPlugin extends IBasePlugin {
     type: 'action';
     component: Type<any>;
     icon: string;
-    context: 'dashboard' | 'panel' | 'datasource';
+    /** 'model-import': collapsible panel in the model import/export page */
+    context: 'dashboard' | 'panel' | 'datasource' | 'model-import';
 }
 
 export type IPlugin = IChartPlugin | IPagePlugin | IWidgetPlugin | IActionPlugin;

@@ -1,4 +1,5 @@
 import { IPlugin } from './plugin.interface';
+import { MondrianImportComponent } from './mondrian-import/mondrian-import.component';
 
 /**
  * Central registry for plugins.
@@ -17,5 +18,13 @@ import { IPlugin } from './plugin.interface';
  */
 
 export const PLUGINS: IPlugin[] = [
-
+    {
+        type: 'action',
+        context: 'model-import',
+        key: 'mondrian-import',
+        label: $localize`:@@mondrianTitle:Importar modelos de datos de Mondrian`,
+        description: $localize`:@@mondrianSubtitle:Traduce un esquema OLAP de Mondrian (Pentaho) a una nueva fuente de datos de Edalitics`,
+        component: MondrianImportComponent,
+        icon: 'import'
+    }
 ];
