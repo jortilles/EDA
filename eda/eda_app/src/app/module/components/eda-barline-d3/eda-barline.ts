@@ -17,7 +17,20 @@ export class EdaBarlineD3 {
   /** Data label text color: 'black' | 'white' | 'custom' (uses labelCustomColor). Defaults to black. */
   labelColorMode?: string;
   labelCustomColor?: string;
+  labelBackgroundColor?: string;
   showGridLines: boolean;
+  /** X axis line, independent of showGridLines - compact mode only draws it when explicitly true. */
+  showXAxis?: boolean;
+  /** X axis tick labels, independent of showGridLines - compact mode only draws them when explicitly true. */
+  showXAxisLabels?: boolean;
+  /** How many X axis labels to show in compact mode, evenly spaced. 0/unset = D3's own tick count. */
+  xAxisLabelCount?: number;
+  /** Comparison line's own width (px). */
+  lineWidth?: number;
+  /** Comparison line's dash style - defaults to 'dashed' (not 'solid'), see panel-chart.component.ts. */
+  lineStyle?: 'solid' | 'dashed' | 'dotted';
+  /** Comparison line's color override, independent of its assignedColors entry. Empty = no override. */
+  chartLineColor?: string;
   useGradient: boolean;
   useRoundedBars: boolean;
   /** Persistent line-vertex dots (not just on hover) - same convention as eda-line-d3. */

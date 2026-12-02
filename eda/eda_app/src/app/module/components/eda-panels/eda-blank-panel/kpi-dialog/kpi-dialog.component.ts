@@ -107,6 +107,7 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
     public showGraphTab: boolean = false;
     public isKpiBar: boolean = false;
     public showTrendComparative: boolean = false;
+    public showLineStyleControls: boolean = false;
     public showComparative: boolean = false;
     public chartLegend: boolean = true;
     public showGridLines: boolean = true;
@@ -168,9 +169,11 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
         return this.isKpiTrend || this.isKpiDeviation;
     }
 
-    /** kpitrend/kpideviation only: bar corner roundness toggle. */
+    /** kpideviation only: bar corner roundness toggle - no edaChart/Gráfico tab there (plain CSS
+     *  bar, not a D3 chart), unlike kpitrend, which reuses the same useRoundedBars field/control as
+     *  kpibar (see the Gráfico tab's "isKpiBar || isKpiTrend" section). */
     get showRoundedBarsControl(): boolean {
-        return this.isKpiTrend || this.isKpiDeviation;
+        return this.isKpiDeviation;
     }
 
     /** Alerts: kpitrend and kpideviation both threshold a percentage (vsPercent), not a plain value. */
@@ -256,11 +259,14 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
         this.isKpiDeviation = this.panelChartConfig.chartType === 'kpideviation';
         this.activeTab = 'aspecto';
 
-        this.showGraphTab = ['kpibar', 'kpiline', 'kpiarea'].includes(this.edaChart);
+        this.showGraphTab = ['kpibar', 'kpiline', 'kpiarea', 'kpitrend'].includes(this.edaChart);
         this.isKpiBar = this.edaChart === 'kpibar';
         this.showTrendComparative = this.edaChart === 'kpiline' || this.edaChart === 'kpiarea';
         // showComparative additionally needs a query shape (date field aggregated by // month/week/day)
         this.showComparative = this.showTrendComparative && this.allowComparative(this.panelChartConfig.query);
+        // Line styling (width/style/color, point dots): kpiline/kpiarea's own addTrend/addComparative
+        // overlay line, or kpitrend's built-in current-vs-comparison line - same controls either way.
+        this.showLineStyleControls = this.showTrendComparative || this.isKpiTrend;
         const edaCfg: any = config.edaChart || {};
         this.chartLegend = edaCfg.chartLegend ?? false;
         this.showGridLines = edaCfg.showGridLines ?? false;
@@ -403,6 +409,37 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
         this.handleInputColor(this.assignedColors[idx]);
     }
 
+    /**
+     * The "Aspecto" tab's own setters (updatePrefixImage, setValueFontScale, setSufixFontScale,
+     * setImageScale, setAuxFontScale/setDeltaFontScale, modifyKpiSize, updateKpiBackground/TextColor)
+     * all mutate the LIVE rendered instance's `inject` directly - never panelChartConfig.config -
+     * so the dialog's live preview updates instantly without a full re-render. refreshGraphPreview()
+     * below, triggered by any "Gráfico" tab toggle, does the opposite: it rebuilds panelChartConfig
+     * from scratch and forces panel-chart to recreate the component straight from
+     * panelChartConfig.config - which still only has whatever was last written there (the config
+     * as loaded when the dialog opened, or the last graph-tab patch), so any Aspecto-tab edit made
+     * in between would otherwise vanish the instant a Gráfico toggle is touched. Writing the live
+     * instance's current values back into config first, right before that rebuild, is what keeps
+     * both tabs' edits coexisting instead of one clobbering the other.
+     */
+    private syncAspectoFieldsIntoConfig(): void {
+        const instance = this.panelChartComponent?.componentRef?.instance;
+        const cfg = this.panelChartConfig.config.getConfig();
+        if (!instance?.inject || !cfg) return;
+        const inject = instance.inject;
+        cfg.backgroundColor = inject.backgroundColor ?? cfg.backgroundColor;
+        cfg.kpiColor = inject.kpiColor ?? cfg.kpiColor;
+        cfg.prefixImage = inject.prefixImage ?? cfg.prefixImage;
+        cfg.sufix = inject.sufix ?? cfg.sufix;
+        cfg.modifiedFontPoints = inject.modifiedFontPoints ?? cfg.modifiedFontPoints;
+        cfg.valueFontScale = inject.valueFontScale ?? cfg.valueFontScale;
+        cfg.sufixFontScale = inject.sufixFontScale ?? cfg.sufixFontScale;
+        cfg.imageScale = inject.imageScale ?? cfg.imageScale;
+        cfg.auxFontScale = inject.auxFontScale ?? cfg.auxFontScale;
+        cfg.deltaFontScale = inject.deltaFontScale ?? cfg.deltaFontScale;
+        cfg.alertLimits = inject.alertLimits ?? cfg.alertLimits;
+    }
+
     private syncGraphFields(): void {
         const cfg = this.panelChartConfig.config.getConfig();
         cfg.edaChart = { ...(cfg.edaChart || {}), ...this.buildGraphFieldsPatch() };
@@ -428,6 +465,7 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
     }
 
     private refreshGraphPreview(): void {
+        this.syncAspectoFieldsIntoConfig();
         this.syncGraphFields();
         this.panelChartConfig = new PanelChart(this.panelChartConfig);
         setTimeout(() => {
@@ -656,27 +694,15 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
     }
 
     /** kpitrend only: live-updates the bar dataset's corner roundness in the preview. */
+    /** kpideviation only (see showRoundedBarsControl) - no Chart.js dataset here, the deviation bar
+     *  is plain CSS, driven straight off inject. kpitrend uses the Gráfico tab's useRoundedBars/
+     *  setUseRoundedBars() instead, same as kpibar. */
     applyRoundedBars(): void {
-        if (this.isKpiDeviation) {
-            // No Chart.js dataset here - the deviation bar is plain CSS, driven straight off inject.
-            const instance = this.panelChartComponent?.componentRef?.instance;
-            if (instance?.inject) {
-                instance.inject.roundedBars = this.roundedBars;
-                instance.updateChart?.();
-            }
-            return;
-        }
         const instance = this.panelChartComponent?.componentRef?.instance;
         if (instance?.inject) {
             instance.inject.roundedBars = this.roundedBars;
+            instance.updateChart?.();
         }
-        const chartContent = this.panelChartComponent?.componentRef?.instance?.inject?.edaChart;
-        if (chartContent?.chartDataset) {
-            const bar = chartContent.chartDataset.find((d: any) => d.type === 'bar');
-            if (bar) bar.borderRadius = this.roundedBars ? 6 : 0;
-            if (chartContent) chartContent.useRoundedBars = this.roundedBars;
-        }
-        this.panelChartComponent.componentRef.changeDetectorRef.detectChanges();
     }
 
     /** kpitrend/kpideviation only: auxiliary texts/delta row size controls - same percentage-scale
@@ -727,7 +753,7 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
         this.updateKpiTextColor();
         this.prefixImage = '';
         this.updatePrefixImage();
-        if (this.isKpiTrend || this.isKpiDeviation) {
+        if (this.isKpiDeviation) {
             this.roundedBars = true;
             this.applyRoundedBars();
         }

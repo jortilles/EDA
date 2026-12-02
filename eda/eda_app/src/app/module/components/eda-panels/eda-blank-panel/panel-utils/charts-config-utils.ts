@@ -196,6 +196,7 @@ export const ChartsConfigUtils = {
       }
     } else if (ebp.panelChart.props.chartType === 'kpitrend') {
       const inst = ebp.panelChart.componentRef?.instance;
+      const kpiChart = inst?.inject?.edaChart;
       config = {
         sufix: inst?.inject?.sufix || '',
         backgroundColor: inst?.inject?.backgroundColor || '',
@@ -203,11 +204,16 @@ export const ChartsConfigUtils = {
         assignedColors: ebp.panelChart.props.config?.getConfig()?.['assignedColors'] || [],
         modifiedFontPoints: inst?.inject?.modifiedFontPoints || 0,
         prefixImage: inst?.inject?.prefixImage || '',
-        roundedBars: inst?.inject?.roundedBars ?? true,
         alertLimits: inst?.inject?.alertLimits || [],
         auxFontScale: inst?.inject?.auxFontScale,
         deltaFontScale: inst?.inject?.deltaFontScale,
+        edaChart: {},
       };
+      if (kpiChart) {
+        Object.assign(config.edaChart, readCustomFields(kpiChart, CUSTOM_CHART_CONFIG_FIELDS));
+        config.edaChart.chartType = 'kpitrend';
+        config.edaChart.assignedColors = ebp.panelChart.props.config?.getConfig()?.['assignedColors'] || null;
+      }
     } else if (["parallelSets", "treeMap", "scatterPlot", "funnel", "bubblechart", "sunburst", "raceBar"].includes(ebp.panelChart.props.chartType)) {
       const inst = ebp.panelChart.componentRef?.instance;
       const savedConfig = ebp.panelChart.props.config?.getConfig();
@@ -293,7 +299,17 @@ export const ChartsConfigUtils = {
             });
         } else if (type === 'dynamicText') {
             return new DynamicTextConfig(null);
-        } else if (type === 'kpitrend' || type === 'kpideviation') {
+        } else if (type === 'kpitrend') {
+            // Same "mini chart starts compact" default as kpibar/kpiline/kpiarea above - the
+            // Gráfico tab exposes the exact same options to turn legend/gridlines/axes back on.
+            // lineStyle defaults to 'dashed' here (not 'solid' like kpiline/kpiarea) so the dialog's
+            // own reading of it (kpi-dialog.component.ts's ngOnInit) agrees with the comparison
+            // line's actual default look from the very first save, instead of only matching once
+            // the user happens to touch the style buttons.
+            return new KpiConfig({
+                edaChart: { chartType: 'kpitrend', ...readCustomFields(null, CUSTOM_CHART_CONFIG_FIELDS), chartLegend: false, showGridLines: false, lineStyle: 'dashed' }
+            });
+        } else if (type === 'kpideviation') {
             return new KpiConfig();
         }
     },

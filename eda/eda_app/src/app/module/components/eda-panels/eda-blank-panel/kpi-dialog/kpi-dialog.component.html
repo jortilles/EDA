@@ -284,7 +284,7 @@
                                   <div class="px-4 py-1.5 border-b bg-white">
                                     <h3 class="font-medium text-slate-800" i18n="@@chartDisplayOptionsTitle">Opciones de visualización</h3>
                                   </div>
-                                  <div class="p-4 grid gap-4 md:grid-cols-2">
+                                  <div class="p-4 flex flex-col gap-3">
 
                                     @if (showTrendComparative) {
                                       <div class="flex items-center justify-between">
@@ -430,7 +430,7 @@
                                         </div>
                                       }
 
-                                      @if (showTrendComparative) {
+                                      @if (showLineStyleControls) {
                                         <div class="flex items-center justify-between">
                                           <label class="font-medium" i18n="@@lineWidth">Ancho de línea</label>
                                           <input type="number" min="1" max="10" [(ngModel)]="lineWidth" (ngModelChange)="setLineWidth()"
@@ -449,7 +449,7 @@
                                             </div>
                                           </div>
 
-                                          <div class="flex items-center justify-between md:col-span-2">
+                                          <div class="flex items-center justify-between">
                                             <label class="font-medium" i18n="@@chartLineColor">Color de línea</label>
                                             <div class="flex items-center gap-3">
                                               <label class="relative inline-flex items-center cursor-pointer">
@@ -466,7 +466,7 @@
                                           }
 
                                           @if (edaChart === 'kpiarea') {
-                                            <div class="flex items-center justify-between md:col-span-2">
+                                            <div class="flex items-center justify-between">
                                               <label class="font-medium" i18n="@@chartFillColor">Color de relleno</label>
                                               <div class="flex items-center gap-3">
                                                 <label class="relative inline-flex items-center cursor-pointer">
@@ -482,7 +482,7 @@
                                               </div>
                                             }
 
-                                            @if (showTrendComparative) {
+                                            @if (showLineStyleControls) {
                                               <div class="flex items-center justify-between">
                                                 <div class="flex items-center gap-2">
                                                   <label class="font-medium" i18n="@@showLines">Mostrar Líneas de Puntos</label>
@@ -507,7 +507,7 @@
                                               </div>
                                             }
 
-                                            @if (isKpiBar) {
+                                            @if (isKpiBar || isKpiTrend) {
                                               <div class="flex items-center justify-between">
                                                 <div class="flex items-center gap-2">
                                                   <label class="font-medium" i18n="@@useRoundedBars">Redondear barras</label>
@@ -579,7 +579,7 @@
                                             </div>
 
                                             @if (showLabels || showLabelsPercent) {
-                                              <div class="flex items-center justify-between md:col-span-2">
+                                              <div class="flex items-center justify-between">
                                                 <label class="font-medium" i18n="@@labelColorOption">Color de las etiquetas</label>
                                                 <div class="flex items-center gap-3">
                                                   <div class="flex border rounded-md overflow-hidden text-sm">
@@ -597,7 +597,7 @@
                                                 </div>
                                               </div>
 
-                                              <div class="flex items-center justify-between md:col-span-2">
+                                              <div class="flex items-center justify-between">
                                                 <label class="font-medium" i18n="@@labelBackgroundColorOption">Fondo de las etiquetas</label>
                                                 <div class="flex items-center gap-3">
                                                   <label class="relative inline-flex items-center cursor-pointer">

@@ -982,6 +982,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         const query = this.props.query;
         const data = this.props.data;
         const cfg: any = this.props.config.getConfig();
+        const edaCfg: any = cfg.edaChart || {};
 
         const dateIndex = query.findIndex((c: any) => c.column_type === 'date');
         const numericIndex = query.findIndex((c: any) => c.column_type === 'numeric');
@@ -1045,11 +1046,12 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
 
         // --- Build datasets (label = column name for bars, comparison label for line) - color
         // resolved natively by eda-barline-d3 from assignedColors, these are just data/style fields. ---
+        const showLabels = edaCfg.showLabels ?? false;
+        const showLabelsPercent = edaCfg.showLabelsPercent ?? false;
         const rawDatasets: any[] = [{
             label: header,
             data: currentSeries,
             type: 'bar',
-            borderRadius: (cfg?.roundedBars ?? true) ? 6 : 0,
             order: 2,
             datalabels: { display: false }
         }];
@@ -1076,15 +1078,19 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         dimensions.width = !dimensions.width ? 1300 : dimensions.width;
 
         const ticksOptions = { xTicksLimit: 3, yTicksLimit: 0, maxRotation: 1, minRotation: 1, labelOffset: 40, padding: -2 };
+        // chartOptions is a vestigial Chart.js-shaped structure - the D3 mini-chart never reads it,
+        // initChartOptions() is only called for its other required-shape side effects (same as
+        // renderEdaKpiChart).
         const chartOptions = this.chartUtils.initChartOptions(
             'bar', dataDescription.numericColumns[0]?.name,
             dataDescription.otherColumns, false, false, dimensions, null,
-            { min: null, max: null }, styles, false, false, false, false,
-            cfg.numberOfColumns, 'barline', ticksOptions, false, cfg.showGridLines ?? true,
+            { min: null, max: null }, styles, showLabels, showLabelsPercent, false, false,
+            edaCfg.numberOfColumns, 'barline', ticksOptions, false, edaCfg.showGridLines ?? true,
             this.styleProviderService
         );
 
-        // --- Build chartConfig – same pattern as renderEdaKpiChart ---
+        // --- Build chartConfig – same pattern as renderEdaKpiChart, now with the same
+        // axis/label/style options the "Gráfico" tab exposes for kpibar/kpiline/kpiarea. ---
         const chartConfig: any = {};
         chartConfig.showChart = true;
         chartConfig.edaChart = {
@@ -1097,13 +1103,31 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
             // eda-barline-d3 resolves each series' color directly from this - no more Chart.js-shaped
             // chartColors/backgroundColor baking needed.
             assignedColors: assignedColors,
-            chartLegend: false,
-            // eda-barline-d3 mini-chart mode (see eda-kpi-trend.component.html): no axes, no grid,
-            // shorter entrance - the current/comparison legend chips above it already cover what a
-            // full legend would show.
+            // The current/comparison legend chips above the mini-chart already cover what a full
+            // legend would show, so this stays off by default (but is still user-configurable from
+            // the "Gráfico" tab, same field as kpibar/kpiline/kpiarea).
+            chartLegend: edaCfg.chartLegend ?? false,
+            // eda-barline-d3 mini-chart mode: tight margins by default, but every show*/axis option
+            // below still applies within them (see eda-barline.component.ts's compact-aware margins).
             compact: true,
-            useGradient: true,
-            useRoundedBars: cfg?.roundedBars ?? true
+            useGradient: edaCfg.useGradient ?? true,
+            useRoundedBars: edaCfg.useRoundedBars ?? true,
+            chartAnimation: edaCfg.chartAnimation ?? true,
+            showGridLines: edaCfg.showGridLines ?? false,
+            showLabels,
+            showLabelsPercent,
+            labelColorMode: edaCfg.labelColorMode ?? 'series',
+            labelCustomColor: edaCfg.labelCustomColor,
+            labelBackgroundColor: edaCfg.labelBackgroundColor || '',
+            showXAxis: edaCfg.showXAxis ?? false,
+            showXAxisLabels: edaCfg.showXAxisLabels ?? false,
+            xAxisLabelCount: edaCfg.xAxisLabelCount || 0,
+            showPointLines: edaCfg.showPointLines ?? false,
+            lineWidth: edaCfg.lineWidth ?? 2,
+            // Defaults to 'dashed' (not 'solid' like kpiline/kpiarea's own line) - the comparison
+            // line's whole purpose is to read as visually distinct from the current-period bars.
+            lineStyle: edaCfg.lineStyle || 'dashed',
+            chartLineColor: edaCfg.chartLineColor || '',
         };
 
         // --- KPI values ---
@@ -1117,7 +1141,6 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         chartConfig.comparisonLabel = compLabel;
         chartConfig.decimals = decimals;
         chartConfig.prefixImage = cfg?.prefixImage || '';
-        chartConfig.roundedBars = cfg?.roundedBars ?? true;
         chartConfig.alertLimits = cfg?.alertLimits || [];
 
         // --- Style config – same pattern as renderEdaKpiChart ---

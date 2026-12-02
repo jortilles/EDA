@@ -1940,39 +1940,6 @@ public tableNodeExpand(event: any): void {
             return;
         }
 
-        if (response.chartType === 'kpitrend') {
-            this.panel.content.query.output.config = {
-                ...this.panel.content.query.output.config,
-                sufix: response.sufix || '',
-                backgroundColor: response.backgroundColor || '',
-                kpiColor: response.kpiColor || '',
-                assignedColors: response.assignedColors,
-                modifiedFontPoints: response.modifiedFontPoints || 0,
-                prefixImage: response.prefixImage || '',
-                alertLimits: response.alerts || [],
-                roundedBars: response.roundedBars ?? true,
-                auxFontScale: response.auxFontScale,
-                deltaFontScale: response.deltaFontScale,
-            };
-            const config = new ChartConfig(new KpiConfig({
-                sufix: response.sufix || '',
-                backgroundColor: response.backgroundColor || '',
-                kpiColor: response.kpiColor || '',
-                assignedColors: response.assignedColors,
-                modifiedFontPoints: response.modifiedFontPoints || 0,
-                prefixImage: response.prefixImage || '',
-                alertLimits: response.alerts || [],
-                roundedBars: response.roundedBars ?? true,
-                auxFontScale: response.auxFontScale,
-                deltaFontScale: response.deltaFontScale,
-            }));
-            this.renderChart(this.currentQuery, this.chartLabels, this.chartData, 'kpitrend', 'kpitrend', config);
-            this.dashboardService.setNotSaved(true);
-            this.kpiController = undefined;
-            this.cdr.markForCheck();
-            return;
-        }
-
         // Usar spread operator para mantener el config existente
         // Use the spread operator to preserve the existing config.
         this.panel.content.query.output.config = {
@@ -1987,6 +1954,9 @@ public tableNodeExpand(event: any): void {
             imageScale: response.imageScale,
             valueFontScale: response.valueFontScale,
             sufixFontScale: response.sufixFontScale,
+            // kpitrend only (harmless/unused for kpibar/kpiline/kpiarea): auxiliary/delta text scales.
+            auxFontScale: response.auxFontScale,
+            deltaFontScale: response.deltaFontScale,
         };
 
         if (response.edaChart) {
@@ -1994,8 +1964,9 @@ public tableNodeExpand(event: any): void {
             this.panel.content.query.output.config.chartSubType = response.chartSubType;
         }
 
-        // graphOptions is only present for kpibar/kpiline/kpiarea (see kpi-dialog.component.ts's
-        // showGraphTab) - the compact mini-chart's own bar/line/area options tab.
+        // graphOptions is present for kpibar/kpiline/kpiarea/kpitrend (see kpi-dialog.component.ts's
+        // showGraphTab) - the compact mini-chart's own bar/line/area/axis options tab, same one for
+        // all four.
         const graphOptions = response.graphOptions;
         const layout: any = graphOptions ? {
             chartType: response.chartSubType,
@@ -2016,6 +1987,8 @@ public tableNodeExpand(event: any): void {
                 imageScale: response.imageScale,
                 valueFontScale: response.valueFontScale,
                 sufixFontScale: response.sufixFontScale,
+                auxFontScale: response.auxFontScale,
+                deltaFontScale: response.deltaFontScale,
             })
         );
 
