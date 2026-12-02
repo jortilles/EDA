@@ -665,7 +665,7 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
     }
 
     setValueFontScale(newValue?: number): void {
-        this.valueFontScale = Math.min(this.fontScaleMax, Math.max(this.fontScaleMin, (newValue ?? this.valueFontScale) || KPI_CONFIG.DEFAULT_FONT_SCALE));
+        this.valueFontScale = +Math.min(this.fontScaleMax, Math.max(this.fontScaleMin, (newValue ?? this.valueFontScale) || KPI_CONFIG.DEFAULT_FONT_SCALE)).toFixed(2);
         const instance = this.panelChartComponent.componentRef.instance;
         instance.inject.valueFontScale = this.valueFontScale;
         if (this.isKpiDeviation) {
@@ -676,14 +676,14 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
     }
 
     setSufixFontScale(newValue?: number): void {
-        this.sufixFontScale = Math.min(this.fontScaleMax, Math.max(this.fontScaleMin, (newValue ?? this.sufixFontScale) || KPI_CONFIG.DEFAULT_FONT_SCALE));
+        this.sufixFontScale = +Math.min(this.fontScaleMax, Math.max(this.fontScaleMin, (newValue ?? this.sufixFontScale) || KPI_CONFIG.DEFAULT_FONT_SCALE)).toFixed(2);
         const instance = this.panelChartComponent.componentRef.instance;
         instance.inject.sufixFontScale = this.sufixFontScale;
         this.panelChartComponent.componentRef.changeDetectorRef.detectChanges();
     }
 
     setImageScale(newValue?: number): void {
-        this.imageScale = Math.min(this.imageScaleMax, Math.max(this.imageScaleMin, (newValue ?? this.imageScale) || KPI_CONFIG.IMAGE_DEFAULT_SCALE));
+        this.imageScale = +Math.min(this.imageScaleMax, Math.max(this.imageScaleMin, (newValue ?? this.imageScale) || KPI_CONFIG.IMAGE_DEFAULT_SCALE)).toFixed(2);
         const instance = this.panelChartComponent.componentRef.instance;
         instance.inject.imageScale = this.imageScale;
         if (this.isKpiDeviation) {
@@ -708,12 +708,12 @@ export class KpiEditDialogComponent implements OnInit, AfterViewInit, AfterViewC
     /** kpitrend/kpideviation only: auxiliary texts/delta row size controls - same percentage-scale
      *  mechanism (10% steps, KPI_CONFIG-bounded) as plain kpi's Edalitics image/value/suffix scales. */
     setAuxFontScale(newValue?: number): void {
-        this.auxFontScale = Math.min(this.fontScaleMax, Math.max(this.fontScaleMin, (newValue ?? this.auxFontScale) || KPI_CONFIG.DEFAULT_FONT_SCALE));
+        this.auxFontScale = +Math.min(this.fontScaleMax, Math.max(this.fontScaleMin, (newValue ?? this.auxFontScale) || KPI_CONFIG.DEFAULT_FONT_SCALE)).toFixed(2);
         this._applyAuxDeltaToInstance();
     }
 
     setDeltaFontScale(newValue?: number): void {
-        this.deltaFontScale = Math.min(this.fontScaleMax, Math.max(this.fontScaleMin, (newValue ?? this.deltaFontScale) || KPI_CONFIG.DEFAULT_FONT_SCALE));
+        this.deltaFontScale = +Math.min(this.fontScaleMax, Math.max(this.fontScaleMin, (newValue ?? this.deltaFontScale) || KPI_CONFIG.DEFAULT_FONT_SCALE)).toFixed(2);
         this._applyAuxDeltaToInstance();
     }
 

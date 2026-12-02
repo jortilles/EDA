@@ -164,7 +164,8 @@ export class EdaKpiDeviationComponent implements OnInit, OnChanges, AfterViewIni
         const size = this._computeValueFontSizeNum();
         const boxHeight = this._baseBoxHeightNum();
         const imageHeight = this.inject?.prefixImage ? this._imageHeightNum() : 0;
-        const height = Math.max(boxHeight, imageHeight);
+        const sufixHeight = this.displaySufix ? this._sufixSizeNum() * 1.3 : 0;
+        const height = Math.max(boxHeight, imageHeight, sufixHeight);
         return { 'font-size': size.toFixed(0) + 'px', height: height.toFixed(0) + 'px' };
     }
 
@@ -192,14 +193,18 @@ export class EdaKpiDeviationComponent implements OnInit, OnChanges, AfterViewIni
     }
 
     /**
-     * Suffix: same base size as the main value (NOT its final rendered size - the +/- hover
-     * control on the value must only grow/shrink the number itself, not the suffix or the image),
-     * independently resizable on top via sufixFontScale (same field plain kpi uses).
+     * Suffix: independent of the value - both start from the SAME unscaled base fit size at their
+     * own 100%, then each one's own scale slider moves it up/down from there on its own (not
+     * relative to whatever the other is currently set to, which would make raising one move the
+     * other's actual rendered size too).
      */
     public getSufixStyle(): any {
-        const base = this._fitSizeNum();
-        const size = Math.max(6, Math.round(base * this._scale(this.inject?.sufixFontScale)));
+        const size = this._sufixSizeNum();
         return { 'font-size': size + 'px', 'font-weight': 600 };
+    }
+
+    private _sufixSizeNum(): number {
+        return Math.max(6, Math.round(this._fitSizeNum() * this._scale(this.inject?.sufixFontScale)));
     }
 
     getValueStyle(): any {

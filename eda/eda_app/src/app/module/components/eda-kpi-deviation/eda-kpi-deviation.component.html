@@ -33,22 +33,22 @@
         <img [src]="inject.prefixImage | mediaSrc" [ngStyle]="getImageStyle()" style="width:auto;max-width:100%;object-fit:contain;object-position:center;display:block;" />
       </div>
       <div class="font-bold" [ngStyle]="getValueStyle()"
-           style="flex:0 0 50%;width:50%;height:100%;display:flex;align-items:flex-end;justify-content:flex-start;gap:0.25em;white-space:nowrap;overflow:hidden;cursor:pointer;"
+           style="flex:0 0 50%;width:50%;align-self:flex-end;display:flex;align-items:baseline;justify-content:flex-start;gap:0.25em;white-space:nowrap;overflow:hidden;cursor:pointer;"
            i18n-title="@@addUnitsTitle" title="Añadir unidades"
            (click)="setSufix(); $event.stopPropagation()">
         <span style="line-height:1;">{{ formatValue(displayValue) }}</span>
         @if (displaySufix) {
-          <span [ngStyle]="getSufixStyle()" style="line-height:1;align-self:center;">{{ displaySufix }}</span>
+          <span [ngStyle]="getSufixStyle()" style="line-height:1;">{{ displaySufix }}</span>
         }
       </div>
     } @else {
       <div class="font-bold" [ngStyle]="getValueStyle()"
-           style="flex:1 1 auto;height:100%;display:flex;align-items:flex-end;justify-content:center;gap:0.25em;white-space:nowrap;overflow:hidden;cursor:pointer;"
+           style="flex:1 1 auto;align-self:flex-end;display:flex;align-items:baseline;justify-content:center;gap:0.25em;white-space:nowrap;overflow:hidden;cursor:pointer;"
            i18n-title="@@addUnitsTitle" title="Añadir unidades"
            (click)="setSufix(); $event.stopPropagation()">
         <span style="line-height:1;">{{ formatValue(displayValue) }}</span>
         @if (displaySufix) {
-          <span [ngStyle]="getSufixStyle()" style="line-height:1;align-self:center;">{{ displaySufix }}</span>
+          <span [ngStyle]="getSufixStyle()" style="line-height:1;">{{ displaySufix }}</span>
         }
       </div>
     }
