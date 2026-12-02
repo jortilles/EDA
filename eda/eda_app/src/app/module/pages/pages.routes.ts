@@ -104,12 +104,6 @@ const CORE_CHILDREN: Routes = [
     loadComponent: () => import('./logs/logs.component').then(c => c.LogsComponent)
   },
   {
-    path: 'admin/alerts-management',
-    data: { admin: true },
-    canActivate: [RoleGuard],
-    loadComponent: () => import('./alerts-management/alerts-management.component').then(c => c.AlertsManagementComponent)
-  },
-  {
     path: 'data-source/:id',
     component: DataSourceListComponent,
     canActivate: [VerifyTokenGuard],
