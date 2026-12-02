@@ -180,7 +180,7 @@ export class SQLserverConnection extends AbstractConnection {
     }
 
 
-    private async countTable(tableName: string, schema: string): Promise<any> {
+    protected async countTable(tableName: string, schema: string): Promise<any> {
         const query = `SELECT count(*) as count from ${schema}.${tableName}`;
 
         return new Promise(async (resolve, reject) => {
@@ -254,6 +254,7 @@ export class SQLserverConnection extends AbstractConnection {
             column.aggregation_type = AggregationTypes.getValuesForOthers();
         }
 
+        column.computed_column = 'no';   // physical column (the other value is 'computed')
         column.column_granted_roles = [];
         column.row_granted_roles = [];
         column.visible = true;

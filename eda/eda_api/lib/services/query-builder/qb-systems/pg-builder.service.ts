@@ -1192,11 +1192,10 @@ public getHavingColname(column: any){
     return output;
   }
 
-  /* Se pone el alias entre comillas para revitar errores de sintaxis*/
+  /** Quotes the alias of a model view "(SELECT ...) as name" (double quotes). Unrecognized text is returned unchanged. */
   private cleanViewString(query: string) {
-    const index = query.lastIndexOf('as');
-    query = query.slice(0, index) + `as "${query.slice(index + 3)}" `;
-    return query;
+    const view = this.parseViewQuery(query);
+    return view ? `${view.body} as "${view.alias}" ` : query;
   }
 }
 

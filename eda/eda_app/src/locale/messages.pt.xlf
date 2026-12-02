@@ -5929,13 +5929,96 @@ Cumprimentos.</target>
   <source>Ya existe un modelo de datos para la base de datos de Odoo "<x id="PH" equiv-text="value.database"/>".</source>
   <target>Já existe um modelo de dados para a base de dados do Odoo "<x id="PH" equiv-text="value.database"/>".</target>
 </trans-unit>
+
+      <trans-unit id="aocClientIdLabel" datatype="html">
+        <source>Client ID del Service Principal <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <target>Client ID do Service Principal <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></target>
+      </trans-unit>
+      <trans-unit id="aocClientSecretLabel" datatype="html">
+        <source>Client secret <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <target>Client secret <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></target>
+      </trans-unit>
+      <trans-unit id="aocDetecting" datatype="html">
+        <source>Detectando ámbitos...</source>
+        <target>Deteção de âmbitos...</target>
+      </trans-unit>
+      <trans-unit id="aocDetectAmbitos" datatype="html">
+        <source>Detectar ámbitos</source>
+        <target>Detetar âmbitos</target>
+      </trans-unit>
+      <trans-unit id="aocSelectAmbito" datatype="html">
+        <source>Ámbitos a importar <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <target>Âmbitos a importar <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></target>
+      </trans-unit>
+
+            <trans-unit id="aocSelectAmbitoPlaceholder" datatype="html">
+        <source>Selecciona uno o varios ámbitos</source>
+        <target>Selecione um ou mais âmbitos</target>
+      </trans-unit>
+<trans-unit id="aocNoAmbitosFound" datatype="html">
+        <source>No se ha detectado ningún ámbito reconocido en este datalake.</source>
+        <target>Não foi detetado nenhum âmbito reconhecido neste datalake.</target>
+      </trans-unit>
+      <trans-unit id="aocNoAmbitoSelected" datatype="html">
+        <source>Debe detectar y seleccionar un ámbito antes de guardar.</source>
+        <target>Deve detetar e selecionar um âmbito antes de guardar.</target>
+      </trans-unit>
+      <trans-unit id="aocCreated" datatype="html">
+        <source>Fuente de datos AOC creada correctamente</source>
+        <target>Fonte de dados AOC criada com sucesso</target>
+      </trans-unit>
+      <trans-unit id="aocSelectedAmbitos" datatype="html">
+        <source>{0} ámbitos seleccionados</source>
+        <target>{0} âmbitos selecionados</target>
+      </trans-unit>
+      <trans-unit id="aocSelectAllAmbitos" datatype="html">
+        <source>Todos</source>
+        <target>Todos</target>
+      </trans-unit>
+      <trans-unit id="aocClearAllAmbitos" datatype="html">
+        <source>Quitar todos</source>
+        <target>Remover todos</target>
+      </trans-unit>
+      <trans-unit id="aocMultipleAmbitosHint" datatype="html">
+        <source>Se creará una fuente de datos por cada ámbito seleccionado.</source>
+        <target>Será criada uma fonte de dados para cada âmbito selecionado.</target>
+      </trans-unit>
+      <trans-unit id="aocCreatedMultiple" datatype="html">
+        <source>Se han creado <x id="COUNT" equiv-text="count"/> fuentes de datos AOC</source>
+        <target>Foram criadas <x id="COUNT" equiv-text="count"/> fontes de dados AOC</target>
+      </trans-unit>
+      <trans-unit id="aocCreateFailedAmbitos" datatype="html">
+        <source>No se han podido importar los ámbitos: <x id="SCOPES" equiv-text="scopes"/></source>
+        <target>Não foi possível importar os âmbitos: <x id="SCOPES" equiv-text="scopes"/></target>
+      </trans-unit>
+      <trans-unit id="aocImportProgress" datatype="html">
+        <source>Importando <x id="CURRENT" equiv-text="current"/> de <x id="TOTAL" equiv-text="total"/> (<x id="SCOPE" equiv-text="ambito.label"/>)</source>
+        <target>A importar <x id="CURRENT" equiv-text="current"/> de <x id="TOTAL" equiv-text="total"/> (<x id="SCOPE" equiv-text="ambito.label"/>)</target>
+      </trans-unit>
+      
 <trans-unit id="mondrianTitle">
-  <source>Importar modelo de datos de Mondrian</source>
-  <target>Importar modelo de dados do Mondrian</target>
+  <source>Importar modelos de datos de Mondrian</source>
+  <target>Importar modelos de dados do Mondrian</target>
 </trans-unit>
 <trans-unit id="mondrianSubtitle">
   <source>Traduce un esquema OLAP de Mondrian (Pentaho) a una nueva fuente de datos de Edalitics</source>
   <target>Converte um esquema OLAP do Mondrian (Pentaho) numa nova fonte de dados do Edalitics</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsError">
+  <source>El esquema hace referencia a tablas o columnas que no existen en la base de datos. No se ha creado la fuente de datos.</source>
+  <target>O esquema faz referência a tabelas ou colunas que não existem na base de dados. A fonte de dados não foi criada.</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsTitle">
+  <source>Corrige el esquema o la base de datos y vuelve a importar: estas tablas o columnas no existen</source>
+  <target>Corrija o esquema ou a base de dados e volte a importar: estas tabelas ou colunas não existem</target>
+</trans-unit>
+<trans-unit id="mondrianMissingTables">
+  <source>Tablas que no existen</source>
+  <target>Tabelas que não existem</target>
+</trans-unit>
+<trans-unit id="mondrianMissingColumns">
+  <source>Columnas que no existen</source>
+  <target>Colunas que não existem</target>
 </trans-unit>
 <trans-unit id="mondrianUploadSchema">
   <source>Sube el esquema de Mondrian (XML)</source>
@@ -6033,6 +6116,146 @@ Cumprimentos.</target>
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>Ocorreu um erro ao importar o esquema do Mondrian</target>
 </trans-unit>
-    </body>
+    <trans-unit id="clickFilterDialogHeader">
+  <source>Filtros en click</source>
+  <target>Filtros ao clicar</target>
+</trans-unit>
+<trans-unit id="clickFilterDialogCloseBtn">
+  <source>Cerrar</source>
+  <target>Fechar</target>
+</trans-unit>
+<trans-unit id="clickFilterEnabledLabel">
+  <source>¿Este panel es clicable?</source>
+  <target>Este painel é clicável?</target>
+</trans-unit>
+<trans-unit id="clickFilterAffectsH5">
+  <source>A qué paneles afecta</source>
+  <target>A que painéis afeta</target>
+</trans-unit>
+<trans-unit id="applyToAllPanelsLabel">
+  <source>Aplicar a todos</source>
+  <target>Aplicar a todos</target>
+</trans-unit>
+<trans-unit id="noOtherPanels">
+  <source>No hay otros paneles en este dashboard</source>
+  <target>Não há outros painéis neste dashboard</target>
+</trans-unit>
+<trans-unit id="clickFilterAffectedByH5">
+  <source>Qué paneles me afectan</source>
+  <target>Que painéis me afetam</target>
+</trans-unit>
+<trans-unit id="searchPanelPlaceholder">
+  <source>Buscar panel...</source>
+  <target>Pesquisar painel...</target>
+</trans-unit>
+<trans-unit id="selectPanelsPlaceholder">
+  <source>Añadir panel...</source>
+  <target>Adicionar painel...</target>
+</trans-unit>
+<trans-unit id="panelsSelectedLabel">
+  <source>{0} paneles seleccionados</source>
+  <target>{0} painéis selecionados</target>
+</trans-unit>
+<trans-unit id="resumenPanelesAfectanH6">
+  <source>Paneles que me afectan</source>
+  <target>Painéis que me afetam</target>
+</trans-unit>
+<trans-unit id="noAffectingPanels">
+  <source>Sin paneles</source>
+  <target>Sem painéis</target>
+</trans-unit>
+<trans-unit id="clickFiltersConfigText">
+  <source>Filtros en click</source>
+  <target>Filtros ao clicar</target>
+</trans-unit>
+<trans-unit id="configurarClickFilters">
+  <source>Configurar</source>
+  <target>Configurar</target>
+</trans-unit>
+<trans-unit id="hidePaginator">
+  <source>Ocultar paginador</source>
+  <target>Ocultar paginação</target>
+</trans-unit>
+<trans-unit id="clearAllGlobalFilters">
+  <source>Limpiar todos los filtros globales</source>
+  <target>Limpar todos os filtros globais</target>
+</trans-unit>
+<trans-unit id="dsGroupSql">
+  <source>Bases de datos SQL</source>
+  <target>Bases de dados SQL</target>
+</trans-unit>
+<trans-unit id="dsGroupFiles">
+  <source>Archivos</source>
+  <target>Ficheiros</target>
+</trans-unit>
+<trans-unit id="dsGroupWeb">
+  <source>Servicios web</source>
+  <target>Serviços web</target>
+</trans-unit>
+<trans-unit id="dsGroupConnectors">
+  <source>Conectores</source>
+  <target>Conectores</target>
+</trans-unit>
+<trans-unit id="selectGroupDragTitle">
+  <source>Selecciona el grupo</source>
+  <target>Selecione o grupo</target>
+</trans-unit>
+<trans-unit id="groupFilterLabel">
+  <source>Grupo</source>
+  <target>Grupo</target>
+</trans-unit>
+<trans-unit id="groupFilterPlaceholder">
+  <source>Selecciona grupos...</source>
+  <target>Selecione grupos...</target>
+</trans-unit>
+<trans-unit id="dragHandleTooltip">
+  <source>Arrastrar</source>
+  <target>Arrastar</target>
+</trans-unit>
+<trans-unit id="noGroupsToAssignDrag">
+  <source>No perteneces a ningún grupo al que asignar el informe.</source>
+  <target>Não pertence a nenhum grupo ao qual atribuir o relatório.</target>
+</trans-unit>
+<trans-unit id="selectGroupRequired">
+  <source>Selecciona al menos un grupo</source>
+  <target>Selecione pelo menos um grupo</target>
+</trans-unit>
+<trans-unit id="moveReportConfirmTitle">
+  <source>¿Mover informe?</source>
+  <target>Mover o relatório?</target>
+</trans-unit>
+<trans-unit id="confirmBtn">
+  <source>Confirmar</source>
+  <target>Confirmar</target>
+</trans-unit>
+<trans-unit id="ofGroupSuffix">
+  <source>grupo</source>
+  <target>grupo</target>
+</trans-unit>
+<trans-unit id="reportMovedToFolderText">
+  <source>se ha movido a la carpeta</source>
+  <target>foi movido para a pasta</target>
+</trans-unit>
+<trans-unit id="reportMovedInColumnWord">
+  <source>en</source>
+  <target>em</target>
+</trans-unit>
+<trans-unit id="reportMovedToColumnText">
+  <source>se ha movido a</source>
+  <target>foi movido para</target>
+</trans-unit>
+<trans-unit id="moveFolderConfirmTitle">
+  <source>¿Mover carpeta?</source>
+  <target>Mover a pasta?</target>
+</trans-unit>
+<trans-unit id="mergeFolderConfirmTitle">
+  <source>¿Fusionar carpetas?</source>
+  <target>Fundir as pastas?</target>
+</trans-unit>
+<trans-unit id="foldersMergedText">
+  <source>se ha fusionado con</source>
+  <target>foi fundida com</target>
+</trans-unit>
+</body>
   </file>
 </xliff>

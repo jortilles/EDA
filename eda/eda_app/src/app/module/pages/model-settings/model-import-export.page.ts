@@ -16,7 +16,7 @@ import { IActionPlugin } from '../../../plugins/plugin.interface';
   selector: 'app-model-import-export',
   templateUrl: './model-import-export.page.html',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownModule, IconComponent, MondrianImportComponent],
+  imports: [CommonModule, FormsModule, DropdownModule, IconComponent],
   styleUrls: ['./model-import-export.page.css'],
   encapsulation: ViewEncapsulation.None
 })

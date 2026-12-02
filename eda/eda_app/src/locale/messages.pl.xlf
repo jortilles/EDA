@@ -4727,8 +4727,8 @@ Po skonfigurowaniu możesz go wywołać w dowolnym momencie za pomocą przycisku
 </trans-unit>
 
 <trans-unit id="aboutEdaP2">
-  <source>Edalitics es una aplicación que se puede instalar en tus propios servidores o disfrutar en su versión <a href="https://www.edalitics.com" target="_blank" rel="noopener noreferrer" class="text-[#00BFB3] hover:underline font-medium">SaaS Edalitics</a>.</source>
-  <target>Edalitics to aplikacja, którą można zainstalować na własnych serwerach lub użytkować w wersji <a href="https://www.edalitics.com" target="_blank" rel="noopener noreferrer" class="text-[#00BFB3] hover:underline font-medium">SaaS Edalitics</a>.</target>
+  <source> Edalitics es una aplicación que se puede instalar en tus propios servidores o disfrutar en su versión <x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://www.edalitics.com&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot; class=&quot;text-[#00BFB3] hover:underline font-medium&quot;&gt;"/>SaaS Edalitics<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </source>
+  <target> Edalitics to aplikacja, którą można zainstalować na własnych serwerach lub użytkować w wersji <x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://www.edalitics.com&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot; class=&quot;text-[#00BFB3] hover:underline font-medium&quot;&gt;"/>SaaS Edalitics<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </target>
 </trans-unit>
 
 <trans-unit id="aboutEdaA1">
@@ -5049,10 +5049,6 @@ Po skonfigurowaniu możesz go wywołać w dowolnym momencie za pomocą przycisku
   <target>Znajdź źródło danych</target>
 </trans-unit>
 
-<trans-unit id="selectPalette">
-  <source>-- Seleccione una paleta --</source>
-  <target>-- Wybierz paletę --</target>
-</trans-unit>
 
 <trans-unit id="scenarios">
   <source>Escenarios</source>
@@ -6553,31 +6549,11 @@ Po skonfigurowaniu możesz go wywołać w dowolnym momencie za pomocą przycisku
         <source>Gestión del asistente</source>
         <target>Zarządzanie asystentem</target>
       </trans-unit>
-      <trans-unit id="whereMessage">
-        <source>Filtro sobre todos los registros</source>
-        <target>Filtr na wszystkie rekordy</target>
-      </trans-unit>
-      <trans-unit id="havingMessage">
-        <source>Filtro sobre los resultados</source>
-        <target>Filtr wyników</target>
-      </trans-unit>
-      <trans-unit id="aggregationText">
+                  <trans-unit id="aggregationText">
         <source>Agregación</source>
         <target>Agregacja</target>
       </trans-unit>
-      <trans-unit id="textBetween">
-        <source>Entre</source>
-        <target>Wśród</target>
-      </trans-unit>
-      <trans-unit id="whereMessageLabel">
-        <source>Aplicar el filtro sobre todos los registros</source>
-        <target>Zastosuj filtr do wszystkich rekordów</target>
-      </trans-unit>
-      <trans-unit id="havingMessageLabel">
-        <source>Aplicar el filtro sobre los resultados</source>
-        <target>Zastosuj filtr do wyników</target>
-      </trans-unit>
-      <trans-unit id="customHtmlSaved">
+                        <trans-unit id="customHtmlSaved">
         <source>HTML personalizado guardado correctamente.</source>
         <target>Niestandardowy kod HTML został poprawnie zapisany.</target>
       </trans-unit>
@@ -8436,13 +8412,94 @@ Pozdrawiam.</target>
   <source>Ya existe un modelo de datos para la base de datos de Odoo "<x id="PH" equiv-text="value.database"/>".</source>
   <target>Model danych dla bazy danych Odoo „<x id="PH" equiv-text="value.database"/>” już istnieje.</target>
 </trans-unit>
+   <trans-unit id="aocClientIdLabel">
+        <source>Client ID del Service Principal <x id="START_TAG_SPAN" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" equiv-text="&lt;/span&gt;"/></source>
+        <target>Client ID jednostki usługowej (Service Principal) <x id="START_TAG_SPAN" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" equiv-text="&lt;/span&gt;"/></target>
+      </trans-unit>
+      <trans-unit id="aocClientSecretLabel">
+        <source>Client secret <x id="START_TAG_SPAN" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" equiv-text="&lt;/span&gt;"/></source>
+        <target>Client secret <x id="START_TAG_SPAN" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" equiv-text="&lt;/span&gt;"/></target>
+      </trans-unit>
+      <trans-unit id="aocDetecting">
+        <source>Detectando ámbitos...</source>
+        <target>Wykrywanie zakresów...</target>
+      </trans-unit>
+      <trans-unit id="aocDetectAmbitos">
+        <source>Detectar ámbitos</source>
+        <target>Wykryj zakresy</target>
+      </trans-unit>
+      <trans-unit id="aocSelectAmbito">
+        <source>Ámbitos a importar <x id="START_TAG_SPAN" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" equiv-text="&lt;/span&gt;"/></source>
+        <target>Zakresy do zaimportowania <x id="START_TAG_SPAN" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" equiv-text="&lt;/span&gt;"/></target>
+      </trans-unit>
+
+            <trans-unit id="aocSelectAmbitoPlaceholder">
+        <source>Selecciona uno o varios ámbitos</source>
+        <target>Wybierz jeden lub więcej zakresów</target>
+      </trans-unit>
+<trans-unit id="aocNoAmbitosFound">
+        <source>No se ha detectado ningún ámbito reconocido en este datalake.</source>
+        <target>Nie wykryto żadnego rozpoznanego zakresu w tym datalake.</target>
+      </trans-unit>
+      <trans-unit id="aocNoAmbitoSelected">
+        <source>Debe detectar y seleccionar un ámbito antes de guardar.</source>
+        <target>Przed zapisaniem należy wykryć i wybrać zakres.</target>
+      </trans-unit>
+      <trans-unit id="aocCreated">
+        <source>Fuente de datos AOC creada correctamente</source>
+        <target>Źródło danych AOC zostało utworzone poprawnie</target>
+      </trans-unit>
+      <trans-unit id="aocSelectedAmbitos" datatype="html">
+        <source>{0} ámbitos seleccionados</source>
+        <target>Wybrane zakresy: {0}</target>
+      </trans-unit>
+      <trans-unit id="aocSelectAllAmbitos" datatype="html">
+        <source>Todos</source>
+        <target>Wszystkie</target>
+      </trans-unit>
+      <trans-unit id="aocClearAllAmbitos" datatype="html">
+        <source>Quitar todos</source>
+        <target>Usuń wszystkie</target>
+      </trans-unit>
+      <trans-unit id="aocMultipleAmbitosHint" datatype="html">
+        <source>Se creará una fuente de datos por cada ámbito seleccionado.</source>
+        <target>Dla każdego wybranego zakresu zostanie utworzone osobne źródło danych.</target>
+      </trans-unit>
+      <trans-unit id="aocCreatedMultiple" datatype="html">
+        <source>Se han creado <x id="COUNT" equiv-text="count"/> fuentes de datos AOC</source>
+        <target>Utworzono źródła danych AOC: <x id="COUNT" equiv-text="count"/></target>
+      </trans-unit>
+      <trans-unit id="aocCreateFailedAmbitos" datatype="html">
+        <source>No se han podido importar los ámbitos: <x id="SCOPES" equiv-text="scopes"/></source>
+        <target>Nie udało się zaimportować zakresów: <x id="SCOPES" equiv-text="scopes"/></target>
+      </trans-unit>
+      <trans-unit id="aocImportProgress" datatype="html">
+        <source>Importando <x id="CURRENT" equiv-text="current"/> de <x id="TOTAL" equiv-text="total"/> (<x id="SCOPE" equiv-text="ambito.label"/>)</source>
+        <target>Importowanie <x id="CURRENT" equiv-text="current"/> z <x id="TOTAL" equiv-text="total"/> (<x id="SCOPE" equiv-text="ambito.label"/>)</target>
+      </trans-unit>
 <trans-unit id="mondrianTitle">
-  <source>Importar modelo de datos de Mondrian</source>
-  <target>Importuj model danych Mondrian</target>
+  <source>Importar modelos de datos de Mondrian</source>
+  <target>Importuj modele danych Mondrian</target>
 </trans-unit>
 <trans-unit id="mondrianSubtitle">
   <source>Traduce un esquema OLAP de Mondrian (Pentaho) a una nueva fuente de datos de Edalitics</source>
   <target>Przekształca schemat OLAP Mondrian (Pentaho) w nowe źródło danych Edalitics</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsError">
+  <source>El esquema hace referencia a tablas o columnas que no existen en la base de datos. No se ha creado la fuente de datos.</source>
+  <target>Schemat odwołuje się do tabel lub kolumn, które nie istnieją w bazie danych. Źródło danych nie zostało utworzone.</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsTitle">
+  <source>Corrige el esquema o la base de datos y vuelve a importar: estas tablas o columnas no existen</source>
+  <target>Popraw schemat lub bazę danych i zaimportuj ponownie: te tabele lub kolumny nie istnieją</target>
+</trans-unit>
+<trans-unit id="mondrianMissingTables">
+  <source>Tablas que no existen</source>
+  <target>Tabele, które nie istnieją</target>
+</trans-unit>
+<trans-unit id="mondrianMissingColumns">
+  <source>Columnas que no existen</source>
+  <target>Kolumny, które nie istnieją</target>
 </trans-unit>
 <trans-unit id="mondrianUploadSchema">
   <source>Sube el esquema de Mondrian (XML)</source>
@@ -8539,6 +8596,34 @@ Pozdrawiam.</target>
 <trans-unit id="mondrianImportError">
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>Wystąpił błąd podczas importowania schematu Mondrian</target>
+</trans-unit>
+<trans-unit id="hidePaginator">
+  <source>Ocultar paginador</source>
+  <target>Ukryj paginację</target>
+</trans-unit>
+<trans-unit id="dsGroupSql">
+  <source>Bases de datos SQL</source>
+  <target>Bazy danych SQL</target>
+</trans-unit>
+<trans-unit id="dsGroupFiles">
+  <source>Archivos</source>
+  <target>Pliki</target>
+</trans-unit>
+<trans-unit id="dsGroupWeb">
+  <source>Servicios web</source>
+  <target>Usługi sieciowe</target>
+</trans-unit>
+<trans-unit id="dsGroupConnectors">
+  <source>Conectores</source>
+  <target>Konektory</target>
+</trans-unit>
+<trans-unit id="groupFilterLabel">
+  <source>Grupo</source>
+  <target>Grupa</target>
+</trans-unit>
+<trans-unit id="groupFilterPlaceholder">
+  <source>Selecciona grupos...</source>
+  <target>Wybierz grupy...</target>
 </trans-unit>
 </body>
 </file>

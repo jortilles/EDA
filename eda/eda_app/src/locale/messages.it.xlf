@@ -6025,13 +6025,95 @@ Cordiali saluti.</target>
         <source>elementos disponibles</source>
         <target>elementi disponibili</target>
       </trans-unit>
+      
+      <trans-unit id="aocClientIdLabel" datatype="html">
+        <source>Client ID del Service Principal <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <target>Client ID del Service Principal <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></target>
+      </trans-unit>
+      <trans-unit id="aocClientSecretLabel" datatype="html">
+        <source>Client secret <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <target>Client secret <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></target>
+      </trans-unit>
+      <trans-unit id="aocDetecting" datatype="html">
+        <source>Detectando ámbitos...</source>
+        <target>Rilevamento ambiti...</target>
+      </trans-unit>
+      <trans-unit id="aocDetectAmbitos" datatype="html">
+        <source>Detectar ámbitos</source>
+        <target>Rileva ambiti</target>
+      </trans-unit>
+      <trans-unit id="aocSelectAmbito" datatype="html">
+        <source>Ámbitos a importar <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></source>
+        <target>Ambiti da importare <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/></target>
+      </trans-unit>
+
+            <trans-unit id="aocSelectAmbitoPlaceholder" datatype="html">
+        <source>Selecciona uno o varios ámbitos</source>
+        <target>Seleziona uno o più ambiti</target>
+      </trans-unit>
+<trans-unit id="aocNoAmbitosFound" datatype="html">
+        <source>No se ha detectado ningún ámbito reconocido en este datalake.</source>
+        <target>Non è stato rilevato nessun ambito riconosciuto in questo datalake.</target>
+      </trans-unit>
+      <trans-unit id="aocNoAmbitoSelected" datatype="html">
+        <source>Debe detectar y seleccionar un ámbito antes de guardar.</source>
+        <target>Devi rilevare e selezionare un ambito prima di salvare.</target>
+      </trans-unit>
+      <trans-unit id="aocCreated" datatype="html">
+        <source>Fuente de datos AOC creada correctamente</source>
+        <target>Fonte dati AOC creata correttamente</target>
+      </trans-unit>
+      <trans-unit id="aocSelectedAmbitos" datatype="html">
+        <source>{0} ámbitos seleccionados</source>
+        <target>{0} ambiti selezionati</target>
+      </trans-unit>
+      <trans-unit id="aocSelectAllAmbitos" datatype="html">
+        <source>Todos</source>
+        <target>Tutti</target>
+      </trans-unit>
+      <trans-unit id="aocClearAllAmbitos" datatype="html">
+        <source>Quitar todos</source>
+        <target>Rimuovi tutti</target>
+      </trans-unit>
+      <trans-unit id="aocMultipleAmbitosHint" datatype="html">
+        <source>Se creará una fuente de datos por cada ámbito seleccionado.</source>
+        <target>Verrà creata una fonte dati per ogni ambito selezionato.</target>
+      </trans-unit>
+      <trans-unit id="aocCreatedMultiple" datatype="html">
+        <source>Se han creado <x id="COUNT" equiv-text="count"/> fuentes de datos AOC</source>
+        <target>Create <x id="COUNT" equiv-text="count"/> fonti dati AOC</target>
+      </trans-unit>
+      <trans-unit id="aocCreateFailedAmbitos" datatype="html">
+        <source>No se han podido importar los ámbitos: <x id="SCOPES" equiv-text="scopes"/></source>
+        <target>Non è stato possibile importare gli ambiti: <x id="SCOPES" equiv-text="scopes"/></target>
+      </trans-unit>
+      <trans-unit id="aocImportProgress" datatype="html">
+        <source>Importando <x id="CURRENT" equiv-text="current"/> de <x id="TOTAL" equiv-text="total"/> (<x id="SCOPE" equiv-text="ambito.label"/>)</source>
+        <target>Importazione <x id="CURRENT" equiv-text="current"/> di <x id="TOTAL" equiv-text="total"/> (<x id="SCOPE" equiv-text="ambito.label"/>)</target>
+      </trans-unit>
 <trans-unit id="mondrianTitle">
-  <source>Importar modelo de datos de Mondrian</source>
-  <target>Importa modello di dati Mondrian</target>
+  <source>Importar modelos de datos de Mondrian</source>
+  <target>Importa modelli di dati Mondrian</target>
 </trans-unit>
 <trans-unit id="mondrianSubtitle">
   <source>Traduce un esquema OLAP de Mondrian (Pentaho) a una nueva fuente de datos de Edalitics</source>
   <target>Traduce uno schema OLAP di Mondrian (Pentaho) in una nuova sorgente dati di Edalitics</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsError">
+  <source>El esquema hace referencia a tablas o columnas que no existen en la base de datos. No se ha creado la fuente de datos.</source>
+  <target>Lo schema fa riferimento a tabelle o colonne che non esistono nel database. La fonte dati non è stata creata.</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsTitle">
+  <source>Corrige el esquema o la base de datos y vuelve a importar: estas tablas o columnas no existen</source>
+  <target>Correggi lo schema o il database e importa di nuovo: queste tabelle o colonne non esistono</target>
+</trans-unit>
+<trans-unit id="mondrianMissingTables">
+  <source>Tablas que no existen</source>
+  <target>Tabelle che non esistono</target>
+</trans-unit>
+<trans-unit id="mondrianMissingColumns">
+  <source>Columnas que no existen</source>
+  <target>Colonne che non esistono</target>
 </trans-unit>
 <trans-unit id="mondrianUploadSchema">
   <source>Sube el esquema de Mondrian (XML)</source>
@@ -6129,6 +6211,26 @@ Cordiali saluti.</target>
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>Si è verificato un errore durante l'importazione dello schema Mondrian</target>
 </trans-unit>
-  </body>
+  <trans-unit id="hidePaginator">
+  <source>Ocultar paginador</source>
+  <target>Nascondi impaginazione</target>
+</trans-unit>
+<trans-unit id="dsGroupSql">
+  <source>Bases de datos SQL</source>
+  <target>Database SQL</target>
+</trans-unit>
+<trans-unit id="dsGroupFiles">
+  <source>Archivos</source>
+  <target>File</target>
+</trans-unit>
+<trans-unit id="dsGroupWeb">
+  <source>Servicios web</source>
+  <target>Servizi web</target>
+</trans-unit>
+<trans-unit id="dsGroupConnectors">
+  <source>Conectores</source>
+  <target>Connettori</target>
+</trans-unit>
+</body>
   </file>
 </xliff>

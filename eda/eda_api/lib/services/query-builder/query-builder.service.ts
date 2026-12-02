@@ -709,6 +709,18 @@ export abstract class QueryBuilderService {
 
 
 
+    /**
+     * Splits a model view query "(SELECT ...) as view_name" into its body and its alias.
+     * The alias is only recognized at the end of the text, so letters "as" inside the alias
+     * (purchases, ventas...) or inside the SQL (CASE, CAST...) do not break it.
+     * Case insensitive; spaces, tabs and line breaks (LF/CRLF) are allowed around "as";
+     * the alias may already be quoted. Returns null when the text does not have that shape.
+     */
+    protected parseViewQuery(query: string): { body: string, alias: string } | null {
+        const match = String(query ?? '').match(/^([\s\S]*\))\s*as\s+["`]?([\w$]+)["`]?\s*$/i);
+        return match ? { body: match[1], alias: match[2] } : null;
+    }
+
     public cleanOriginTable(originTable:string):string {
         let res = "";
         if(originTable.slice(0,1)=='`' && originTable.charAt(originTable.length - 1)=='`'){

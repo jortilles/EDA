@@ -963,11 +963,10 @@ export class OracleBuilderService extends QueryBuilderService {
     return output;
   }
 
+  /** Quotes the alias of a model view "(SELECT ...) as name" (double quotes, without AS: Oracle does not accept AS for table aliases). Unrecognized text is returned unchanged. */
   private cleanViewString(query: string) {
-    const index = query.lastIndexOf('as');
-    query = query.slice(0, index) + `"${query.slice(index + 3)}"`;
-    console.log('la query es:', query);
-    return query;
+    const view = this.parseViewQuery(query);
+    return view ? `${view.body} "${view.alias}"` : query;
   }
 }
 

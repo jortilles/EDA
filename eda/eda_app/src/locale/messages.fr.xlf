@@ -5553,10 +5553,6 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
   <target>Recherche de la source de données</target>
 </trans-unit>
 
-<trans-unit id="selectPalette">
-  <source>-- Seleccione una paleta --</source>
-  <target>-- Sélectionnez une palette --</target>
-</trans-unit>
 
 <trans-unit id="scenarios">
   <source>Escenarios</source>
@@ -6888,31 +6884,11 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
         <source>Gestión del asistente</source>
         <target>Gestion de l'assistant</target>
       </trans-unit>
-      <trans-unit id="whereMessage">
-        <source>Filtro sobre todos los registros</source>
-        <target>Filtrer tous les enregistrements</target>
-      </trans-unit>
-      <trans-unit id="havingMessage">
-        <source>Filtro sobre los resultados</source>
-        <target>Filtrer les résultats</target>
-      </trans-unit>
-      <trans-unit id="aggregationText">
+                  <trans-unit id="aggregationText">
         <source>Agregación</source>
         <target>Agrégation</target>
       </trans-unit>
-      <trans-unit id="textBetween">
-        <source>Entre</source>
-        <target>Entre</target>
-      </trans-unit>
-      <trans-unit id="whereMessageLabel">
-        <source>Aplicar el filtro sobre todos los registros</source>
-        <target>Appliquer le filtre à tous les enregistrements</target>
-      </trans-unit>
-      <trans-unit id="havingMessageLabel">
-        <source>Aplicar el filtro sobre los resultados</source>
-        <target>Appliquer le filtre aux résultats</target>
-      </trans-unit>
-      <trans-unit id="customHtmlSaved">
+                        <trans-unit id="customHtmlSaved">
         <source>HTML personalizado guardado correctamente.</source>
         <target>Le code HTML personnalisé a été correctement enregistré.</target>
       </trans-unit>
@@ -8759,13 +8735,95 @@ Cordialement.</target>
   <source>Ya existe un modelo de datos para la base de datos de Odoo "<x id="PH" equiv-text="value.database"/>".</source>
   <target>Un modèle de données existe déjà pour la base de données Odoo « <x id="PH" equiv-text="value.database"/> ».</target>
 </trans-unit>
+
+  <trans-unit id="aocClientIdLabel">
+        <source>Client ID del Service Principal <x id="START_TAG_SPAN" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" equiv-text="&lt;/span&gt;"/></source>
+        <target>Client ID du Service Principal <x id="START_TAG_SPAN" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" equiv-text="&lt;/span&gt;"/></target>
+      </trans-unit>
+      <trans-unit id="aocClientSecretLabel">
+        <source>Client secret <x id="START_TAG_SPAN" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" equiv-text="&lt;/span&gt;"/></source>
+        <target>Client secret <x id="START_TAG_SPAN" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" equiv-text="&lt;/span&gt;"/></target>
+      </trans-unit>
+      <trans-unit id="aocDetecting">
+        <source>Detectando ámbitos...</source>
+        <target>Détection des périmètres...</target>
+      </trans-unit>
+      <trans-unit id="aocDetectAmbitos">
+        <source>Detectar ámbitos</source>
+        <target>Détecter les périmètres</target>
+      </trans-unit>
+      <trans-unit id="aocSelectAmbito">
+        <source>Ámbitos a importar <x id="START_TAG_SPAN" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" equiv-text="&lt;/span&gt;"/></source>
+        <target>Périmètres à importer <x id="START_TAG_SPAN" equiv-text="&lt;span class=&quot;text-red-500&quot;&gt;"/>*<x id="CLOSE_TAG_SPAN" equiv-text="&lt;/span&gt;"/></target>
+      </trans-unit>
+
+            <trans-unit id="aocSelectAmbitoPlaceholder">
+        <source>Selecciona uno o varios ámbitos</source>
+        <target>Sélectionnez un ou plusieurs périmètres</target>
+      </trans-unit>
+<trans-unit id="aocNoAmbitosFound">
+        <source>No se ha detectado ningún ámbito reconocido en este datalake.</source>
+        <target>Aucun périmètre reconnu n'a été détecté dans ce datalake.</target>
+      </trans-unit>
+      <trans-unit id="aocNoAmbitoSelected">
+        <source>Debe detectar y seleccionar un ámbito antes de guardar.</source>
+        <target>Vous devez détecter et sélectionner un périmètre avant d'enregistrer.</target>
+      </trans-unit>
+      <trans-unit id="aocCreated">
+        <source>Fuente de datos AOC creada correctamente</source>
+        <target>Source de données AOC créée avec succès</target>
+      </trans-unit>
+      <trans-unit id="aocSelectedAmbitos" datatype="html">
+        <source>{0} ámbitos seleccionados</source>
+        <target>{0} périmètres sélectionnés</target>
+      </trans-unit>
+      <trans-unit id="aocSelectAllAmbitos" datatype="html">
+        <source>Todos</source>
+        <target>Tous</target>
+      </trans-unit>
+      <trans-unit id="aocClearAllAmbitos" datatype="html">
+        <source>Quitar todos</source>
+        <target>Tout retirer</target>
+      </trans-unit>
+      <trans-unit id="aocMultipleAmbitosHint" datatype="html">
+        <source>Se creará una fuente de datos por cada ámbito seleccionado.</source>
+        <target>Une source de données sera créée pour chaque périmètre sélectionné.</target>
+      </trans-unit>
+      <trans-unit id="aocCreatedMultiple" datatype="html">
+        <source>Se han creado <x id="COUNT" equiv-text="count"/> fuentes de datos AOC</source>
+        <target><x id="COUNT" equiv-text="count"/> sources de données AOC créées</target>
+      </trans-unit>
+      <trans-unit id="aocCreateFailedAmbitos" datatype="html">
+        <source>No se han podido importar los ámbitos: <x id="SCOPES" equiv-text="scopes"/></source>
+        <target>Les périmètres suivants n'ont pas pu être importés : <x id="SCOPES" equiv-text="scopes"/></target>
+      </trans-unit>
+      <trans-unit id="aocImportProgress" datatype="html">
+        <source>Importando <x id="CURRENT" equiv-text="current"/> de <x id="TOTAL" equiv-text="total"/> (<x id="SCOPE" equiv-text="ambito.label"/>)</source>
+        <target>Importation <x id="CURRENT" equiv-text="current"/> sur <x id="TOTAL" equiv-text="total"/> (<x id="SCOPE" equiv-text="ambito.label"/>)</target>
+      </trans-unit>
 <trans-unit id="mondrianTitle">
-  <source>Importar modelo de datos de Mondrian</source>
-  <target>Importer un modèle de données Mondrian</target>
+  <source>Importar modelos de datos de Mondrian</source>
+  <target>Importer des modèles de données Mondrian</target>
 </trans-unit>
 <trans-unit id="mondrianSubtitle">
   <source>Traduce un esquema OLAP de Mondrian (Pentaho) a una nueva fuente de datos de Edalitics</source>
   <target>Traduit un schéma OLAP Mondrian (Pentaho) en une nouvelle source de données Edalitics</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsError">
+  <source>El esquema hace referencia a tablas o columnas que no existen en la base de datos. No se ha creado la fuente de datos.</source>
+  <target>Le schéma fait référence à des tables ou des colonnes qui n'existent pas dans la base de données. La source de données n'a pas été créée.</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsTitle">
+  <source>Corrige el esquema o la base de datos y vuelve a importar: estas tablas o columnas no existen</source>
+  <target>Corrigez le schéma ou la base de données et importez à nouveau : ces tables ou colonnes n'existent pas</target>
+</trans-unit>
+<trans-unit id="mondrianMissingTables">
+  <source>Tablas que no existen</source>
+  <target>Tables qui n'existent pas</target>
+</trans-unit>
+<trans-unit id="mondrianMissingColumns">
+  <source>Columnas que no existen</source>
+  <target>Colonnes qui n'existent pas</target>
 </trans-unit>
 <trans-unit id="mondrianUploadSchema">
   <source>Sube el esquema de Mondrian (XML)</source>
@@ -8862,6 +8920,50 @@ Cordialement.</target>
 <trans-unit id="mondrianImportError">
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>Une erreur s’est produite lors de l’importation du schéma Mondrian</target>
+</trans-unit>
+<trans-unit id="hidePaginator">
+  <source>Ocultar paginador</source>
+  <target>Masquer la pagination</target>
+</trans-unit>
+<trans-unit id="dashboardExportPdfError">
+  <source>No se ha podido generar el PDF del informe. Inténtalo de nuevo.</source>
+  <target>Impossible de générer le PDF du rapport. Veuillez réessayer.</target>
+</trans-unit>
+<trans-unit id="dashboardExportImageError">
+  <source>No se ha podido generar la imagen del informe. Inténtalo de nuevo.</source>
+  <target>Impossible de générer l'image du rapport. Veuillez réessayer.</target>
+</trans-unit>
+<trans-unit id="dashboardExportExcelError">
+  <source>No se ha podido generar el Excel del informe. Inténtalo de nuevo.</source>
+  <target>Impossible de générer le fichier Excel du rapport. Veuillez réessayer.</target>
+</trans-unit>
+<trans-unit id="dashboardExportWordError">
+  <source>No se ha podido generar el Word del informe. Inténtalo de nuevo.</source>
+  <target>Impossible de générer le document Word du rapport. Veuillez réessayer.</target>
+</trans-unit>
+<trans-unit id="dsGroupSql">
+  <source>Bases de datos SQL</source>
+  <target>Bases de données SQL</target>
+</trans-unit>
+<trans-unit id="dsGroupFiles">
+  <source>Archivos</source>
+  <target>Fichiers</target>
+</trans-unit>
+<trans-unit id="dsGroupWeb">
+  <source>Servicios web</source>
+  <target>Services web</target>
+</trans-unit>
+<trans-unit id="dsGroupConnectors">
+  <source>Conectores</source>
+  <target>Connecteurs</target>
+</trans-unit>
+<trans-unit id="groupFilterLabel">
+  <source>Grupo</source>
+  <target>Groupe</target>
+</trans-unit>
+<trans-unit id="groupFilterPlaceholder">
+  <source>Selecciona grupos...</source>
+  <target>Sélectionnez des groupes...</target>
 </trans-unit>
 </body>
   </file>

@@ -17,6 +17,8 @@ export class ApiService {
 
         const result: { [k: string]: any } = {};
         result.status = error.status;
+        // Full error body, for endpoints that return details besides the message
+        result.data = error.error;
 
         switch (error.status) {
             case 400:
