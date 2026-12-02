@@ -44,11 +44,11 @@ export class EditTabsDialogComponent implements OnInit {
     public isOpeningNewTab: boolean = false;
 
     public privacyOptions = [
-        { label: 'Todos', value: 'all' as const },
-        { label: 'Público', value: 'open' as DashboardPrivacy },
-        { label: 'Común', value: 'common' as DashboardPrivacy },
-        { label: 'Privado', value: 'private' as DashboardPrivacy },
-        { label: 'Grupo', value: 'group' as DashboardPrivacy }
+        { label: $localize`:@@privacyOptionAll:Todos`, value: 'all' as const },
+        { label: $localize`:@@privacyOptionOpen:Público`, value: 'open' as DashboardPrivacy },
+        { label: $localize`:@@privacyOptionCommon:Común`, value: 'common' as DashboardPrivacy },
+        { label: $localize`:@@privacyOptionPrivate:Privado`, value: 'private' as DashboardPrivacy },
+        { label: $localize`:@@privacyOptionGroup:Grupo`, value: 'group' as DashboardPrivacy }
     ];
 
     public get availableDashboards(): DashboardOption[] {
@@ -80,7 +80,7 @@ export class EditTabsDialogComponent implements OnInit {
             label: tag,
             value: tag
         }));
-        this.availableTags = [{ label: 'Todos', value: 'all' }, ...tags];
+        this.availableTags = [{ label: $localize`:@@privacyOptionAll:Todos`, value: 'all' }, ...tags];
         this.selectedDashboardIds = [...(this.controller.params.selectedDashboardIds || [])];
         this.isOpeningNewTab = this.controller.params.isOpeningNewTab || false;
     }
