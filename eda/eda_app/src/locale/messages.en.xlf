@@ -5185,10 +5185,6 @@ Once configured you can invoke it whenever you want from the button.</target>
 <target>Find data source</target>
 </trans-unit>
 
-<trans-unit id="selectPalette">
-<source>-- Seleccione una paleta --</source>
-<target>-- Select a palette --</target>
-</trans-unit>
 
 <trans-unit id="scenarios">
 <source>Escenarios</source>
@@ -6528,11 +6524,7 @@ OR<ph id="5"/>
   <source>Abrir en MISMA pestaña</source>
   <target>Open in SAME tab</target>
 </trans-unit>
-  <trans-unit id="showField">
-    <source>Mostrar campo de origen</source>
-    <target>Show source field</target>
-  </trans-unit>
-  <trans-unit id="promptOption">
+    <trans-unit id="promptOption">
     <source>Opciones IA</source>
     <target>Opcions IA</target>
   </trans-unit>
@@ -6612,29 +6604,9 @@ OR<ph id="5"/>
   <source>Gestión del asistente</source>
   <target>Assistant Management</target>
 </trans-unit>
-<trans-unit id="whereMessage">
-  <source>Filtro sobre todos los registros</source>
-  <target>Filter on all records</target>
-</trans-unit>
-<trans-unit id="havingMessage">
-  <source>Filtro sobre los resultados</source>
-  <target>Filter on results</target>
-</trans-unit>
 <trans-unit id="aggregationText">
   <source>Agregación</source>
   <target>Aggregation</target>
-</trans-unit>
-<trans-unit id="textBetween">
-  <source>Entre</source>
-  <target>Between</target>
-</trans-unit>
-<trans-unit id="whereMessageLabel">
-  <source>Aplicar el filtro sobre todos los registros</source>
-  <target>Apply filter on all records</target>
-</trans-unit>
-<trans-unit id="havingMessageLabel">
-  <source>Aplicar el filtro sobre los resultados</source>
-  <target>Apply filter on results</target>
 </trans-unit>
 <trans-unit id="customHtmlSaved">
   <source>HTML personalizado guardado correctamente.</source>
@@ -8087,6 +8059,126 @@ Best regards.</target>
 <trans-unit id="duckdbFolderExistsError" datatype="html">
   <source>Este nombre ya existe. Escribe un nombre diferente.</source>
   <target>This name already exists. Enter a different name.</target>
+</trans-unit>
+<trans-unit id="mondrianTitle">
+  <source>Importar modelos de datos de Mondrian</source>
+  <target>Import Mondrian data models</target>
+</trans-unit>
+<trans-unit id="mondrianSubtitle">
+  <source>Traduce un esquema OLAP de Mondrian (Pentaho) a una nueva fuente de datos de Edalitics</source>
+  <target>Translate a Mondrian (Pentaho) OLAP schema into a new Edalitics data source</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsError">
+  <source>El esquema hace referencia a tablas o columnas que no existen en la base de datos. No se ha creado la fuente de datos.</source>
+  <target>The schema references tables or columns that do not exist in the database. The data source was not created.</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsTitle">
+  <source>Corrige el esquema o la base de datos y vuelve a importar: estas tablas o columnas no existen</source>
+  <target>Fix the schema or the database and import again: these tables or columns do not exist</target>
+</trans-unit>
+<trans-unit id="mondrianMissingTables">
+  <source>Tablas que no existen</source>
+  <target>Tables that do not exist</target>
+</trans-unit>
+<trans-unit id="mondrianMissingColumns">
+  <source>Columnas que no existen</source>
+  <target>Columns that do not exist</target>
+</trans-unit>
+<trans-unit id="mondrianUploadSchema">
+  <source>Sube el esquema de Mondrian (XML)</source>
+  <target>Upload the Mondrian schema (XML)</target>
+</trans-unit>
+<trans-unit id="mondrianModelName">
+  <source>Nombre de la nueva fuente de datos</source>
+  <target>Name of the new data source</target>
+</trans-unit>
+<trans-unit id="mondrianModelNamePlaceholder">
+  <source>Por defecto, el nombre del esquema</source>
+  <target>By default, the schema name</target>
+</trans-unit>
+<trans-unit id="mondrianHideUnmapped">
+  <source>Ocultar las columnas que no están definidas en el esquema</source>
+  <target>Hide the columns that are not defined in the schema</target>
+</trans-unit>
+<trans-unit id="mondrianAllowCache">
+  <source>Permitir caché</source>
+  <target>Allow cache</target>
+</trans-unit>
+<trans-unit id="mondrianConnection">
+  <source>Conexión a la base de datos</source>
+  <target>Database connection</target>
+</trans-unit>
+<trans-unit id="mondrianConnectionHelp">
+  <source>El esquema de Mondrian no incluye la conexión: indica la base de datos donde están sus tablas.</source>
+  <target>The Mondrian schema does not include the connection: enter the database where its tables are.</target>
+</trans-unit>
+<trans-unit id="mondrianDbType">
+  <source>Tipo de base de datos</source>
+  <target>Database type</target>
+</trans-unit>
+<trans-unit id="mondrianAccount">
+  <source>Cuenta</source>
+  <target>Account</target>
+</trans-unit>
+<trans-unit id="mondrianHost">
+  <source>Servidor</source>
+  <target>Server</target>
+</trans-unit>
+<trans-unit id="mondrianPort">
+  <source>Puerto</source>
+  <target>Port</target>
+</trans-unit>
+<trans-unit id="mondrianDatabase">
+  <source>Base de datos</source>
+  <target>Database</target>
+</trans-unit>
+<trans-unit id="mondrianUser">
+  <source>Usuario</source>
+  <target>User</target>
+</trans-unit>
+<trans-unit id="mondrianPassword">
+  <source>Contraseña</source>
+  <target>Password</target>
+</trans-unit>
+<trans-unit id="mondrianImport">
+  <source>Importar esquema de Mondrian</source>
+  <target>Import Mondrian schema</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryCubes">
+  <source>Cubos</source>
+  <target>Cubes</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryTables">
+  <source>Tablas</source>
+  <target>Tables</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryColumns">
+  <source>Columnas</source>
+  <target>Columns</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryRelations">
+  <source>Relaciones</source>
+  <target>Relations</target>
+</trans-unit>
+<trans-unit id="mondrianOpenDataSource">
+  <source>Abrir la fuente de datos</source>
+  <target>Open the data source</target>
+</trans-unit>
+<trans-unit id="mondrianWarnings">
+  <source>Elementos que requieren revisión</source>
+  <target>Items to review</target>
+</trans-unit>
+<trans-unit id="mondrianInvalidFile">
+  <source>El archivo no es un esquema de Mondrian válido</source>
+  <target>The file is not a valid Mondrian schema</target>
+</trans-unit>
+<trans-unit id="mondrianImportedSuccessfully">
+  <source>Esquema de Mondrian importado correctamente</source>
+  <target>Mondrian schema imported successfully</target>
+</trans-unit>
+<trans-unit id="mondrianImportError">
+  <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
+  <target>An error occurred while importing the Mondrian schema</target>
 </trans-unit>
 </body>
 </file>

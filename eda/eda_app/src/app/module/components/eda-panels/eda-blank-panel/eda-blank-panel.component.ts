@@ -413,7 +413,8 @@ export class EdaBlankPanelComponent implements OnInit {
 
             if (modeSQL || queryMode == 'SQL') {
                 this.currentSQLQuery = contentQuery.query.SQLexpression;
-                this.sqlOriginTable = this.sqlOriginTables.find(t => t.value === contentQuery.query.fields[0].table_id);
+                // Fields may arrive empty when the server strips columns from tables forbidden to the user
+                this.sqlOriginTable = this.sqlOriginTables.find(t => t.value === contentQuery.query.fields?.[0]?.table_id);
                 this.cdr.detectChanges();
             }
             this.loadChartsData(this.panel.content);

@@ -1,7 +1,7 @@
 
 import * as  express from 'express';
 import { authGuard } from '../../../guards/auth-guard';
-import { roleGuard } from '../../../guards/role-guard';
+import { adminGuard, roleGuard } from '../../../guards/role-guard';
 import {originGuard} from '../../../guards/origin-guard';
 import { UserController } from './user.controller';
 const router = express.Router();
@@ -146,10 +146,12 @@ router.get('/is-datasource-creator/:id', authGuard, UserController.getIsDataSour
  *         description: Returns true, creation/updating process successful. 
  *       400:
  *         description: An error occurred trying to update nor create.
+ *       403:
+ *         description: The user is not allowed to create users (admin role required).
  *     tags:
  *       - User Routes
  */
-router.post('', authGuard, UserController.create);
+router.post('', authGuard, adminGuard, UserController.create);
 
 
 /** 

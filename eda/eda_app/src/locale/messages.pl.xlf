@@ -5049,10 +5049,6 @@ Po skonfigurowaniu możesz go wywołać w dowolnym momencie za pomocą przycisku
   <target>Znajdź źródło danych</target>
 </trans-unit>
 
-<trans-unit id="selectPalette">
-  <source>-- Seleccione una paleta --</source>
-  <target>-- Wybierz paletę --</target>
-</trans-unit>
 
 <trans-unit id="scenarios">
   <source>Escenarios</source>
@@ -6553,31 +6549,11 @@ Po skonfigurowaniu możesz go wywołać w dowolnym momencie za pomocą przycisku
         <source>Gestión del asistente</source>
         <target>Zarządzanie asystentem</target>
       </trans-unit>
-      <trans-unit id="whereMessage">
-        <source>Filtro sobre todos los registros</source>
-        <target>Filtr na wszystkie rekordy</target>
-      </trans-unit>
-      <trans-unit id="havingMessage">
-        <source>Filtro sobre los resultados</source>
-        <target>Filtr wyników</target>
-      </trans-unit>
-      <trans-unit id="aggregationText">
+                  <trans-unit id="aggregationText">
         <source>Agregación</source>
         <target>Agregacja</target>
       </trans-unit>
-      <trans-unit id="textBetween">
-        <source>Entre</source>
-        <target>Wśród</target>
-      </trans-unit>
-      <trans-unit id="whereMessageLabel">
-        <source>Aplicar el filtro sobre todos los registros</source>
-        <target>Zastosuj filtr do wszystkich rekordów</target>
-      </trans-unit>
-      <trans-unit id="havingMessageLabel">
-        <source>Aplicar el filtro sobre los resultados</source>
-        <target>Zastosuj filtr do wyników</target>
-      </trans-unit>
-      <trans-unit id="customHtmlSaved">
+                        <trans-unit id="customHtmlSaved">
         <source>HTML personalizado guardado correctamente.</source>
         <target>Niestandardowy kod HTML został poprawnie zapisany.</target>
       </trans-unit>
@@ -8501,6 +8477,126 @@ Pozdrawiam.</target>
         <source>Importando <x id="CURRENT" equiv-text="current"/> de <x id="TOTAL" equiv-text="total"/> (<x id="SCOPE" equiv-text="ambito.label"/>)</source>
         <target>Importowanie <x id="CURRENT" equiv-text="current"/> z <x id="TOTAL" equiv-text="total"/> (<x id="SCOPE" equiv-text="ambito.label"/>)</target>
       </trans-unit>
+<trans-unit id="mondrianTitle">
+  <source>Importar modelos de datos de Mondrian</source>
+  <target>Importuj modele danych Mondrian</target>
+</trans-unit>
+<trans-unit id="mondrianSubtitle">
+  <source>Traduce un esquema OLAP de Mondrian (Pentaho) a una nueva fuente de datos de Edalitics</source>
+  <target>Przekształca schemat OLAP Mondrian (Pentaho) w nowe źródło danych Edalitics</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsError">
+  <source>El esquema hace referencia a tablas o columnas que no existen en la base de datos. No se ha creado la fuente de datos.</source>
+  <target>Schemat odwołuje się do tabel lub kolumn, które nie istnieją w bazie danych. Źródło danych nie zostało utworzone.</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsTitle">
+  <source>Corrige el esquema o la base de datos y vuelve a importar: estas tablas o columnas no existen</source>
+  <target>Popraw schemat lub bazę danych i zaimportuj ponownie: te tabele lub kolumny nie istnieją</target>
+</trans-unit>
+<trans-unit id="mondrianMissingTables">
+  <source>Tablas que no existen</source>
+  <target>Tabele, które nie istnieją</target>
+</trans-unit>
+<trans-unit id="mondrianMissingColumns">
+  <source>Columnas que no existen</source>
+  <target>Kolumny, które nie istnieją</target>
+</trans-unit>
+<trans-unit id="mondrianUploadSchema">
+  <source>Sube el esquema de Mondrian (XML)</source>
+  <target>Prześlij schemat Mondrian (XML)</target>
+</trans-unit>
+<trans-unit id="mondrianModelName">
+  <source>Nombre de la nueva fuente de datos</source>
+  <target>Nazwa nowego źródła danych</target>
+</trans-unit>
+<trans-unit id="mondrianModelNamePlaceholder">
+  <source>Por defecto, el nombre del esquema</source>
+  <target>Domyślnie nazwa schematu</target>
+</trans-unit>
+<trans-unit id="mondrianHideUnmapped">
+  <source>Ocultar las columnas que no están definidas en el esquema</source>
+  <target>Ukryj kolumny, które nie są zdefiniowane w schemacie</target>
+</trans-unit>
+<trans-unit id="mondrianAllowCache">
+  <source>Permitir caché</source>
+  <target>Zezwalaj na pamięć podręczną</target>
+</trans-unit>
+<trans-unit id="mondrianConnection">
+  <source>Conexión a la base de datos</source>
+  <target>Połączenie z bazą danych</target>
+</trans-unit>
+<trans-unit id="mondrianConnectionHelp">
+  <source>El esquema de Mondrian no incluye la conexión: indica la base de datos donde están sus tablas.</source>
+  <target>Schemat Mondrian nie zawiera połączenia: wskaż bazę danych, w której znajdują się jego tabele.</target>
+</trans-unit>
+<trans-unit id="mondrianDbType">
+  <source>Tipo de base de datos</source>
+  <target>Typ bazy danych</target>
+</trans-unit>
+<trans-unit id="mondrianAccount">
+  <source>Cuenta</source>
+  <target>Konto</target>
+</trans-unit>
+<trans-unit id="mondrianHost">
+  <source>Servidor</source>
+  <target>Serwer</target>
+</trans-unit>
+<trans-unit id="mondrianPort">
+  <source>Puerto</source>
+  <target>Port</target>
+</trans-unit>
+<trans-unit id="mondrianDatabase">
+  <source>Base de datos</source>
+  <target>Baza danych</target>
+</trans-unit>
+<trans-unit id="mondrianUser">
+  <source>Usuario</source>
+  <target>Użytkownik</target>
+</trans-unit>
+<trans-unit id="mondrianPassword">
+  <source>Contraseña</source>
+  <target>Hasło</target>
+</trans-unit>
+<trans-unit id="mondrianImport">
+  <source>Importar esquema de Mondrian</source>
+  <target>Importuj schemat Mondrian</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryCubes">
+  <source>Cubos</source>
+  <target>Kostki</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryTables">
+  <source>Tablas</source>
+  <target>Tabele</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryColumns">
+  <source>Columnas</source>
+  <target>Kolumny</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryRelations">
+  <source>Relaciones</source>
+  <target>Relacje</target>
+</trans-unit>
+<trans-unit id="mondrianOpenDataSource">
+  <source>Abrir la fuente de datos</source>
+  <target>Otwórz źródło danych</target>
+</trans-unit>
+<trans-unit id="mondrianWarnings">
+  <source>Elementos que requieren revisión</source>
+  <target>Elementy do sprawdzenia</target>
+</trans-unit>
+<trans-unit id="mondrianInvalidFile">
+  <source>El archivo no es un esquema de Mondrian válido</source>
+  <target>Plik nie jest prawidłowym schematem Mondrian</target>
+</trans-unit>
+<trans-unit id="mondrianImportedSuccessfully">
+  <source>Esquema de Mondrian importado correctamente</source>
+  <target>Schemat Mondrian został zaimportowany</target>
+</trans-unit>
+<trans-unit id="mondrianImportError">
+  <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
+  <target>Wystąpił błąd podczas importowania schematu Mondrian</target>
+</trans-unit>
 </body>
 </file>
 </xliff>

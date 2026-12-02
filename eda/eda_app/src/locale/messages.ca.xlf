@@ -5619,10 +5619,6 @@ Un cop configurat podràs invocar-lo sempre que vulguis des del botó.</target>
   <target>Buscar font de dades</target>
 </trans-unit>
 
-<trans-unit id="selectPalette">
-  <source>-- Seleccione una paleta --</source>
-  <target>-- Seleccioneu una paleta --</target>
-</trans-unit>
 
 <trans-unit id="scenarios">
   <source>Escenarios</source>
@@ -6390,11 +6386,7 @@ Un cop configurat podràs invocar-lo sempre que vulguis des del botó.</target>
         <source>Comparativa</source>
         <target>Comparativa</target>
       </trans-unit>
-      <trans-unit id="showPointLines">
-        <source>Mostrar Puntos en Lineas</source>
-        <target>Mostrar Punts en Linies</target>
-      </trans-unit>
-      <trans-unit id="showLinesPrediction">
+            <trans-unit id="showLinesPrediction">
         <source>Mostrar Predicción</source>
         <target>Mostrar Predicció</target>
       </trans-unit>
@@ -6920,31 +6912,11 @@ Un cop configurat podràs invocar-lo sempre que vulguis des del botó.</target>
         <source>Gestión del asistente</source>
         <target>Gestió de l'assistent</target>
       </trans-unit>
-      <trans-unit id="whereMessage">
-        <source>Filtro sobre todos los registros</source>
-        <target>Filtre sobre tots els registres</target>
-      </trans-unit>
-      <trans-unit id="havingMessage">
-        <source>Filtro sobre los resultados</source>
-        <target>Filtre sobre els resultats</target>
-      </trans-unit>
-      <trans-unit id="aggregationText">
+                  <trans-unit id="aggregationText">
         <source>Agregación</source>
         <target>Agregació</target>
       </trans-unit>
-      <trans-unit id="textBetween">
-        <source>Entre</source>
-        <target>Entre</target>
-      </trans-unit>
-      <trans-unit id="whereMessageLabel">
-        <source>Aplicar el filtro sobre todos los registros</source>
-        <target>Aplica el filtre sobre tots els registres</target>
-      </trans-unit>
-      <trans-unit id="havingMessageLabel">
-        <source>Aplicar el filtro sobre los resultados</source>
-        <target>Aplica el filtre sobre els resultats</target>
-      </trans-unit>
-      <trans-unit id="customHtmlSaved">
+                        <trans-unit id="customHtmlSaved">
         <source>HTML personalizado guardado correctamente.</source>
         <target>HTML personalitzat guardat correctament.</target>
       </trans-unit>
@@ -8401,6 +8373,126 @@ Salutacions.</target>
       </trans-unit>
       
       
+<trans-unit id="mondrianTitle">
+  <source>Importar modelos de datos de Mondrian</source>
+  <target>Importar models de dades de Mondrian</target>
+</trans-unit>
+<trans-unit id="mondrianSubtitle">
+  <source>Traduce un esquema OLAP de Mondrian (Pentaho) a una nueva fuente de datos de Edalitics</source>
+  <target>Tradueix un esquema OLAP de Mondrian (Pentaho) a una nova font de dades d'Edalitics</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsError">
+  <source>El esquema hace referencia a tablas o columnas que no existen en la base de datos. No se ha creado la fuente de datos.</source>
+  <target>L'esquema fa referència a taules o columnes que no existeixen a la base de dades. No s'ha creat la font de dades.</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsTitle">
+  <source>Corrige el esquema o la base de datos y vuelve a importar: estas tablas o columnas no existen</source>
+  <target>Corregeix l'esquema o la base de dades i torna a importar: aquestes taules o columnes no existeixen</target>
+</trans-unit>
+<trans-unit id="mondrianMissingTables">
+  <source>Tablas que no existen</source>
+  <target>Taules que no existeixen</target>
+</trans-unit>
+<trans-unit id="mondrianMissingColumns">
+  <source>Columnas que no existen</source>
+  <target>Columnes que no existeixen</target>
+</trans-unit>
+<trans-unit id="mondrianUploadSchema">
+  <source>Sube el esquema de Mondrian (XML)</source>
+  <target>Puja l'esquema de Mondrian (XML)</target>
+</trans-unit>
+<trans-unit id="mondrianModelName">
+  <source>Nombre de la nueva fuente de datos</source>
+  <target>Nom de la nova font de dades</target>
+</trans-unit>
+<trans-unit id="mondrianModelNamePlaceholder">
+  <source>Por defecto, el nombre del esquema</source>
+  <target>Per defecte, el nom de l'esquema</target>
+</trans-unit>
+<trans-unit id="mondrianHideUnmapped">
+  <source>Ocultar las columnas que no están definidas en el esquema</source>
+  <target>Amagar les columnes que no estan definides a l'esquema</target>
+</trans-unit>
+<trans-unit id="mondrianAllowCache">
+  <source>Permitir caché</source>
+  <target>Permetre memòria cau</target>
+</trans-unit>
+<trans-unit id="mondrianConnection">
+  <source>Conexión a la base de datos</source>
+  <target>Connexió a la base de dades</target>
+</trans-unit>
+<trans-unit id="mondrianConnectionHelp">
+  <source>El esquema de Mondrian no incluye la conexión: indica la base de datos donde están sus tablas.</source>
+  <target>L'esquema de Mondrian no inclou la connexió: indica la base de dades on hi ha les seves taules.</target>
+</trans-unit>
+<trans-unit id="mondrianDbType">
+  <source>Tipo de base de datos</source>
+  <target>Tipus de base de dades</target>
+</trans-unit>
+<trans-unit id="mondrianAccount">
+  <source>Cuenta</source>
+  <target>Compte</target>
+</trans-unit>
+<trans-unit id="mondrianHost">
+  <source>Servidor</source>
+  <target>Servidor</target>
+</trans-unit>
+<trans-unit id="mondrianPort">
+  <source>Puerto</source>
+  <target>Port</target>
+</trans-unit>
+<trans-unit id="mondrianDatabase">
+  <source>Base de datos</source>
+  <target>Base de dades</target>
+</trans-unit>
+<trans-unit id="mondrianUser">
+  <source>Usuario</source>
+  <target>Usuari</target>
+</trans-unit>
+<trans-unit id="mondrianPassword">
+  <source>Contraseña</source>
+  <target>Contrasenya</target>
+</trans-unit>
+<trans-unit id="mondrianImport">
+  <source>Importar esquema de Mondrian</source>
+  <target>Importar esquema de Mondrian</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryCubes">
+  <source>Cubos</source>
+  <target>Cubs</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryTables">
+  <source>Tablas</source>
+  <target>Taules</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryColumns">
+  <source>Columnas</source>
+  <target>Columnes</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryRelations">
+  <source>Relaciones</source>
+  <target>Relacions</target>
+</trans-unit>
+<trans-unit id="mondrianOpenDataSource">
+  <source>Abrir la fuente de datos</source>
+  <target>Obrir la font de dades</target>
+</trans-unit>
+<trans-unit id="mondrianWarnings">
+  <source>Elementos que requieren revisión</source>
+  <target>Elements que cal revisar</target>
+</trans-unit>
+<trans-unit id="mondrianInvalidFile">
+  <source>El archivo no es un esquema de Mondrian válido</source>
+  <target>El fitxer no és un esquema de Mondrian vàlid</target>
+</trans-unit>
+<trans-unit id="mondrianImportedSuccessfully">
+  <source>Esquema de Mondrian importado correctamente</source>
+  <target>Esquema de Mondrian importat correctament</target>
+</trans-unit>
+<trans-unit id="mondrianImportError">
+  <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
+  <target>S'ha produït un error en importar l'esquema de Mondrian</target>
+</trans-unit>
 </body>
   </file>
 </xliff>
