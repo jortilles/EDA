@@ -6116,6 +6116,146 @@ Cumprimentos.</target>
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>Ocorreu um erro ao importar o esquema do Mondrian</target>
 </trans-unit>
-    </body>
+    <trans-unit id="clickFilterDialogHeader">
+  <source>Filtros en click</source>
+  <target>Filtros ao clicar</target>
+</trans-unit>
+<trans-unit id="clickFilterDialogCloseBtn">
+  <source>Cerrar</source>
+  <target>Fechar</target>
+</trans-unit>
+<trans-unit id="clickFilterEnabledLabel">
+  <source>¿Este panel es clicable?</source>
+  <target>Este painel é clicável?</target>
+</trans-unit>
+<trans-unit id="clickFilterAffectsH5">
+  <source>A qué paneles afecta</source>
+  <target>A que painéis afeta</target>
+</trans-unit>
+<trans-unit id="applyToAllPanelsLabel">
+  <source>Aplicar a todos</source>
+  <target>Aplicar a todos</target>
+</trans-unit>
+<trans-unit id="noOtherPanels">
+  <source>No hay otros paneles en este dashboard</source>
+  <target>Não há outros painéis neste dashboard</target>
+</trans-unit>
+<trans-unit id="clickFilterAffectedByH5">
+  <source>Qué paneles me afectan</source>
+  <target>Que painéis me afetam</target>
+</trans-unit>
+<trans-unit id="searchPanelPlaceholder">
+  <source>Buscar panel...</source>
+  <target>Pesquisar painel...</target>
+</trans-unit>
+<trans-unit id="selectPanelsPlaceholder">
+  <source>Añadir panel...</source>
+  <target>Adicionar painel...</target>
+</trans-unit>
+<trans-unit id="panelsSelectedLabel">
+  <source>{0} paneles seleccionados</source>
+  <target>{0} painéis selecionados</target>
+</trans-unit>
+<trans-unit id="resumenPanelesAfectanH6">
+  <source>Paneles que me afectan</source>
+  <target>Painéis que me afetam</target>
+</trans-unit>
+<trans-unit id="noAffectingPanels">
+  <source>Sin paneles</source>
+  <target>Sem painéis</target>
+</trans-unit>
+<trans-unit id="clickFiltersConfigText">
+  <source>Filtros en click</source>
+  <target>Filtros ao clicar</target>
+</trans-unit>
+<trans-unit id="configurarClickFilters">
+  <source>Configurar</source>
+  <target>Configurar</target>
+</trans-unit>
+<trans-unit id="hidePaginator">
+  <source>Ocultar paginador</source>
+  <target>Ocultar paginação</target>
+</trans-unit>
+<trans-unit id="clearAllGlobalFilters">
+  <source>Limpiar todos los filtros globales</source>
+  <target>Limpar todos os filtros globais</target>
+</trans-unit>
+<trans-unit id="dsGroupSql">
+  <source>Bases de datos SQL</source>
+  <target>Bases de dados SQL</target>
+</trans-unit>
+<trans-unit id="dsGroupFiles">
+  <source>Archivos</source>
+  <target>Ficheiros</target>
+</trans-unit>
+<trans-unit id="dsGroupWeb">
+  <source>Servicios web</source>
+  <target>Serviços web</target>
+</trans-unit>
+<trans-unit id="dsGroupConnectors">
+  <source>Conectores</source>
+  <target>Conectores</target>
+</trans-unit>
+<trans-unit id="selectGroupDragTitle">
+  <source>Selecciona el grupo</source>
+  <target>Selecione o grupo</target>
+</trans-unit>
+<trans-unit id="groupFilterLabel">
+  <source>Grupo</source>
+  <target>Grupo</target>
+</trans-unit>
+<trans-unit id="groupFilterPlaceholder">
+  <source>Selecciona grupos...</source>
+  <target>Selecione grupos...</target>
+</trans-unit>
+<trans-unit id="dragHandleTooltip">
+  <source>Arrastrar</source>
+  <target>Arrastar</target>
+</trans-unit>
+<trans-unit id="noGroupsToAssignDrag">
+  <source>No perteneces a ningún grupo al que asignar el informe.</source>
+  <target>Não pertence a nenhum grupo ao qual atribuir o relatório.</target>
+</trans-unit>
+<trans-unit id="selectGroupRequired">
+  <source>Selecciona al menos un grupo</source>
+  <target>Selecione pelo menos um grupo</target>
+</trans-unit>
+<trans-unit id="moveReportConfirmTitle">
+  <source>¿Mover informe?</source>
+  <target>Mover o relatório?</target>
+</trans-unit>
+<trans-unit id="confirmBtn">
+  <source>Confirmar</source>
+  <target>Confirmar</target>
+</trans-unit>
+<trans-unit id="ofGroupSuffix">
+  <source>grupo</source>
+  <target>grupo</target>
+</trans-unit>
+<trans-unit id="reportMovedToFolderText">
+  <source>se ha movido a la carpeta</source>
+  <target>foi movido para a pasta</target>
+</trans-unit>
+<trans-unit id="reportMovedInColumnWord">
+  <source>en</source>
+  <target>em</target>
+</trans-unit>
+<trans-unit id="reportMovedToColumnText">
+  <source>se ha movido a</source>
+  <target>foi movido para</target>
+</trans-unit>
+<trans-unit id="moveFolderConfirmTitle">
+  <source>¿Mover carpeta?</source>
+  <target>Mover a pasta?</target>
+</trans-unit>
+<trans-unit id="mergeFolderConfirmTitle">
+  <source>¿Fusionar carpetas?</source>
+  <target>Fundir as pastas?</target>
+</trans-unit>
+<trans-unit id="foldersMergedText">
+  <source>se ha fusionado con</source>
+  <target>foi fundida com</target>
+</trans-unit>
+</body>
   </file>
 </xliff>

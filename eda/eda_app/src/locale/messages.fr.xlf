@@ -8921,6 +8921,50 @@ Cordialement.</target>
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>Une erreur s’est produite lors de l’importation du schéma Mondrian</target>
 </trans-unit>
+<trans-unit id="hidePaginator">
+  <source>Ocultar paginador</source>
+  <target>Masquer la pagination</target>
+</trans-unit>
+<trans-unit id="dashboardExportPdfError">
+  <source>No se ha podido generar el PDF del informe. Inténtalo de nuevo.</source>
+  <target>Impossible de générer le PDF du rapport. Veuillez réessayer.</target>
+</trans-unit>
+<trans-unit id="dashboardExportImageError">
+  <source>No se ha podido generar la imagen del informe. Inténtalo de nuevo.</source>
+  <target>Impossible de générer l'image du rapport. Veuillez réessayer.</target>
+</trans-unit>
+<trans-unit id="dashboardExportExcelError">
+  <source>No se ha podido generar el Excel del informe. Inténtalo de nuevo.</source>
+  <target>Impossible de générer le fichier Excel du rapport. Veuillez réessayer.</target>
+</trans-unit>
+<trans-unit id="dashboardExportWordError">
+  <source>No se ha podido generar el Word del informe. Inténtalo de nuevo.</source>
+  <target>Impossible de générer le document Word du rapport. Veuillez réessayer.</target>
+</trans-unit>
+<trans-unit id="dsGroupSql">
+  <source>Bases de datos SQL</source>
+  <target>Bases de données SQL</target>
+</trans-unit>
+<trans-unit id="dsGroupFiles">
+  <source>Archivos</source>
+  <target>Fichiers</target>
+</trans-unit>
+<trans-unit id="dsGroupWeb">
+  <source>Servicios web</source>
+  <target>Services web</target>
+</trans-unit>
+<trans-unit id="dsGroupConnectors">
+  <source>Conectores</source>
+  <target>Connecteurs</target>
+</trans-unit>
+<trans-unit id="groupFilterLabel">
+  <source>Grupo</source>
+  <target>Groupe</target>
+</trans-unit>
+<trans-unit id="groupFilterPlaceholder">
+  <source>Selecciona grupos...</source>
+  <target>Sélectionnez des groupes...</target>
+</trans-unit>
 </body>
   </file>
 </xliff>

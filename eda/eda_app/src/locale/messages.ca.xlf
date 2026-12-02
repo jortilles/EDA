@@ -5294,8 +5294,8 @@ Un cop configurat podràs invocar-lo sempre que vulguis des del botó.</target>
 </trans-unit>
 
 <trans-unit id="aboutEdaP2">
-  <source>Edalitics es una aplicación que se puede instalar en tus propios servidores o disfrutar en su versión <a href="https://www.edalitics.com" target="_blank"   class="text-[#00BFB3] hover:underline font-medium">SaaS Edalitics</a>.</source>
-  <target>Edalitics és una aplicació que es pot instal·lar als teus propis servidors o gaudir a la seva versió <a href="https://www.edalitics.com" target="_blank"   class="text-[#00BFB3] hover:underline font-medium">SaaS Edalitics</a>.</target>
+  <source> Edalitics es una aplicación que se puede instalar en tus propios servidores o disfrutar en su versión <x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://www.edalitics.com&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot; class=&quot;text-[#00BFB3] hover:underline font-medium&quot;&gt;"/>SaaS Edalitics<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </source>
+  <target> Edalitics és una aplicació que es pot instal·lar als vostres propis servidors o gaudir en la seva versió <x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://www.edalitics.com&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot; class=&quot;text-[#00BFB3] hover:underline font-medium&quot;&gt;"/>SaaS Edalitics<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </target>
 </trans-unit>
 
 <trans-unit id="aboutEdaA1">
@@ -8492,6 +8492,506 @@ Salutacions.</target>
 <trans-unit id="mondrianImportError">
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>S'ha produït un error en importar l'esquema de Mondrian</target>
+</trans-unit>
+<trans-unit id="noInitialDashboard">
+  <source>No hay ningún dashboard inicial configurado.</source>
+  <target>No hi ha cap dashboard inicial configurat.</target>
+</trans-unit>
+<trans-unit id="configureInitialDashboard">
+  <source>Edita el portal para seleccionar uno.</source>
+  <target>Editeu el portal per seleccionar-ne un.</target>
+</trans-unit>
+<trans-unit id="initialDashboardLabel">
+  <source> Dashboard inicial: </source>
+  <target> Dashboard inicial: </target>
+</trans-unit>
+<trans-unit id="noneOption">
+  <source>— Ninguno —</source>
+  <target>— Cap —</target>
+</trans-unit>
+<trans-unit id="noPublicDashboards">
+  <source>No hay dashboards públicos disponibles.</source>
+  <target>No hi ha dashboards públics disponibles.</target>
+</trans-unit>
+<trans-unit id="chatResetBtn">
+  <source>Nueva conversación</source>
+  <target>Nova conversa</target>
+</trans-unit>
+<trans-unit id="chatGeneratingDashboard">
+  <source>Generando dashboard...</source>
+  <target>Generant el dashboard...</target>
+</trans-unit>
+<trans-unit id="chatScrollDown">
+  <source>Ir al final</source>
+  <target>Anar al final</target>
+</trans-unit>
+<trans-unit id="chatStopBtn">
+  <source>Parar generación</source>
+  <target>Aturar la generació</target>
+</trans-unit>
+<trans-unit id="chatStatusConnecting">
+  <source>Conectando con las fuentes de datos...</source>
+  <target>Connectant amb les fonts de dades...</target>
+</trans-unit>
+<trans-unit id="chatStatusAnalyzing">
+  <source>Analizando tu pregunta...</source>
+  <target>Analitzant la pregunta...</target>
+</trans-unit>
+<trans-unit id="chatStatusSearching">
+  <source>Buscando datos...</source>
+  <target>Cercant dades...</target>
+</trans-unit>
+<trans-unit id="chatStatusProcessing">
+  <source>Procesando resultados...</source>
+  <target>Processant els resultats...</target>
+</trans-unit>
+<trans-unit id="chatStatusPreparing">
+  <source>Preparando respuesta...</source>
+  <target>Preparant la resposta...</target>
+</trans-unit>
+<trans-unit id="edaBarUnitBillion">
+  <source>MM</source>
+  <target>MM</target>
+</trans-unit>
+<trans-unit id="edaBarUnitMillion">
+  <source>M</source>
+  <target>M</target>
+</trans-unit>
+<trans-unit id="edaBarUnitThousand">
+  <source>K</source>
+  <target>K</target>
+</trans-unit>
+<trans-unit id="globalFilter">
+  <source>Filtro de informe</source>
+  <target>Filtre d'informe</target>
+</trans-unit>
+<trans-unit id="panelFilter">
+  <source>Filtro de panel</source>
+  <target>Filtre de panell</target>
+</trans-unit>
+<trans-unit id="iconsNoCategories">
+  <source>Sin categorías disponibles todavía.</source>
+  <target>Encara no hi ha categories disponibles.</target>
+</trans-unit>
+<trans-unit id="innerRadius">
+  <source>Radio interno</source>
+  <target>Radi intern</target>
+</trans-unit>
+<trans-unit id="raceBarTopN">
+  <source>Barras a mostrar (Top N)</source>
+  <target>Barres a mostrar (Top N)</target>
+</trans-unit>
+<trans-unit id="raceBarTransitionMs">
+  <source>Duración de la transición (ms)</source>
+  <target>Durada de la transició (ms)</target>
+</trans-unit>
+<trans-unit id="raceBarShowTimeline">
+  <source>Mostrar línea de tiempo</source>
+  <target>Mostrar la línia de temps</target>
+</trans-unit>
+<trans-unit id="knobSemaphoreLabel">
+  <source>Color semafórico</source>
+  <target>Color semafòric</target>
+</trans-unit>
+<trans-unit id="knobSemaphoreDesc">
+  <source>Rojo → amarillo → verde según el valor</source>
+  <target>Vermell → groc → verd segons el valor</target>
+</trans-unit>
+<trans-unit id="RemovePredictionTitle">
+  <source>¿Quieres quitar la predicción?</source>
+  <target>Voleu treure la predicció?</target>
+</trans-unit>
+<trans-unit id="RemovePredictionText">
+  <source>Se quitará la predicción y se ejecutará la consulta del gráfico.</source>
+  <target>Es traurà la predicció i s'executarà la consulta del gràfic.</target>
+</trans-unit>
+<trans-unit id="RemovePredictionYes">
+  <source>Sí, quitar</source>
+  <target>Sí, treure-la</target>
+</trans-unit>
+<trans-unit id="RemovePredictionNo">
+  <source>No, mantener</source>
+  <target>No, mantenir-la</target>
+</trans-unit>
+<trans-unit id="rangeTitle">
+  <source>Rangos</source>
+  <target>Rangs</target>
+</trans-unit>
+<trans-unit id="rangeDescriptionB">
+  <source>• Rango:</source>
+  <target>• Rang:</target>
+</trans-unit>
+<trans-unit id="dateNavLabel">
+  <source>Navegación por fecha</source>
+  <target>Navegació per data</target>
+</trans-unit>
+<trans-unit id="whereHavingLabel">
+  <source>Ámbito del filtro</source>
+  <target>Àmbit del filtre</target>
+</trans-unit>
+<trans-unit id="panelTitlePlaceholder">
+  <source>Título del panel</source>
+  <target>Títol del panell</target>
+</trans-unit>
+<trans-unit id="panelDescriptionPlaceholder">
+  <source>Descripción (opcional)</source>
+  <target>Descripció (opcional)</target>
+</trans-unit>
+<trans-unit id="hiddenAttributes">
+  <source>Mostrar/ocultar campos ocultos</source>
+  <target>Mostrar/amagar els camps ocults</target>
+</trans-unit>
+<trans-unit id="configurarFiltrosAvanzados">
+  <source>Configurar</source>
+  <target>Configurar</target>
+</trans-unit>
+<trans-unit id="selectOriginTable">
+  <source>Seleccionar tabla</source>
+  <target>Seleccionar taula</target>
+</trans-unit>
+<trans-unit id="globalFilterSettingsReboot">
+  <source>La configuración de filtros del panel involucrado se ha reiniciado</source>
+  <target>La configuració de filtres del panell implicat s'ha reiniciat</target>
+</trans-unit>
+<trans-unit id="filterSettingsReboot">
+  <source>La configuración de filtros se ha reiniciado</source>
+  <target>La configuració de filtres s'ha reiniciat</target>
+</trans-unit>
+<trans-unit id="withoutFilters">
+  <source>Aún no has configurado filtros. Usa el panel de filtros o los filtros globales</source>
+  <target>Encara no heu configurat cap filtre. Feu servir el panell de filtres o els filtres globals</target>
+</trans-unit>
+<trans-unit id="filterSettingsHeader">
+  <source>Configuración de filtros</source>
+  <target>Configuració de filtres</target>
+</trans-unit>
+<trans-unit id="descriptionFilterSettings">
+  <source>Configuración avanzada de todos los filtros</source>
+  <target>Configuració avançada de tots els filtres</target>
+</trans-unit>
+<trans-unit id="kpiAspecto">
+  <source> KPI </source>
+  <target> KPI </target>
+</trans-unit>
+<trans-unit id="kpiVisualStyle">
+  <source>Estilo visual del KPI</source>
+  <target>Estil visual del KPI</target>
+</trans-unit>
+<trans-unit id="kpiBgColor">
+  <source>Color de fondo</source>
+  <target>Color de fons</target>
+</trans-unit>
+<trans-unit id="kpiTextColor">
+  <source>Color del texto</source>
+  <target>Color del text</target>
+</trans-unit>
+<trans-unit id="kpiPrefixImage">
+  <source>Imagen prefijo</source>
+  <target>Imatge de prefix</target>
+</trans-unit>
+<trans-unit id="mpa">
+  <source>Aplica escala logarítmica a los valores del mapa</source>
+  <target>Aplica una escala logarítmica als valors del mapa</target>
+</trans-unit>
+<trans-unit id="chartInfoRaceBar">
+  <source>Un gráfico de barras en carrera necesita una categoría, un valor numérico y una fecha</source>
+  <target>Un gràfic de barres en cursa necessita una categoria, un valor numèric i una data</target>
+</trans-unit>
+<trans-unit id="chartInfoTreetable">
+  <source>Una tabla árbol necesita al menos 2 columnas. Si los dos primeros campos son numéricos se usarán como ID padre e ID hijo (se necesita además un campo a mostrar); si no, la jerarquía se agrupará automáticamente por las columnas con valores repetidos.</source>
+  <target>Una taula arbre necessita almenys 2 columnes. Si els dos primers camps són numèrics, es fan servir com a ID pare i ID fill (també cal un camp a mostrar); si no, la jerarquia s'agrupa automàticament per les columnes amb valors repetits.</target>
+</trans-unit>
+<trans-unit id="hidePaginator">
+  <source>Ocultar paginador</source>
+  <target>Amagar el paginador</target>
+</trans-unit>
+<trans-unit id="treeTableRowBanding">
+  <source>Bandas alternas en filas</source>
+  <target>Bandes alternes a les files</target>
+</trans-unit>
+<trans-unit id="selectMeasure">
+  <source>Seleccionar mesura</source>
+  <target>Seleccionar mesura</target>
+</trans-unit>
+<trans-unit id="selectOperation">
+  <source>Seleccionar operació</source>
+  <target>Seleccionar operació</target>
+</trans-unit>
+<trans-unit id="generateAliasTooltip">
+  <source> Generar alias automático </source>
+  <target> Generar àlies automàtic </target>
+</trans-unit>
+<trans-unit id="raceBarNoData">
+  <source>No hay suficientes datos temporales para animar este gráfico.</source>
+  <target>No hi ha prou dades temporals per animar aquest gràfic.</target>
+</trans-unit>
+<trans-unit id="raceBarMonthJan">
+  <source>Ene</source>
+  <target>Gen</target>
+</trans-unit>
+<trans-unit id="raceBarMonthFeb">
+  <source>Feb</source>
+  <target>Febr</target>
+</trans-unit>
+<trans-unit id="raceBarMonthMar">
+  <source>Mar</source>
+  <target>Març</target>
+</trans-unit>
+<trans-unit id="raceBarMonthApr">
+  <source>Abr</source>
+  <target>Abr</target>
+</trans-unit>
+<trans-unit id="raceBarMonthMay">
+  <source>May</source>
+  <target>Maig</target>
+</trans-unit>
+<trans-unit id="raceBarMonthJun">
+  <source>Jun</source>
+  <target>Juny</target>
+</trans-unit>
+<trans-unit id="raceBarMonthJul">
+  <source>Jul</source>
+  <target>Jul</target>
+</trans-unit>
+<trans-unit id="raceBarMonthAug">
+  <source>Ago</source>
+  <target>Ag</target>
+</trans-unit>
+<trans-unit id="raceBarMonthSep">
+  <source>Sep</source>
+  <target>Set</target>
+</trans-unit>
+<trans-unit id="raceBarMonthOct">
+  <source>Oct</source>
+  <target>Oct</target>
+</trans-unit>
+<trans-unit id="raceBarMonthNov">
+  <source>Nov</source>
+  <target>Nov</target>
+</trans-unit>
+<trans-unit id="raceBarMonthDec">
+  <source>Dic</source>
+  <target>Des</target>
+</trans-unit>
+<trans-unit id="raceBarQuarterPrefix">
+  <source>T</source>
+  <target>T</target>
+</trans-unit>
+<trans-unit id="raceBarWeekPrefix">
+  <source>Sem</source>
+  <target>Setm</target>
+</trans-unit>
+<trans-unit id="raceBarPlayAria">
+  <source>Reproducir</source>
+  <target>Reproduir</target>
+</trans-unit>
+<trans-unit id="raceBarPauseAria">
+  <source>Pausa</source>
+  <target>Pausa</target>
+</trans-unit>
+<trans-unit id="raceBarTimelineAria">
+  <source>Línea de tiempo</source>
+  <target>Línia de temps</target>
+</trans-unit>
+<trans-unit id="raceBarPrevAria">
+  <source>Periodo anterior</source>
+  <target>Període anterior</target>
+</trans-unit>
+<trans-unit id="raceBarNextAria">
+  <source>Periodo siguiente</source>
+  <target>Període següent</target>
+</trans-unit>
+<trans-unit id="raceBarSpeedAria">
+  <source>Velocidad de reproducción</source>
+  <target>Velocitat de reproducció</target>
+</trans-unit>
+<trans-unit id="cancel">
+  <source>Cancelar</source>
+  <target>Cancel·lar</target>
+</trans-unit>
+<trans-unit id="mediaInvalidBatchError">
+  <source>No se pudieron subir estas imágenes (formato no válido o superan 1MB): <x id="PH" equiv-text="detail"/></source>
+  <target>No s'han pogut pujar aquestes imatges (format no vàlid o més grans d'1MB): <x id="PH" equiv-text="detail"/></target>
+</trans-unit>
+<trans-unit id="mediaDuplicateProgress">
+  <source>Archivo</source>
+  <target>Fitxer</target>
+</trans-unit>
+<trans-unit id="mediaDuplicateTitleSingle">
+  <source>Ya existe una imagen con este nombre</source>
+  <target>Ja existeix una imatge amb aquest nom</target>
+</trans-unit>
+<trans-unit id="mediaDuplicateKeepBoth">
+  <source>Mantener ambas</source>
+  <target>Mantenir-les totes dues</target>
+</trans-unit>
+<trans-unit id="mediaDuplicateReplace">
+  <source>Reemplazar</source>
+  <target>Substituir</target>
+</trans-unit>
+<trans-unit id="mediaDuplicateSkip">
+  <source>Omitir esta</source>
+  <target>Ometre aquesta</target>
+</trans-unit>
+<trans-unit id="mediaUploadErrorSingle">
+  <source>No se pudo subir una de las imágenes.</source>
+  <target>No s'ha pogut pujar una de les imatges.</target>
+</trans-unit>
+<trans-unit id="mediaUploadErrorMultiple">
+  <source>No se pudieron subir <x id="PH" equiv-text="failedCount"/> imágenes.</source>
+  <target>No s'han pogut pujar <x id="PH" equiv-text="failedCount"/> imatges.</target>
+</trans-unit>
+<trans-unit id="aiBaseUrl">
+  <source>BASE URL</source>
+  <target>BASE URL</target>
+</trans-unit>
+<trans-unit id="aiConfigSaved">
+  <source>Configuración de IA guardada correctamente</source>
+  <target>Configuració d'IA desada correctament</target>
+</trans-unit>
+<trans-unit id="dashboardSidebarDownloadWord">
+  <source>Descargar Word</source>
+  <target>Descarregar Word</target>
+</trans-unit>
+<trans-unit id="dashboardExportPdfError">
+  <source>No se ha podido generar el PDF del informe. Inténtalo de nuevo.</source>
+  <target>No s'ha pogut generar el PDF de l'informe. Torneu-ho a provar.</target>
+</trans-unit>
+<trans-unit id="dashboardExportImageError">
+  <source>No se ha podido generar la imagen del informe. Inténtalo de nuevo.</source>
+  <target>No s'ha pogut generar la imatge de l'informe. Torneu-ho a provar.</target>
+</trans-unit>
+<trans-unit id="dashboardExportExcelError">
+  <source>No se ha podido generar el Excel del informe. Inténtalo de nuevo.</source>
+  <target>No s'ha pogut generar l'Excel de l'informe. Torneu-ho a provar.</target>
+</trans-unit>
+<trans-unit id="dashboardExportWordError">
+  <source>No se ha podido generar el Word del informe. Inténtalo de nuevo.</source>
+  <target>No s'ha pogut generar el Word de l'informe. Torneu-ho a provar.</target>
+</trans-unit>
+<trans-unit id="panelColHeader">
+  <source>Panel</source>
+  <target>Panell</target>
+</trans-unit>
+<trans-unit id="filterPathColHeader">
+  <source>Ruta del filtro</source>
+  <target>Ruta del filtre</target>
+</trans-unit>
+<trans-unit id="addDuckdbTableTitle">
+  <source>Añadir tabla CSV a DuckDB</source>
+  <target>Afegir una taula CSV a DuckDB</target>
+</trans-unit>
+<trans-unit id="duckdbTableAdded">
+  <source>Tabla añadida correctamente</source>
+  <target>Taula afegida correctament</target>
+</trans-unit>
+<trans-unit id="deleteDuckdbTable">
+  <source>Eliminar tabla CSV</source>
+  <target>Eliminar la taula CSV</target>
+</trans-unit>
+<trans-unit id="addDuckdbTable">
+  <source>Añadir tabla CSV</source>
+  <target>Afegir una taula CSV</target>
+</trans-unit>
+<trans-unit id="dsGroupSql">
+  <source>Bases de datos SQL</source>
+  <target>Bases de dades SQL</target>
+</trans-unit>
+<trans-unit id="dsGroupFiles">
+  <source>Archivos</source>
+  <target>Fitxers</target>
+</trans-unit>
+<trans-unit id="dsGroupWeb">
+  <source>Servicios web</source>
+  <target>Serveis web</target>
+</trans-unit>
+<trans-unit id="dsGroupConnectors">
+  <source>Conectores</source>
+  <target>Connectors</target>
+</trans-unit>
+<trans-unit id="unsupportedGeoJsonType">
+  <source>El tipo de geometría &quot;<x id="PH" equiv-text="unsupportedType"/>&quot; no está admitido. Solo se admiten &quot;Polygon&quot; y &quot;MultiPolygon&quot;.</source>
+  <target>El tipus de geometria &quot;<x id="PH" equiv-text="unsupportedType"/>&quot; no s'admet. Només s'admeten &quot;Polygon&quot; i &quot;MultiPolygon&quot;.</target>
+</trans-unit>
+<trans-unit id="buscarTabla">
+  <source>Buscar...</source>
+  <target>Cercar...</target>
+</trans-unit>
+<trans-unit id="updateFileTitle">
+  <source>Actualizar fichero de datos</source>
+  <target>Actualitzar el fitxer de dades</target>
+</trans-unit>
+<trans-unit id="updateFileDescription">
+  <source> Sube un nuevo fichero para reemplazar los datos de esta fuente </source>
+  <target> Pugeu un fitxer nou per substituir les dades d'aquesta font </target>
+</trans-unit>
+<trans-unit id="goBack">
+  <source>Volver</source>
+  <target>Tornar</target>
+</trans-unit>
+<trans-unit id="lockedType">
+  <source><x id="INTERPOLATION" equiv-text="{{ connectionType }}"/></source>
+  <target><x id="INTERPOLATION" equiv-text="{{ connectionType }}"/></target>
+</trans-unit>
+<trans-unit id="excelFile">
+  <source>Archivo Excel</source>
+  <target>Fitxer Excel</target>
+</trans-unit>
+<trans-unit id="noExcelFile">
+  <source>Debe cargar un archivo Excel primero</source>
+  <target>Primer heu de carregar un fitxer Excel</target>
+</trans-unit>
+<trans-unit id="groupFilterLabel">
+  <source>Grupo</source>
+  <target>Grup</target>
+</trans-unit>
+<trans-unit id="groupFilterPlaceholder">
+  <source>Selecciona grupos...</source>
+  <target>Seleccioneu grups...</target>
+</trans-unit>
+<trans-unit id="tagsTooltipLabel">
+  <source>Tags:</source>
+  <target>Etiquetes:</target>
+</trans-unit>
+<trans-unit id="folderReportCount">
+  <source>informes</source>
+  <target>informes</target>
+</trans-unit>
+<trans-unit id="testMailConfigTitle">
+  <source>Envía un correo de prueba a la cuenta configurada para verificar que la configuración es correcta</source>
+  <target>Envia un correu de prova al compte configurat per comprovar que la configuració és correcta</target>
+</trans-unit>
+<trans-unit id="testingMailConfig">
+  <source>Enviando prueba...</source>
+  <target>Enviant la prova...</target>
+</trans-unit>
+<trans-unit id="testMailConfig">
+  <source>Probar y enviar correo de prueba</source>
+  <target>Provar i enviar un correu de prova</target>
+</trans-unit>
+<trans-unit id="holdedFolderRequired">
+  <source>Debe indicar el nombre de la carpeta</source>
+  <target>Heu d'indicar el nom de la carpeta</target>
+</trans-unit>
+<trans-unit id="chartTypesRaceBar">
+  <source>Barras en carrera</source>
+  <target>Barres en cursa</target>
+</trans-unit>
+<trans-unit id="codeEditorZoomOut">
+  <source>Reducir tamaño de letra</source>
+  <target>Reduir la mida de la lletra</target>
+</trans-unit>
+<trans-unit id="codeEditorZoomIn">
+  <source>Aumentar tamaño de letra</source>
+  <target>Augmentar la mida de la lletra</target>
+</trans-unit>
+<trans-unit id="openInNewTabBtn">
+  <source>Abrir en NUEVA pestaña</source>
+  <target>Obrir en una pestanya NOVA</target>
+</trans-unit>
+<trans-unit id="openInSameTabBtn">
+  <source>Abrir en MISMA pestaña</source>
+  <target>Obrir a la MATEIXA pestanya</target>
 </trans-unit>
 </body>
   </file>

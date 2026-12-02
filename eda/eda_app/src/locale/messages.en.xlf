@@ -4862,8 +4862,8 @@ Once configured you can invoke it whenever you want from the button.</target>
 </trans-unit>
 
 <trans-unit id="aboutEdaP2">
-<source>Edalitics es una aplicación que se puede instalar en tus propios servidores o disfrutar en su versión <a href="https://www.edalitics.com" target="_blank" rel="noopener noreferrer" class="text-[#00BFB3] hover:underline font-medium">SaaS Edalitics</a>.</source>
-<target>Edalitics is an application that can be installed on your own servers or enjoyed in its <a href="https://www.edalitics.com" target="_blank" rel="noopener noreferrer" class="text-[#00BFB3] hover:underline font-medium">SaaS Edalitics</a> version.</target>
+  <source> Edalitics es una aplicación que se puede instalar en tus propios servidores o disfrutar en su versión <x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://www.edalitics.com&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot; class=&quot;text-[#00BFB3] hover:underline font-medium&quot;&gt;"/>SaaS Edalitics<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </source>
+  <target> Edalitics is an application that can be installed on your own servers or enjoyed in its <x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://www.edalitics.com&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot; class=&quot;text-[#00BFB3] hover:underline font-medium&quot;&gt;"/>SaaS Edalitics<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> version. </target>
 </trans-unit>
 
 <trans-unit id="aboutEdaA1">
@@ -8179,6 +8179,610 @@ Best regards.</target>
 <trans-unit id="mondrianImportError">
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>An error occurred while importing the Mondrian schema</target>
+</trans-unit>
+<trans-unit id="noInitialDashboard">
+  <source>No hay ningún dashboard inicial configurado.</source>
+  <target>No initial dashboard has been configured.</target>
+</trans-unit>
+<trans-unit id="configureInitialDashboard">
+  <source>Edita el portal para seleccionar uno.</source>
+  <target>Edit the portal to select one.</target>
+</trans-unit>
+<trans-unit id="initialDashboardLabel">
+  <source> Dashboard inicial: </source>
+  <target> Initial dashboard: </target>
+</trans-unit>
+<trans-unit id="noneOption">
+  <source>— Ninguno —</source>
+  <target>— None —</target>
+</trans-unit>
+<trans-unit id="noPublicDashboards">
+  <source>No hay dashboards públicos disponibles.</source>
+  <target>No public dashboards available.</target>
+</trans-unit>
+<trans-unit id="chatResetBtn">
+  <source>Nueva conversación</source>
+  <target>New conversation</target>
+</trans-unit>
+<trans-unit id="chatGeneratingDashboard">
+  <source>Generando dashboard...</source>
+  <target>Generating dashboard...</target>
+</trans-unit>
+<trans-unit id="chatScrollDown">
+  <source>Ir al final</source>
+  <target>Go to the end</target>
+</trans-unit>
+<trans-unit id="chatStopBtn">
+  <source>Parar generación</source>
+  <target>Stop generating</target>
+</trans-unit>
+<trans-unit id="chatStatusConnecting">
+  <source>Conectando con las fuentes de datos...</source>
+  <target>Connecting to the data sources...</target>
+</trans-unit>
+<trans-unit id="chatStatusAnalyzing">
+  <source>Analizando tu pregunta...</source>
+  <target>Analyzing your question...</target>
+</trans-unit>
+<trans-unit id="chatStatusSearching">
+  <source>Buscando datos...</source>
+  <target>Searching for data...</target>
+</trans-unit>
+<trans-unit id="chatStatusProcessing">
+  <source>Procesando resultados...</source>
+  <target>Processing results...</target>
+</trans-unit>
+<trans-unit id="chatStatusPreparing">
+  <source>Preparando respuesta...</source>
+  <target>Preparing the answer...</target>
+</trans-unit>
+<trans-unit id="edaBarUnitBillion">
+  <source>MM</source>
+  <target>B</target>
+</trans-unit>
+<trans-unit id="edaBarUnitMillion">
+  <source>M</source>
+  <target>M</target>
+</trans-unit>
+<trans-unit id="edaBarUnitThousand">
+  <source>K</source>
+  <target>K</target>
+</trans-unit>
+<trans-unit id="globalFilter">
+  <source>Filtro de informe</source>
+  <target>Dashboard filter</target>
+</trans-unit>
+<trans-unit id="panelFilter">
+  <source>Filtro de panel</source>
+  <target>Panel filter</target>
+</trans-unit>
+<trans-unit id="iconsNoCategories">
+  <source>Sin categorías disponibles todavía.</source>
+  <target>No categories available yet.</target>
+</trans-unit>
+<trans-unit id="innerRadius">
+  <source>Radio interno</source>
+  <target>Inner radius</target>
+</trans-unit>
+<trans-unit id="raceBarTopN">
+  <source>Barras a mostrar (Top N)</source>
+  <target>Bars to show (Top N)</target>
+</trans-unit>
+<trans-unit id="raceBarTransitionMs">
+  <source>Duración de la transición (ms)</source>
+  <target>Transition duration (ms)</target>
+</trans-unit>
+<trans-unit id="raceBarShowTimeline">
+  <source>Mostrar línea de tiempo</source>
+  <target>Show timeline</target>
+</trans-unit>
+<trans-unit id="knobSemaphoreLabel">
+  <source>Color semafórico</source>
+  <target>Traffic light color</target>
+</trans-unit>
+<trans-unit id="knobSemaphoreDesc">
+  <source>Rojo → amarillo → verde según el valor</source>
+  <target>Red → yellow → green depending on the value</target>
+</trans-unit>
+<trans-unit id="RemovePredictionTitle">
+  <source>¿Quieres quitar la predicción?</source>
+  <target>Do you want to remove the prediction?</target>
+</trans-unit>
+<trans-unit id="RemovePredictionText">
+  <source>Se quitará la predicción y se ejecutará la consulta del gráfico.</source>
+  <target>The prediction will be removed and the chart query will be run.</target>
+</trans-unit>
+<trans-unit id="RemovePredictionYes">
+  <source>Sí, quitar</source>
+  <target>Yes, remove it</target>
+</trans-unit>
+<trans-unit id="RemovePredictionNo">
+  <source>No, mantener</source>
+  <target>No, keep it</target>
+</trans-unit>
+<trans-unit id="rangeTitle">
+  <source>Rangos</source>
+  <target>Ranges</target>
+</trans-unit>
+<trans-unit id="rangeDescriptionB">
+  <source>• Rango:</source>
+  <target>• Range:</target>
+</trans-unit>
+<trans-unit id="dateNavLabel">
+  <source>Navegación por fecha</source>
+  <target>Date navigation</target>
+</trans-unit>
+<trans-unit id="whereHavingLabel">
+  <source>Ámbito del filtro</source>
+  <target>Filter scope</target>
+</trans-unit>
+<trans-unit id="panelTitlePlaceholder">
+  <source>Título del panel</source>
+  <target>Panel title</target>
+</trans-unit>
+<trans-unit id="panelDescriptionPlaceholder">
+  <source>Descripción (opcional)</source>
+  <target>Description (optional)</target>
+</trans-unit>
+<trans-unit id="hiddenAttributes">
+  <source>Mostrar/ocultar campos ocultos</source>
+  <target>Show/hide hidden fields</target>
+</trans-unit>
+<trans-unit id="tooltipJoinType">
+  <source>Define cómo se unen las tablas: LEFT, INNER o RIGHT JOIN</source>
+  <target>Defines how the tables are joined: LEFT, INNER or RIGHT JOIN</target>
+</trans-unit>
+<trans-unit id="tooltipScenarios">
+  <source>Crea atributos derivados aplicando operaciones matemáticas</source>
+  <target>Creates derived attributes by applying mathematical operations</target>
+</trans-unit>
+<trans-unit id="tooltipAdvancedFilters">
+  <source>Combina los filtros del panel con operadores AND u OR</source>
+  <target>Combines the panel filters with AND or OR operators</target>
+</trans-unit>
+<trans-unit id="configurarFiltrosAvanzados">
+  <source>Configurar</source>
+  <target>Configure</target>
+</trans-unit>
+<trans-unit id="tooltipUniqueRecords">
+  <source>Aplica GROUP BY a todos los campos para eliminar duplicados</source>
+  <target>Applies GROUP BY to all the fields to remove duplicates</target>
+</trans-unit>
+<trans-unit id="selectOriginTable">
+  <source>Seleccionar tabla</source>
+  <target>Select table</target>
+</trans-unit>
+<trans-unit id="globalFilterSettingsReboot">
+  <source>La configuración de filtros del panel involucrado se ha reiniciado</source>
+  <target>The filter settings of the affected panel have been reset</target>
+</trans-unit>
+<trans-unit id="filterSettingsReboot">
+  <source>La configuración de filtros se ha reiniciado</source>
+  <target>The filter settings have been reset</target>
+</trans-unit>
+<trans-unit id="withoutFilters">
+  <source>Aún no has configurado filtros. Usa el panel de filtros o los filtros globales</source>
+  <target>You have not configured any filters yet. Use the filters panel or the global filters</target>
+</trans-unit>
+<trans-unit id="filterSettingsHeader">
+  <source>Configuración de filtros</source>
+  <target>Filter settings</target>
+</trans-unit>
+<trans-unit id="descriptionFilterSettings">
+  <source>Configuración avanzada de todos los filtros</source>
+  <target>Advanced settings for all the filters</target>
+</trans-unit>
+<trans-unit id="kpiAspecto">
+  <source> KPI </source>
+  <target> KPI </target>
+</trans-unit>
+<trans-unit id="kpiVisualStyle">
+  <source>Estilo visual del KPI</source>
+  <target>KPI visual style</target>
+</trans-unit>
+<trans-unit id="kpiBgColor">
+  <source>Color de fondo</source>
+  <target>Background color</target>
+</trans-unit>
+<trans-unit id="kpiTextColor">
+  <source>Color del texto</source>
+  <target>Text color</target>
+</trans-unit>
+<trans-unit id="kpiPrefixImage">
+  <source>Imagen prefijo</source>
+  <target>Prefix image</target>
+</trans-unit>
+<trans-unit id="mpa">
+  <source>Aplica escala logarítmica a los valores del mapa</source>
+  <target>Applies a logarithmic scale to the map values</target>
+</trans-unit>
+<trans-unit id="chartInfoRaceBar">
+  <source>Un gráfico de barras en carrera necesita una categoría, un valor numérico y una fecha</source>
+  <target>A bar chart race needs a category, a numeric value and a date</target>
+</trans-unit>
+<trans-unit id="chartInfoTreetable">
+  <source>Una tabla árbol necesita al menos 2 columnas. Si los dos primeros campos son numéricos se usarán como ID padre e ID hijo (se necesita además un campo a mostrar); si no, la jerarquía se agrupará automáticamente por las columnas con valores repetidos.</source>
+  <target>A tree table needs at least 2 columns. If the first two fields are numeric, they are used as parent ID and child ID (a field to display is also needed); otherwise, the hierarchy is grouped automatically by the columns with repeated values.</target>
+</trans-unit>
+<trans-unit id="predictionDialogTitle">
+  <source>Configuración de Predicción</source>
+  <target>Prediction settings</target>
+</trans-unit>
+<trans-unit id="predictionMethodLabel">
+  <source> Método de predicción </source>
+  <target> Prediction method </target>
+</trans-unit>
+<trans-unit id="predictionMethodNone">
+  <source>-- Selecciona el método de predicción --</source>
+  <target>-- Select the prediction method --</target>
+</trans-unit>
+<trans-unit id="predictionStepsLabel">
+  <source> Pasos a predecir </source>
+  <target> Steps to predict </target>
+</trans-unit>
+<trans-unit id="predictionStepsDesc">
+  <source>Número de periodos futuros a predecir</source>
+  <target>Number of future periods to predict</target>
+</trans-unit>
+<trans-unit id="tfTargetColumnLabel">
+  <source> Columna a predecir </source>
+  <target> Column to predict </target>
+</trans-unit>
+<trans-unit id="tfTargetColumnDesc">
+  <source> Las demás columnas numéricas se usarán automáticamente como variables de referencia </source>
+  <target> The other numeric columns are used automatically as reference variables </target>
+</trans-unit>
+<trans-unit id="arimaTargetColumnDesc">
+  <source> Columna numérica a predecir </source>
+  <target> Numeric column to predict </target>
+</trans-unit>
+<trans-unit id="advancedConfigDesc">
+  <source>Personalizar los parámetros del modelo</source>
+  <target>Customize the model parameters</target>
+</trans-unit>
+<trans-unit id="arimaVariablesTitle">
+  <source>Variables ARIMA</source>
+  <target>ARIMA variables</target>
+</trans-unit>
+<trans-unit id="arimaFormula">
+  <source>Fórmula ARIMA(p, d, q)</source>
+  <target>ARIMA(p, d, q) formula</target>
+</trans-unit>
+<trans-unit id="arimaParamPTooltip">
+  <source>Número de términos autoregresivos. Indica cuántos valores pasados de la serie influyen en el valor actual.</source>
+  <target>Number of autoregressive terms. It indicates how many past values of the series influence the current value.</target>
+</trans-unit>
+<trans-unit id="arimaParamDTooltip">
+  <source>Número de veces que se diferencia la serie para hacerla estacionaria. Normalmente 0, 1 o 2.</source>
+  <target>Number of times the series is differenced to make it stationary. Usually 0, 1 or 2.</target>
+</trans-unit>
+<trans-unit id="arimaParamQTooltip">
+  <source>Número de términos de media móvil. Indica cuántos errores pasados influyen en el valor actual.</source>
+  <target>Number of moving average terms. It indicates how many past errors influence the current value.</target>
+</trans-unit>
+<trans-unit id="tensorflowVariablesTitle">
+  <source>Variables TensorFlow (LSTM)</source>
+  <target>TensorFlow (LSTM) variables</target>
+</trans-unit>
+<trans-unit id="tfEpochsLabel">
+  <source>Épocas</source>
+  <target>Epochs</target>
+</trans-unit>
+<trans-unit id="tfEpochsTooltip">
+  <source>Número de veces que el modelo recorre el conjunto de datos completo durante el entrenamiento.</source>
+  <target>Number of times the model goes through the whole dataset during training.</target>
+</trans-unit>
+<trans-unit id="tfLookbackLabel">
+  <source>Lookback</source>
+  <target>Lookback</target>
+</trans-unit>
+<trans-unit id="tfLookbackTooltip">
+  <source>Número de pasos de tiempo pasados que el modelo usa como entrada.</source>
+  <target>Number of past time steps the model uses as input.</target>
+</trans-unit>
+<trans-unit id="tfLrLabel">
+  <source>Learning rate</source>
+  <target>Learning rate</target>
+</trans-unit>
+<trans-unit id="tfLrTooltip">
+  <source>Velocidad a la que el modelo actualiza sus pesos durante el entrenamiento.</source>
+  <target>Speed at which the model updates its weights during training.</target>
+</trans-unit>
+<trans-unit id="predictionConfigDescription">
+  <source> Se ejecutará la consulta con la predicción seleccionada y se guardarán los cambios. </source>
+  <target> The query will be run with the selected prediction and the changes will be saved. </target>
+</trans-unit>
+<trans-unit id="hidePaginator">
+  <source>Ocultar paginador</source>
+  <target>Hide paginator</target>
+</trans-unit>
+<trans-unit id="treeTableRowBanding">
+  <source>Bandas alternas en filas</source>
+  <target>Alternating row bands</target>
+</trans-unit>
+<trans-unit id="selectMeasure">
+  <source>Seleccionar mesura</source>
+  <target>Select measure</target>
+</trans-unit>
+<trans-unit id="selectOperation">
+  <source>Seleccionar operació</source>
+  <target>Select operation</target>
+</trans-unit>
+<trans-unit id="generateAliasTooltip">
+  <source> Generar alias automático </source>
+  <target> Generate automatic alias </target>
+</trans-unit>
+<trans-unit id="raceBarNoData">
+  <source>No hay suficientes datos temporales para animar este gráfico.</source>
+  <target>There is not enough time data to animate this chart.</target>
+</trans-unit>
+<trans-unit id="raceBarMonthJan">
+  <source>Ene</source>
+  <target>Jan</target>
+</trans-unit>
+<trans-unit id="raceBarMonthFeb">
+  <source>Feb</source>
+  <target>Feb</target>
+</trans-unit>
+<trans-unit id="raceBarMonthMar">
+  <source>Mar</source>
+  <target>Mar</target>
+</trans-unit>
+<trans-unit id="raceBarMonthApr">
+  <source>Abr</source>
+  <target>Apr</target>
+</trans-unit>
+<trans-unit id="raceBarMonthMay">
+  <source>May</source>
+  <target>May</target>
+</trans-unit>
+<trans-unit id="raceBarMonthJun">
+  <source>Jun</source>
+  <target>Jun</target>
+</trans-unit>
+<trans-unit id="raceBarMonthJul">
+  <source>Jul</source>
+  <target>Jul</target>
+</trans-unit>
+<trans-unit id="raceBarMonthAug">
+  <source>Ago</source>
+  <target>Aug</target>
+</trans-unit>
+<trans-unit id="raceBarMonthSep">
+  <source>Sep</source>
+  <target>Sep</target>
+</trans-unit>
+<trans-unit id="raceBarMonthOct">
+  <source>Oct</source>
+  <target>Oct</target>
+</trans-unit>
+<trans-unit id="raceBarMonthNov">
+  <source>Nov</source>
+  <target>Nov</target>
+</trans-unit>
+<trans-unit id="raceBarMonthDec">
+  <source>Dic</source>
+  <target>Dec</target>
+</trans-unit>
+<trans-unit id="raceBarQuarterPrefix">
+  <source>T</source>
+  <target>Q</target>
+</trans-unit>
+<trans-unit id="raceBarWeekPrefix">
+  <source>Sem</source>
+  <target>W</target>
+</trans-unit>
+<trans-unit id="raceBarPlayAria">
+  <source>Reproducir</source>
+  <target>Play</target>
+</trans-unit>
+<trans-unit id="raceBarPauseAria">
+  <source>Pausa</source>
+  <target>Pause</target>
+</trans-unit>
+<trans-unit id="raceBarTimelineAria">
+  <source>Línea de tiempo</source>
+  <target>Timeline</target>
+</trans-unit>
+<trans-unit id="raceBarPrevAria">
+  <source>Periodo anterior</source>
+  <target>Previous period</target>
+</trans-unit>
+<trans-unit id="raceBarNextAria">
+  <source>Periodo siguiente</source>
+  <target>Next period</target>
+</trans-unit>
+<trans-unit id="raceBarSpeedAria">
+  <source>Velocidad de reproducción</source>
+  <target>Playback speed</target>
+</trans-unit>
+<trans-unit id="cancel">
+  <source>Cancelar</source>
+  <target>Cancel</target>
+</trans-unit>
+<trans-unit id="mediaInvalidBatchError">
+  <source>No se pudieron subir estas imágenes (formato no válido o superan 1MB): <x id="PH" equiv-text="detail"/></source>
+  <target>These images could not be uploaded (invalid format or larger than 1MB): <x id="PH" equiv-text="detail"/></target>
+</trans-unit>
+<trans-unit id="mediaDuplicateProgress">
+  <source>Archivo</source>
+  <target>File</target>
+</trans-unit>
+<trans-unit id="mediaDuplicateTitleSingle">
+  <source>Ya existe una imagen con este nombre</source>
+  <target>An image with this name already exists</target>
+</trans-unit>
+<trans-unit id="mediaDuplicateKeepBoth">
+  <source>Mantener ambas</source>
+  <target>Keep both</target>
+</trans-unit>
+<trans-unit id="mediaDuplicateReplace">
+  <source>Reemplazar</source>
+  <target>Replace</target>
+</trans-unit>
+<trans-unit id="mediaDuplicateSkip">
+  <source>Omitir esta</source>
+  <target>Skip this one</target>
+</trans-unit>
+<trans-unit id="mediaUploadErrorSingle">
+  <source>No se pudo subir una de las imágenes.</source>
+  <target>One of the images could not be uploaded.</target>
+</trans-unit>
+<trans-unit id="mediaUploadErrorMultiple">
+  <source>No se pudieron subir <x id="PH" equiv-text="failedCount"/> imágenes.</source>
+  <target><x id="PH" equiv-text="failedCount"/> images could not be uploaded.</target>
+</trans-unit>
+<trans-unit id="aiBaseUrl">
+  <source>BASE URL</source>
+  <target>BASE URL</target>
+</trans-unit>
+<trans-unit id="aiConfigSaved">
+  <source>Configuración de IA guardada correctamente</source>
+  <target>AI settings saved successfully</target>
+</trans-unit>
+<trans-unit id="dashboardSidebarDownloadWord">
+  <source>Descargar Word</source>
+  <target>Download Word</target>
+</trans-unit>
+<trans-unit id="dashboardExportPdfError">
+  <source>No se ha podido generar el PDF del informe. Inténtalo de nuevo.</source>
+  <target>The dashboard PDF could not be generated. Please try again.</target>
+</trans-unit>
+<trans-unit id="dashboardExportImageError">
+  <source>No se ha podido generar la imagen del informe. Inténtalo de nuevo.</source>
+  <target>The dashboard image could not be generated. Please try again.</target>
+</trans-unit>
+<trans-unit id="dashboardExportExcelError">
+  <source>No se ha podido generar el Excel del informe. Inténtalo de nuevo.</source>
+  <target>The dashboard Excel file could not be generated. Please try again.</target>
+</trans-unit>
+<trans-unit id="dashboardExportWordError">
+  <source>No se ha podido generar el Word del informe. Inténtalo de nuevo.</source>
+  <target>The dashboard Word document could not be generated. Please try again.</target>
+</trans-unit>
+<trans-unit id="panelColHeader">
+  <source>Panel</source>
+  <target>Panel</target>
+</trans-unit>
+<trans-unit id="filterPathColHeader">
+  <source>Ruta del filtro</source>
+  <target>Filter path</target>
+</trans-unit>
+<trans-unit id="addDuckdbTableTitle">
+  <source>Añadir tabla CSV a DuckDB</source>
+  <target>Add CSV table to DuckDB</target>
+</trans-unit>
+<trans-unit id="duckdbTableAdded">
+  <source>Tabla añadida correctamente</source>
+  <target>Table added successfully</target>
+</trans-unit>
+<trans-unit id="deleteDuckdbTable">
+  <source>Eliminar tabla CSV</source>
+  <target>Delete CSV table</target>
+</trans-unit>
+<trans-unit id="addDuckdbTable">
+  <source>Añadir tabla CSV</source>
+  <target>Add CSV table</target>
+</trans-unit>
+<trans-unit id="dsGroupSql">
+  <source>Bases de datos SQL</source>
+  <target>SQL databases</target>
+</trans-unit>
+<trans-unit id="dsGroupFiles">
+  <source>Archivos</source>
+  <target>Files</target>
+</trans-unit>
+<trans-unit id="dsGroupWeb">
+  <source>Servicios web</source>
+  <target>Web services</target>
+</trans-unit>
+<trans-unit id="dsGroupConnectors">
+  <source>Conectores</source>
+  <target>Connectors</target>
+</trans-unit>
+<trans-unit id="unsupportedGeoJsonType">
+  <source>El tipo de geometría &quot;<x id="PH" equiv-text="unsupportedType"/>&quot; no está admitido. Solo se admiten &quot;Polygon&quot; y &quot;MultiPolygon&quot;.</source>
+  <target>The geometry type &quot;<x id="PH" equiv-text="unsupportedType"/>&quot; is not supported. Only &quot;Polygon&quot; and &quot;MultiPolygon&quot; are supported.</target>
+</trans-unit>
+<trans-unit id="buscarTabla">
+  <source>Buscar...</source>
+  <target>Search...</target>
+</trans-unit>
+<trans-unit id="updateFileTitle">
+  <source>Actualizar fichero de datos</source>
+  <target>Update data file</target>
+</trans-unit>
+<trans-unit id="updateFileDescription">
+  <source> Sube un nuevo fichero para reemplazar los datos de esta fuente </source>
+  <target> Upload a new file to replace the data of this source </target>
+</trans-unit>
+<trans-unit id="goBack">
+  <source>Volver</source>
+  <target>Back</target>
+</trans-unit>
+<trans-unit id="lockedType">
+  <source><x id="INTERPOLATION" equiv-text="{{ connectionType }}"/></source>
+  <target><x id="INTERPOLATION" equiv-text="{{ connectionType }}"/></target>
+</trans-unit>
+<trans-unit id="excelFile">
+  <source>Archivo Excel</source>
+  <target>Excel file</target>
+</trans-unit>
+<trans-unit id="noExcelFile">
+  <source>Debe cargar un archivo Excel primero</source>
+  <target>You must upload an Excel file first</target>
+</trans-unit>
+<trans-unit id="groupFilterLabel">
+  <source>Grupo</source>
+  <target>Group</target>
+</trans-unit>
+<trans-unit id="groupFilterPlaceholder">
+  <source>Selecciona grupos...</source>
+  <target>Select groups...</target>
+</trans-unit>
+<trans-unit id="tagsTooltipLabel">
+  <source>Tags:</source>
+  <target>Tags:</target>
+</trans-unit>
+<trans-unit id="folderReportCount">
+  <source>informes</source>
+  <target>dashboards</target>
+</trans-unit>
+<trans-unit id="testMailConfigTitle">
+  <source>Envía un correo de prueba a la cuenta configurada para verificar que la configuración es correcta</source>
+  <target>Sends a test email to the configured account to check that the settings are correct</target>
+</trans-unit>
+<trans-unit id="testingMailConfig">
+  <source>Enviando prueba...</source>
+  <target>Sending test...</target>
+</trans-unit>
+<trans-unit id="testMailConfig">
+  <source>Probar y enviar correo de prueba</source>
+  <target>Test and send a test email</target>
+</trans-unit>
+<trans-unit id="holdedFolderRequired">
+  <source>Debe indicar el nombre de la carpeta</source>
+  <target>You must enter the folder name</target>
+</trans-unit>
+<trans-unit id="chartTypesRaceBar">
+  <source>Barras en carrera</source>
+  <target>Bar chart race</target>
+</trans-unit>
+<trans-unit id="codeEditorZoomOut">
+  <source>Reducir tamaño de letra</source>
+  <target>Decrease font size</target>
+</trans-unit>
+<trans-unit id="codeEditorZoomIn">
+  <source>Aumentar tamaño de letra</source>
+  <target>Increase font size</target>
+</trans-unit>
+<trans-unit id="openInNewTabBtn">
+  <source>Abrir en NUEVA pestaña</source>
+  <target>Open in a NEW tab</target>
+</trans-unit>
+<trans-unit id="openInSameTabBtn">
+  <source>Abrir en MISMA pestaña</source>
+  <target>Open in the SAME tab</target>
 </trans-unit>
 </body>
 </file>

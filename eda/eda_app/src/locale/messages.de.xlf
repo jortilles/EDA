@@ -6246,6 +6246,34 @@ Un saludo.</source>
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>Beim Importieren des Mondrian-Schemas ist ein Fehler aufgetreten</target>
 </trans-unit>
-  </body>
+  <trans-unit id="hidePaginator">
+  <source>Ocultar paginador</source>
+  <target>Paginierung ausblenden</target>
+</trans-unit>
+<trans-unit id="dsGroupSql">
+  <source>Bases de datos SQL</source>
+  <target>SQL-Datenbanken</target>
+</trans-unit>
+<trans-unit id="dsGroupFiles">
+  <source>Archivos</source>
+  <target>Dateien</target>
+</trans-unit>
+<trans-unit id="dsGroupWeb">
+  <source>Servicios web</source>
+  <target>Webdienste</target>
+</trans-unit>
+<trans-unit id="dsGroupConnectors">
+  <source>Conectores</source>
+  <target>Konnektoren</target>
+</trans-unit>
+<trans-unit id="groupFilterLabel">
+  <source>Grupo</source>
+  <target>Gruppe</target>
+</trans-unit>
+<trans-unit id="groupFilterPlaceholder">
+  <source>Selecciona grupos...</source>
+  <target>Gruppen auswählen...</target>
+</trans-unit>
+</body>
   </file>
 </xliff>

@@ -6211,6 +6211,26 @@ Cordiali saluti.</target>
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>Si è verificato un errore durante l'importazione dello schema Mondrian</target>
 </trans-unit>
-  </body>
+  <trans-unit id="hidePaginator">
+  <source>Ocultar paginador</source>
+  <target>Nascondi impaginazione</target>
+</trans-unit>
+<trans-unit id="dsGroupSql">
+  <source>Bases de datos SQL</source>
+  <target>Database SQL</target>
+</trans-unit>
+<trans-unit id="dsGroupFiles">
+  <source>Archivos</source>
+  <target>File</target>
+</trans-unit>
+<trans-unit id="dsGroupWeb">
+  <source>Servicios web</source>
+  <target>Servizi web</target>
+</trans-unit>
+<trans-unit id="dsGroupConnectors">
+  <source>Conectores</source>
+  <target>Connettori</target>
+</trans-unit>
+</body>
   </file>
 </xliff>
