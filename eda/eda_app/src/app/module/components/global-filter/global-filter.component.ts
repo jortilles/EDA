@@ -636,6 +636,31 @@ export class GlobalFilterComponent implements OnInit {
         }
     }
 
+    /**
+     * Applies the filter order chosen by drag & drop in the filter dialog.
+     * The filter bar renders this array, and saving the report persists it in this order.
+     */
+    public applyFilterOrder(ordered: any[]): void {
+        if (!ordered?.length) return;
+
+        const reordered = [];
+        for (const filter of ordered) {
+            const match = this.globalFilters.find((gf: any) => gf.id === filter.id);
+            if (match) reordered.push(match);
+        }
+
+        // Keep any filter that was not part of the dialog list (e.g. just created) at the end
+        for (const gf of this.globalFilters) {
+            if (!reordered.includes(gf)) reordered.push(gf);
+        }
+
+        const orderChanged = reordered.some((gf, index) => gf !== this.globalFilters[index]);
+        if (orderChanged) {
+            this.globalFilters = reordered;
+            this.dashboardService.setNotSaved(true);
+        }
+    }
+
     public deleteFilterEvent(event: any) {
         // The dependent filter order is reset
         if(event) {

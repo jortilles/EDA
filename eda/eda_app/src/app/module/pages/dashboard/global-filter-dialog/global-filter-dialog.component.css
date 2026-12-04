@@ -154,3 +154,64 @@ span {
     color: var(--corporate-primary);
     opacity: 0.7;
 }
+
+/* ── Filter order list (drag & drop) ────────────────────────── */
+.filter-order-list {
+    display: flex;
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.5rem;
+    border-radius: 8px;
+    background: rgba(var(--corporate-primary-rgb), 0.06);
+    overflow-x: auto;
+    overflow-y: hidden;
+    min-height: 3.5rem;
+    scrollbar-width: thin;
+    scrollbar-color: var(--scrollbar-thumb) transparent;
+}
+
+.filter-order-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    flex: 0 0 auto;
+    max-width: 14rem;
+    padding: 0.4rem 0.7rem;
+    border: 1px solid #d1d5db;
+    border-radius: 8px;
+    background: #fff;
+    font-size: 0.9rem;
+    color: var(--corporate-primary);
+    cursor: grab;
+    box-sizing: border-box;
+    word-break: break-word;
+}
+
+.filter-order-chip i {
+    color: var(--corporate-primary);
+    opacity: 0.6;
+}
+
+.filter-order-chip span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.filter-order-chip--active {
+    border-color: var(--corporate-primary);
+    background: rgba(var(--corporate-primary-rgb), 0.12);
+    font-weight: 600;
+}
+
+.filter-order-chip.cdk-drag-preview {
+    opacity: 0.9;
+    border-radius: 8px;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.15);
+}
+
+.filter-order-chip.cdk-drag-ghost {
+    opacity: 0.4;
+}

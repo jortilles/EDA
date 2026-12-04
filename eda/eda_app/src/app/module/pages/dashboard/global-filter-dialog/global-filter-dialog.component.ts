@@ -62,6 +62,8 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
 
     public allPanels: any[] = [];
     public filteredPanels: any[] = [];
+    /** Copy of the report filters shown in the "filter position" list, reordered by drag & drop */
+    public orderedFilters: any[] = [];
     public loading: boolean = true;
     public multipleSelection: boolean = true;
     private _pathBackup: { [panelId: string]: any } = {};
@@ -69,6 +71,8 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
     @Output() close: EventEmitter<any> = new EventEmitter<any>();
     @Output() globalFilterChange: EventEmitter<any> = new EventEmitter<any>();
     @Output() deleteFilterEvent: EventEmitter<any> = new EventEmitter<any>();
+    /** Emits the filter list in the order chosen by drag & drop so the report keeps it */
+    @Output() applyFilterOrder: EventEmitter<any[]> = new EventEmitter<any[]>();
 
 
     public display: boolean = false;
@@ -146,6 +150,8 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
 
     public ngOnInit(): void {
         this.modelTables = _.cloneDeep(this.dataSource.model.tables);
+        // Working copy of the existing filters so drag & drop only takes effect on Apply
+        this.orderedFilters = (this.globalFilterList || []).filter((f: any) => !f.isdeleted);
         this.initGlobalFilter();
         this.formReady = true;
     }
@@ -771,9 +777,9 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
         let label = '';
 
         if (globalFilter.selectedColumn) {
-            label = globalFilter.selectedColumn.display_name.default ?? '';
+            label = globalFilter.selectedColumn.display_name?.default ?? '';
         } else {
-            label = globalFilter.column?.label ?? '';
+            label = globalFilter.column?.value?.description?.default ?? globalFilter.column?.label ?? '';
         }
 
         return label;
@@ -1069,6 +1075,9 @@ public async loadFilterAutoComplete(event: any, filtro: any) {
             // Sending the true value for filter deletion BEFORE close destroys the component
             this.deleteFilterEvent.emit(true);
 
+            // Keep any reorder made before deleting
+            this.applyFilterOrder.emit(this.orderedFilters);
+
             // Apply list filters
             this.globalFilterChange.emit(this.globalFilter);
             this.display = false;
@@ -1096,6 +1105,9 @@ public async loadFilterAutoComplete(event: any, filtro: any) {
                 this.globalFilter.applyToAll = this.applyToAll;
             }
 
+            // Persist the order chosen by drag & drop in the "filter position" list
+            this.applyFilterOrder.emit(this.orderedFilters);
+
             this.globalFilterChange.emit(this.globalFilter);
             this.display = false;
             this.close.emit(true);
@@ -1103,7 +1115,6 @@ public async loadFilterAutoComplete(event: any, filtro: any) {
             this.alertService.addWarning($localize`:@@IncorrectForm:Formulario incorrecto. Revise los campos obligatorios.`);
         }
     }
-
     public onClose(): void {
         this.display = false;
         this.close.emit(false);

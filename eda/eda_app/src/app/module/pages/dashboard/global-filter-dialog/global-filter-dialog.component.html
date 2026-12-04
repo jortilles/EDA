@@ -316,5 +316,25 @@
         }
       }
 
+      <!-- Filter order: drag the boxes to change the order of the filters in the report -->
+      @if (!globalFilter.isnew && orderedFilters.length > 0) {
+        <div class="border rounded-lg shadow-sm mt-4">
+          <div class="p-4 space-y-4">
+            <h3 class="text-lg font-bold">{{posicion}}:</h3>
+
+            <div cdkDropList cdkDropListOrientation="horizontal" class="filter-order-list"
+                 [cdkDropListData]="orderedFilters" (cdkDropListDropped)="onReorderFilter($event)">
+              @for (filter of orderedFilters; track filter.id) {
+                <div cdkDrag class="filter-order-chip"
+                     [class.filter-order-chip--active]="filter.id === globalFilter.id">
+                  <i class="pi pi-arrows-h" aria-hidden="true"></i>
+                  <span>{{ getFilterLabel(filter) }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
     </div>
 </eda-dialog2>
