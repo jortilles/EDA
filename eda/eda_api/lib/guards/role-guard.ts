@@ -5,6 +5,26 @@ import _ = require('lodash');
 
 
 
+/**
+ * Only users in a group with the EDA_ADMIN_ROLE role. Unlike roleGuard, datasource creators are not allowed.
+ * Use it for administration tasks such as creating users.
+ */
+export const adminGuard = async function (req: Request, res: Response, next: NextFunction) {
+    try {
+        const userID = req.user?._id;
+        if (_.isNil(userID)) {
+            return next(new HttpException(403, 'Role required'));
+        }
+        const groups = await Group.find({ users: { $in: userID } }).exec();
+        if (!groups.some(g => g.role === 'EDA_ADMIN_ROLE')) {
+            return next(new HttpException(403, 'You must be admin to access here'));
+        }
+        next();
+    } catch (err) {
+        next(err);
+    }
+};
+
 export const roleGuard = async function (req: Request, res: Response, next: NextFunction) {
 
     let userID = req.user._id;

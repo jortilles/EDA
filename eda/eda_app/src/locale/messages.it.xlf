@@ -8907,6 +8907,146 @@ Cordiali saluti.</target>
         <source>Importando <x id="CURRENT" equiv-text="current"/> de <x id="TOTAL" equiv-text="total"/> (<x id="SCOPE" equiv-text="ambito.label"/>)</source>
         <target>Importazione <x id="CURRENT" equiv-text="current"/> di <x id="TOTAL" equiv-text="total"/> (<x id="SCOPE" equiv-text="ambito.label"/>)</target>
       </trans-unit>
-  </body>
+<trans-unit id="mondrianTitle">
+  <source>Importar modelos de datos de Mondrian</source>
+  <target>Importa modelli di dati Mondrian</target>
+</trans-unit>
+<trans-unit id="mondrianSubtitle">
+  <source>Traduce un esquema OLAP de Mondrian (Pentaho) a una nueva fuente de datos de Edalitics</source>
+  <target>Traduce uno schema OLAP di Mondrian (Pentaho) in una nuova sorgente dati di Edalitics</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsError">
+  <source>El esquema hace referencia a tablas o columnas que no existen en la base de datos. No se ha creado la fuente de datos.</source>
+  <target>Lo schema fa riferimento a tabelle o colonne che non esistono nel database. La fonte dati non è stata creata.</target>
+</trans-unit>
+<trans-unit id="mondrianMissingObjectsTitle">
+  <source>Corrige el esquema o la base de datos y vuelve a importar: estas tablas o columnas no existen</source>
+  <target>Correggi lo schema o il database e importa di nuovo: queste tabelle o colonne non esistono</target>
+</trans-unit>
+<trans-unit id="mondrianMissingTables">
+  <source>Tablas que no existen</source>
+  <target>Tabelle che non esistono</target>
+</trans-unit>
+<trans-unit id="mondrianMissingColumns">
+  <source>Columnas que no existen</source>
+  <target>Colonne che non esistono</target>
+</trans-unit>
+<trans-unit id="mondrianUploadSchema">
+  <source>Sube el esquema de Mondrian (XML)</source>
+  <target>Carica lo schema Mondrian (XML)</target>
+</trans-unit>
+<trans-unit id="mondrianModelName">
+  <source>Nombre de la nueva fuente de datos</source>
+  <target>Nome della nuova sorgente dati</target>
+</trans-unit>
+<trans-unit id="mondrianModelNamePlaceholder">
+  <source>Por defecto, el nombre del esquema</source>
+  <target>Per impostazione predefinita, il nome dello schema</target>
+</trans-unit>
+<trans-unit id="mondrianHideUnmapped">
+  <source>Ocultar las columnas que no están definidas en el esquema</source>
+  <target>Nascondi le colonne non definite nello schema</target>
+</trans-unit>
+<trans-unit id="mondrianAllowCache">
+  <source>Permitir caché</source>
+  <target>Consenti cache</target>
+</trans-unit>
+<trans-unit id="mondrianConnection">
+  <source>Conexión a la base de datos</source>
+  <target>Connessione al database</target>
+</trans-unit>
+<trans-unit id="mondrianConnectionHelp">
+  <source>El esquema de Mondrian no incluye la conexión: indica la base de datos donde están sus tablas.</source>
+  <target>Lo schema Mondrian non include la connessione: indica il database in cui si trovano le sue tabelle.</target>
+</trans-unit>
+<trans-unit id="mondrianDbType">
+  <source>Tipo de base de datos</source>
+  <target>Tipo di database</target>
+</trans-unit>
+<trans-unit id="mondrianAccount">
+  <source>Cuenta</source>
+  <target>Account</target>
+</trans-unit>
+<trans-unit id="mondrianHost">
+  <source>Servidor</source>
+  <target>Server</target>
+</trans-unit>
+<trans-unit id="mondrianPort">
+  <source>Puerto</source>
+  <target>Porta</target>
+</trans-unit>
+<trans-unit id="mondrianDatabase">
+  <source>Base de datos</source>
+  <target>Database</target>
+</trans-unit>
+<trans-unit id="mondrianUser">
+  <source>Usuario</source>
+  <target>Utente</target>
+</trans-unit>
+<trans-unit id="mondrianPassword">
+  <source>Contraseña</source>
+  <target>Password</target>
+</trans-unit>
+<trans-unit id="mondrianImport">
+  <source>Importar esquema de Mondrian</source>
+  <target>Importa schema Mondrian</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryCubes">
+  <source>Cubos</source>
+  <target>Cubi</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryTables">
+  <source>Tablas</source>
+  <target>Tabelle</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryColumns">
+  <source>Columnas</source>
+  <target>Colonne</target>
+</trans-unit>
+<trans-unit id="mondrianSummaryRelations">
+  <source>Relaciones</source>
+  <target>Relazioni</target>
+</trans-unit>
+<trans-unit id="mondrianOpenDataSource">
+  <source>Abrir la fuente de datos</source>
+  <target>Apri la sorgente dati</target>
+</trans-unit>
+<trans-unit id="mondrianWarnings">
+  <source>Elementos que requieren revisión</source>
+  <target>Elementi da verificare</target>
+</trans-unit>
+<trans-unit id="mondrianInvalidFile">
+  <source>El archivo no es un esquema de Mondrian válido</source>
+  <target>Il file non è uno schema Mondrian valido</target>
+</trans-unit>
+<trans-unit id="mondrianImportedSuccessfully">
+  <source>Esquema de Mondrian importado correctamente</source>
+  <target>Schema Mondrian importato correttamente</target>
+</trans-unit>
+<trans-unit id="mondrianImportError">
+  <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
+  <target>Si è verificato un errore durante l'importazione dello schema Mondrian</target>
+</trans-unit>
+  <trans-unit id="hidePaginator">
+  <source>Ocultar paginador</source>
+  <target>Nascondi impaginazione</target>
+</trans-unit>
+<trans-unit id="dsGroupSql">
+  <source>Bases de datos SQL</source>
+  <target>Database SQL</target>
+</trans-unit>
+<trans-unit id="dsGroupFiles">
+  <source>Archivos</source>
+  <target>File</target>
+</trans-unit>
+<trans-unit id="dsGroupWeb">
+  <source>Servicios web</source>
+  <target>Servizi web</target>
+</trans-unit>
+<trans-unit id="dsGroupConnectors">
+  <source>Conectores</source>
+  <target>Connettori</target>
+</trans-unit>
+</body>
   </file>
 </xliff>

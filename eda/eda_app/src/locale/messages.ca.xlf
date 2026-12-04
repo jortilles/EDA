@@ -9274,6 +9274,193 @@ Salutacions.</target>
       </trans-unit>
 
 
+
+      <trans-unit id="firstAboutParagraphSpan" datatype="html">
+  <source>  
+                <a class="stronger-paragraph" href="https://eda.jortilles.com">Enterprise Data Analytics (EDA)</a> es una aplicación web de código libre que permite realizar 
+                informes gráficos e interactivos de forma sencilla. Edalitics es una aplicación que se puede instalar
+                en tus propios servidores o se puede difrutar en su versión SaaS 
+                <a class="stronger-paragraph" href="https://www.edalitics.com">Edalitics</a>. 
+                Edalitics permite disfrutar de toda la potencia de Edalitics sin tener que preocuparte de instalaciones, 
+                configuraciones, actualizaciones, etc. Conectas tus fuentes de datos y listo.  </source>
+  <target>
+                <a class="stronger-paragraph" href="https://eda.jortilles.com">Enterprise Data Analytics (EDA)</a> és una aplicació web de codi lliure que permet realitzar
+                 informes gràfics i interactius de forma senzilla. Edalitics és una aplicació que es pot instal·lar
+                 als teus propis servidors o es pot gaudir en la seva versió SaaS
+                 <a class="stronger-paragraph" href="https://www.edalitics.com">Edalitics</a>.
+                 Edalitics permet gaudir de tota la potència d'Edalitics sense haver de preocupar-te d'instal·lacions,
+                 configuracions, actualitzacions, etc. Connectes les teves fonts de dades i llest. </target>
+  <context-group purpose="location">
+    <context context-type="sourcefile">app/module/pages/about/about.component.html</context>
+    <context context-type="linenumber">7</context>
+  </context-group>
+</trans-unit>
+      <trans-unit id="secondAboutParagraph" datatype="html">
+  <source>
+                Edalitics ha sido desarrollado por <a class="stronger-paragraph" href="https://www.jortilles.com">Jortilles</a>. 
+                Si necesita soporte empresarial, no dude en contactar con nosotros. Así mismo cómo si quiere solicitar nuevas
+                funcionalidades o carácteristicas. Jortilles financia el desarrollo de Edalitics mediante las suscripciones a Edalitics
+                y el soporte empresarial que ofrece a sus clientes.  </source>
+  <target>
+                Edalitics ha estat desenvolupat per <a class="stronger-paragraph" href="https://www.jortilles.com">Jortilles</a>.
+                 Si necessiteu suport empresarial, no dubteu a contactar amb nosaltres. Així mateix com si voleu sol·licitar-ne de noves
+                 funcionalitats o característiques. Jortilles finança el desenvolupament d'Edalitics mitjançant les subscripcions a Edalitics
+                 i el suport empresarial que ofereix als clients. </target>
+  <context-group purpose="location">
+    <context context-type="sourcefile">app/module/pages/about/about.component.html</context>
+    <context context-type="linenumber">15</context>
+  </context-group>
+</trans-unit>
+      <trans-unit id="thirdAboutParagraph" datatype="html">
+  <source>
+   El código fuente de Edalitics está disponible en <a class="stronger-paragraph" href="https://github.com/jortilles/EDA">Github</a>
+  </source>
+  <target>
+   El codi font d'Edalitics està disponible a <a class="stronger-paragraph" href="https://github.com/jortilles/EDA">Github</a>
+  </target>
+  <context-group purpose="location">
+    <context context-type="sourcefile">app/module/pages/about/about.component.html</context>
+    <context context-type="linenumber">19</context>
+  </context-group>
+</trans-unit>
+      <trans-unit id="fourthAboutParagraph" datatype="html">
+  <source>
+   La documentación de Edalitics está disponible en <a class="stronger-paragraph" href="https://edadoc.jortilles.com/#/">Este Link</a>
+  </source>
+  <target>
+  La documentació d'Edalitics està disponible a <a class="stronger-paragraph" href="https://edadoc.jortilles.com/#/">Aquest Link</a>
+  </target>
+</trans-unit>
+      <trans-unit id="fifthAboutParagraph" datatype="html">
+  <source>
+                  Existe un foro donde puedes compartir tu experiencia con la comunidad en  
+                <a class="stronger-paragraph" href="https://github.com/jortilles/EDA/discussions">Este Link</a>
+  </source>
+  <target>
+                 Hi ha un fòrum on pots compartir la teva experiència amb la comunitat a
+                 <a class="stronger-paragraph" href="https://github.com/jortilles/EDA/discussions">Aquest Link</a>
+  </target>
+</trans-unit>
+      <trans-unit id="mondrianTitle">
+  <source>Importar modelos de datos de Mondrian</source>
+  <target>Importar models de dades de Mondrian</target>
+</trans-unit>
+      <trans-unit id="mondrianSubtitle">
+  <source>Traduce un esquema OLAP de Mondrian (Pentaho) a una nueva fuente de datos de Edalitics</source>
+  <target>Tradueix un esquema OLAP de Mondrian (Pentaho) a una nova font de dades d'Edalitics</target>
+</trans-unit>
+      <trans-unit id="mondrianMissingObjectsError">
+  <source>El esquema hace referencia a tablas o columnas que no existen en la base de datos. No se ha creado la fuente de datos.</source>
+  <target>L'esquema fa referència a taules o columnes que no existeixen a la base de dades. No s'ha creat la font de dades.</target>
+</trans-unit>
+      <trans-unit id="mondrianMissingObjectsTitle">
+  <source>Corrige el esquema o la base de datos y vuelve a importar: estas tablas o columnas no existen</source>
+  <target>Corregeix l'esquema o la base de dades i torna a importar: aquestes taules o columnes no existeixen</target>
+</trans-unit>
+      <trans-unit id="mondrianMissingTables">
+  <source>Tablas que no existen</source>
+  <target>Taules que no existeixen</target>
+</trans-unit>
+      <trans-unit id="mondrianMissingColumns">
+  <source>Columnas que no existen</source>
+  <target>Columnes que no existeixen</target>
+</trans-unit>
+      <trans-unit id="mondrianUploadSchema">
+  <source>Sube el esquema de Mondrian (XML)</source>
+  <target>Puja l'esquema de Mondrian (XML)</target>
+</trans-unit>
+      <trans-unit id="mondrianModelName">
+  <source>Nombre de la nueva fuente de datos</source>
+  <target>Nom de la nova font de dades</target>
+</trans-unit>
+      <trans-unit id="mondrianModelNamePlaceholder">
+  <source>Por defecto, el nombre del esquema</source>
+  <target>Per defecte, el nom de l'esquema</target>
+</trans-unit>
+      <trans-unit id="mondrianHideUnmapped">
+  <source>Ocultar las columnas que no están definidas en el esquema</source>
+  <target>Amagar les columnes que no estan definides a l'esquema</target>
+</trans-unit>
+      <trans-unit id="mondrianAllowCache">
+  <source>Permitir caché</source>
+  <target>Permetre memòria cau</target>
+</trans-unit>
+      <trans-unit id="mondrianConnection">
+  <source>Conexión a la base de datos</source>
+  <target>Connexió a la base de dades</target>
+</trans-unit>
+      <trans-unit id="mondrianConnectionHelp">
+  <source>El esquema de Mondrian no incluye la conexión: indica la base de datos donde están sus tablas.</source>
+  <target>L'esquema de Mondrian no inclou la connexió: indica la base de dades on hi ha les seves taules.</target>
+</trans-unit>
+      <trans-unit id="mondrianDbType">
+  <source>Tipo de base de datos</source>
+  <target>Tipus de base de dades</target>
+</trans-unit>
+      <trans-unit id="mondrianAccount">
+  <source>Cuenta</source>
+  <target>Compte</target>
+</trans-unit>
+      <trans-unit id="mondrianHost">
+  <source>Servidor</source>
+  <target>Servidor</target>
+</trans-unit>
+      <trans-unit id="mondrianPort">
+  <source>Puerto</source>
+  <target>Port</target>
+</trans-unit>
+      <trans-unit id="mondrianDatabase">
+  <source>Base de datos</source>
+  <target>Base de dades</target>
+</trans-unit>
+      <trans-unit id="mondrianUser">
+  <source>Usuario</source>
+  <target>Usuari</target>
+</trans-unit>
+      <trans-unit id="mondrianPassword">
+  <source>Contraseña</source>
+  <target>Contrasenya</target>
+</trans-unit>
+      <trans-unit id="mondrianImport">
+  <source>Importar esquema de Mondrian</source>
+  <target>Importar esquema de Mondrian</target>
+</trans-unit>
+      <trans-unit id="mondrianSummaryCubes">
+  <source>Cubos</source>
+  <target>Cubs</target>
+</trans-unit>
+      <trans-unit id="mondrianSummaryTables">
+  <source>Tablas</source>
+  <target>Taules</target>
+</trans-unit>
+      <trans-unit id="mondrianSummaryColumns">
+  <source>Columnas</source>
+  <target>Columnes</target>
+</trans-unit>
+      <trans-unit id="mondrianSummaryRelations">
+  <source>Relaciones</source>
+  <target>Relacions</target>
+</trans-unit>
+      <trans-unit id="mondrianOpenDataSource">
+  <source>Abrir la fuente de datos</source>
+  <target>Obrir la font de dades</target>
+</trans-unit>
+      <trans-unit id="mondrianWarnings">
+  <source>Elementos que requieren revisión</source>
+  <target>Elements que cal revisar</target>
+</trans-unit>
+      <trans-unit id="mondrianInvalidFile">
+  <source>El archivo no es un esquema de Mondrian válido</source>
+  <target>El fitxer no és un esquema de Mondrian vàlid</target>
+</trans-unit>
+      <trans-unit id="mondrianImportedSuccessfully">
+  <source>Esquema de Mondrian importado correctamente</source>
+  <target>Esquema de Mondrian importat correctament</target>
+</trans-unit>
+      <trans-unit id="mondrianImportError">
+  <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
+  <target>S'ha produït un error en importar l'esquema de Mondrian</target>
+</trans-unit>
 </body>
   </file>
 </xliff>

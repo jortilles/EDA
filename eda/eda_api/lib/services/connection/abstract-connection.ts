@@ -75,6 +75,10 @@ export abstract class AbstractConnection {
             case 'TIME': return 'date';
             case 'DATETIME': return 'date';
             case 'TIMESTAMPTZ': return 'date';
+            // SQL Server / Microsoft Fabric date types (Fabric only supports datetime2, not datetime)
+            case 'DATETIME2': return 'date';
+            case 'SMALLDATETIME': return 'date';
+            case 'DATETIMEOFFSET': return 'date';
             case 'BOOL': return 'numeric';
             case 'BOOLEAN': return 'numeric';
             case 'TEXT': return 'text';
@@ -244,6 +248,23 @@ export abstract class AbstractConnection {
      * @param dm 
      * @returns model with relations
      */
+    /**
+     * Whether a column name looks like a key: columns with the same name in two tables
+     * become a relation between them (see setRelations). Connectors can extend it.
+     */
+    protected isRelationKeyColumn(columnName: string): boolean {
+        const name = columnName.toLowerCase();
+        return name.includes('_id') ||
+            name.includes('id_') ||
+            name.startsWith('ide_') ||
+            name.includes('number') ||
+            name.startsWith('sk') ||
+            name.startsWith('tk') ||
+            name.endsWith('sk') ||
+            name.endsWith('tk') ||
+            name.includes('code');
+    }
+
     public setRelations(dm) {
         let data_model = dm;
         let columns_map = new Map();
@@ -255,14 +276,7 @@ export abstract class AbstractConnection {
 
             table.columns.forEach(column => {
 
-                if ((column.column_name.toLowerCase().includes('_id') ||
-                    column.column_name.toLowerCase().includes('id_') ||
-                    column.column_name.toLowerCase().includes('number') ||
-                    column.column_name.toLowerCase().startsWith("sk") ||
-                    column.column_name.toLowerCase().startsWith("tk") ||
-                    column.column_name.toLowerCase().endsWith("sk") ||
-                    column.column_name.toLowerCase().endsWith("tk") ||
-                    column.column_name.toLowerCase().includes('code'))) {
+                if (this.isRelationKeyColumn(column.column_name)) {
 
                     let node = columns_map.get(column.column_name)
                     if (node) {

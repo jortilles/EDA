@@ -36,7 +36,8 @@ export class SQLserviceBuilderService extends QueryBuilderService {
        
     /** SI ES UN SELECT PARA UN SELECTOR  VOLDRÉ VALORS ÚNICS */
     if (forSelector === true) {
-      myQuery = `SELECT  ${limitString}  DISTINCT ${columns.join(', ')} \nFROM ${o}`;
+      // T-SQL requires DISTINCT before TOP: SELECT DISTINCT TOP n ...
+      myQuery = `SELECT DISTINCT ${limitString} ${columns.join(', ')} \nFROM ${o}`;
     }
 
     // JOINS

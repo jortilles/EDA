@@ -998,8 +998,9 @@ export class ClickHouseBuilderService extends QueryBuilderService {
     });
   }
 
+  /** Quotes the alias of a model view "(SELECT ...) as name" (backticks). Unrecognized text is returned unchanged. */
   private cleanViewString(query: string) {
-    const index = query.lastIndexOf('as');
-    return query.slice(0, index) + `AS \`${query.slice(index + 3)}\` `;
+    const view = this.parseViewQuery(query);
+    return view ? `${view.body} AS \`${view.alias}\` ` : query;
   }
 }

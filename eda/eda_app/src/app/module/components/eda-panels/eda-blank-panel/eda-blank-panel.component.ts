@@ -434,10 +434,8 @@ export class EdaBlankPanelComponent implements OnInit, OnChanges, AfterViewCheck
 
             if (modeSQL || queryMode == 'SQL') {
                 this.currentSQLQuery = contentQuery.query.SQLexpression;
-                // SQL panels can be saved with an empty fields array; only resolve
-                // the origin table when a first field actually exists. Otherwise the
-                // thrown error aborts ngOnInit and leaves the panel without data
-                // and without its context menu.
+                // Fields may arrive empty (saved that way, or stripped by the server for tables
+                // forbidden to the user); only resolve the origin table when a first field exists.
                 const firstField = contentQuery.query.fields?.[0];
                 this.sqlOriginTable = firstField ? this.sqlOriginTables.find(t => t.value === firstField.table_id) : undefined;
                 this.cdr.detectChanges();

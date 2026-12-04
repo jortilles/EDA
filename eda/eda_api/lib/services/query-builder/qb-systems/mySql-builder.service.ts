@@ -1606,10 +1606,9 @@ public generateInserts(queryData: any) {
     return t;
   }
 
-  /* Se pone el alias entre comillas para revitar errores de sintaxis*/
+  /** Quotes the alias of a model view "(SELECT ...) as name" (backticks: MySQL only accepts double quoted aliases with ANSI_QUOTES). Unrecognized text is returned unchanged. */
   private cleanViewString(query: string) {
-    const index = query.lastIndexOf('as');
-    query = query.slice(0, index) + `as "${query.slice(index + 3)}" `;
-    return query;
+    const view = this.parseViewQuery(query);
+    return view ? `${view.body} as \`${view.alias}\` ` : query;
   }
 }
