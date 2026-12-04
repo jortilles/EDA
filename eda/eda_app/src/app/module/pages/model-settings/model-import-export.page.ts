@@ -8,6 +8,8 @@ import { DropdownModule } from 'primeng/dropdown';
 import { lastValueFrom } from 'rxjs/internal/lastValueFrom';
 import { IconComponent } from '@eda/shared/components/icon/icon.component';
 import { AlertService } from '@eda/services/service.index';
+import { PluginService } from '../../../plugins/plugin.service';
+import { IActionPlugin } from '../../../plugins/plugin.interface';
 
 
 @Component({
@@ -23,6 +25,12 @@ export class ModelImportExportPage implements OnInit {
   private dashboardService = inject(DashboardService);
   private dataSourceService = inject(DataSourceService);
   private alertService = inject(AlertService);
+  private pluginService = inject(PluginService);
+
+  /** Importers provided by plugins (e.g. Mondrian), each one in a collapsible panel */
+  importPlugins: IActionPlugin[] = this.pluginService.getActionPlugins('model-import');
+  /** Keys of the expanded plugin panels; all collapsed by default */
+  expandedPlugins = signal<Set<string>>(new Set());
 
   // State signals
   modelTab = signal<'export' | 'import'>('export');
@@ -58,6 +66,17 @@ export class ModelImportExportPage implements OnInit {
     this.dashboards = dashboards
       .map(elem => ({ label: elem.config.title, value: elem }))
       .sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' }));
+  }
+
+  isPluginExpanded(key: string): boolean {
+    return this.expandedPlugins().has(key);
+  }
+
+  togglePlugin(key: string) {
+    const expanded = new Set(this.expandedPlugins());
+    if (expanded.has(key)) expanded.delete(key);
+    else expanded.add(key);
+    this.expandedPlugins.set(expanded);
   }
 
   // Methods to switch tabs
