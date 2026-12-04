@@ -19,15 +19,15 @@
         <!-- Colors -->
         <div class="space-y-4">
           <span class="text-lg font-semibold" i18n="@@colorsChartH6">Colores</span>
-          <h6 i18n="@@ChangeDefaultsColors" class="mb-1">Color de los gráficos:</h6>
+          <h6 i18n="@@ChangeDefaultsColors" class="mb-1">Paleta aplicada:</h6>
 
           <div class="flex items-stretch gap-2 mb-4">
             <p-dropdown
               [(ngModel)]="selectedPalette"
               [options]="allPalettes"
               optionLabel="name"
-              i18n-placeholder="@@selectPalette"
-              placeholder="-- Seleccione una paleta --"
+              i18n-placeholder="@@noPalettePlaceholder"
+              placeholder="Ninguna"
               (ngModelChange)="onPaletteSelected()"
               [style]="{'width':'180px'}"
               appendTo="body">
@@ -44,8 +44,8 @@
             <div class="flex items-center justify-between border rounded-lg p-3 bg-white hover:bg-slate-50">
               <span class="font-medium" i18n="@@layerColor">Color de capa</span>
               <div class="flex items-center gap-2">
-                <input [(ngModel)]="assignedColors[0].color" (input)="handleInputColor()" class="text-md text-slate-500 font-mono w-[3.5vw]">
-                <p-colorPicker [(ngModel)]="assignedColors[0].color" (onChange)="handleInputColor()" format="hex" appendTo="body" />
+                <input [(ngModel)]="assignedColors[0].color" (input)="onIndividualColorChanged()" class="text-md text-slate-500 font-mono w-[3.5vw]">
+                <p-colorPicker [(ngModel)]="assignedColors[0].color" (onChange)="onIndividualColorChanged()" format="hex" appendTo="body" />
               </div>
             </div>
           </div>

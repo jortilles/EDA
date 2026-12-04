@@ -33,6 +33,7 @@ export class SankeyDialog implements OnInit, AfterViewChecked {
   public display = false;
   public selectedPalette: { name: string; paleta: string[] } | null = null;
   public allPalettes = this.stylesProviderService.ChartsPalettes;
+  private originalPaletteName: string | undefined;
   public title = $localize`:@@ChartProps:PROPIEDADES DEL GRAFICO`;
 
   constructor(
@@ -42,6 +43,9 @@ export class SankeyDialog implements OnInit, AfterViewChecked {
 
   ngOnInit(): void {
     this.panelChartConfig = this.controller.params.panelChart;
+    const paletteConfig = this.panelChartConfig.config?.getConfig();
+    this.originalPaletteName = paletteConfig?.['paletteName'];
+    this.selectedPalette = this.stylesProviderService.resolveChartPaletteForConfig(paletteConfig);
     this.display = true;
   }
 
@@ -76,22 +80,40 @@ export class SankeyDialog implements OnInit, AfterViewChecked {
     this.controller.close(event, response);
   }
 
+  private syncPaletteName(): void {
+    this.stylesProviderService.syncPaletteName(
+      this.myPanelChartComponent.props.config.getConfig(),
+      this.selectedPalette?.name
+    );
+  }
+
   /** SAVE */
   saveChartConfig(): void {
     this.syncChart();
-    this.onClose(EdaDialogCloseEvent.UPDATE, {colors: this.assignedColors.map(c => c.color)});
+    this.onClose(EdaDialogCloseEvent.UPDATE, {colors: this.assignedColors.map(c => c.color), paletteName: this.selectedPalette?.name});
   }
 
   /** CANCEL */
   closeChartConfig(): void {
     this.assignedColors = this.originalAssignedColors.map(c => ({ ...c }));
+    this.selectedPalette = this.stylesProviderService.resolveChartPalette(this.originalPaletteName);
     this.syncChart();
+    this.stylesProviderService.syncPaletteName(
+      this.myPanelChartComponent.props.config.getConfig(),
+      this.originalPaletteName
+    );
     this.onClose(EdaDialogCloseEvent.NONE);
   }
 
   /** COLOR PICKER */
   handleInputColor(): void {
     this.syncChart();
+  }
+
+  /** An individual series color was edited, so the chart is no longer using a named palette. */
+  onIndividualColorChanged(): void {
+    this.selectedPalette = null;
+    this.handleInputColor();
   }
 
   /** PALETTE */
@@ -124,6 +146,7 @@ export class SankeyDialog implements OnInit, AfterViewChecked {
 
     this.myPanelChartComponent.props.config.setConfig(new SankeyConfig([...new Set(colorsForChart)]));
     this.myPanelChartComponent.props.config.getConfig()['assignedColors'] = [...this.assignedColors];
+    this.syncPaletteName();
     this.myPanelChartComponent.changeChartType();
   }
 }
