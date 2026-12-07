@@ -13,7 +13,9 @@ test.describe('Permisos en la UI para un usuario sin rol admin', () => {
     // graba el contenido de la pagina) -- para poder verificar la URL real de cada paso
     // sin depender del video, se deja constancia explicita en el log del test (visible
     // en el informe HTML y en la consola) de la URL de salida y de la URL final.
-    for (const route of ['/admin/users', '/admin/groups', '/admin/media', '/admin/data-source', '/admin/alerts-management']) {
+    // '/admin/alerts-management' ya no existe (eliminado en cec783961 "Eliminar
+    // gestion de alertas del sidebar") -- no se incluye aqui.
+    for (const route of ['/admin/users', '/admin/groups', '/admin/media', '/admin/data-source']) {
         test(`navegar a ${route} redirige a /home (RoleGuard)`, async ({ page }) => {
             console.log(`[redireccion] navegando a: ${route}`);
             await page.goto(`/#${route}`);

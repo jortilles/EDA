@@ -58,6 +58,10 @@ export class EdaDialog2Component extends EdaDialog2 implements OnInit, OnChanges
     @Input() overflow: string = 'hidden';
     @Input() fillContent: boolean = false;
     @Input() draggable: string;
+    // Multi-step wizards (e.g. import-panel) need an intermediate "Confirmar" that
+    // advances a step without closing the dialog; set to false for that step so
+    // onApply() emits immediately instead of closing first.
+    @Input() closeOnApply: boolean = true;
 
 
     private resizeObserver!: ResizeObserver;
@@ -128,6 +132,10 @@ export class EdaDialog2Component extends EdaDialog2 implements OnInit, OnChanges
     // Arms the emit so it fires from onDialogHidden(), confirming the close
     // animation actually ran instead of destroying the dialog mid-animation.
     public override onApply(): void {
+        if (!this.closeOnApply) {
+            super.onApply();
+            return;
+        }
         this.display = false;
         this.pendingEmit = () => super.onApply();
     }

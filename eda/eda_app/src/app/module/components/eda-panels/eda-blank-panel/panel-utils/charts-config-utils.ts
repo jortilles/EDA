@@ -80,7 +80,13 @@ export const ChartsConfigUtils = {
     let config: any = null;
 
     if (!ebp.panelChart) {
-      return new ChartConfig(config);
+      // The chart component (ViewChild) hasn't been resolved yet - this races against
+      // Angular's own change detection right after a panel is created/duplicated and
+      // savePanel()/runQuery() fires before the view has caught up. There's no live
+      // user edit to read from a component that doesn't exist yet, so fall back to the
+      // config this panel was just rendered with (panelChartConfig.config, the same
+      // object ebp.panelChart.props would alias once resolved) instead of discarding it.
+      return new ChartConfig(ebp.panelChartConfig?.config?.getConfig() ?? config);
     }
 
     // The chart is being shown as a plain table (too many data): the rendered component is not the

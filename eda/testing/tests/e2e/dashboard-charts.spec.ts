@@ -162,7 +162,12 @@ async function tweakChartOptions(page: Page, panelTitle: string, apply: (dialog:
         const dialog = page.locator('.p-dialog').last();
         await expect(dialog, `[${panelTitle}] no se abre ningun dialogo de opciones`).toBeVisible({ timeout: 10_000 });
 
-        if (!chartDialogTitle.test((await dialog.locator('.p-dialog-title').textContent()) ?? '')) {
+        // PrimeNG only renders `.p-dialog-title` for the plain-string `[header]` input; every
+        // dialog in this app (chart/table/kpi/...) goes through eda-dialog2's custom
+        // pTemplate="header" instead, so PrimeNG skips `.p-dialog-title` entirely (dialog.mjs:
+        // `*ngIf="!headerFacet && !headerTemplate"`) and injects the custom header straight into
+        // `.p-dialog-header`, which is always present regardless of a custom template.
+        if (!chartDialogTitle.test((await dialog.locator('.p-dialog-header').textContent()) ?? '')) {
             // Se abrio el dialogo equivocado (tabla/KPI/...): se cierra y se reintenta.
             // El boton de cancelar es mas fiable que Escape -- Escape a veces no llega a
             // cerrar el dialogo (closeOnEscape no esta garantizado en todos), dejando el

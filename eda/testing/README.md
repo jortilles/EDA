@@ -182,16 +182,7 @@ comportamiento correcto, no el bug):
    dedicado (es un problema de arranque, no de un endpoint), documentado aqui y
    en `.env.example`.
 
-6. **[Fiabilidad, severidad media] `/admin/alerts-management` hace una llamada por
-   cada dashboard existente (N+1).** `alerts-management.component.ts:initDashboards()`
-   llama a `getDashboards()` y luego a `getDashboard(id)` individualmente por CADA
-   dashboard devuelto, en vez de pedir de una vez los datos que necesita. En la BBDD
-   de dev real (100+ dashboards) la pagina tarda varios segundos en asentarse y la red
-   nunca llega a quedar inactiva dentro de un timeout razonable. El test de navegacion
-   lo tolera (ver `tests/e2e/navigation-home.spec.ts`, ya no usa `networkidle`) pero la
-   pagina en si merece revision si se usa con datos reales grandes.
-
-7. **[Entorno de desarrollo, no es bug] "Crear nuevo informe"/navegar a un dashboard
+6. **[Entorno de desarrollo, no es bug] "Crear nuevo informe"/navegar a un dashboard
    falla intermitentemente por caché de Vite desactualizada.** Diagnosticado con
    logging temporal de red/consola del navegador: `POST /dashboard` responde 201 (el
    dashboard SÍ se crea), pero al navegar a `/dashboard/:id` el `ng serve` (Vite) del
