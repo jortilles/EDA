@@ -651,6 +651,10 @@ export class DataSourceDetailComponent implements OnInit, OnDestroy {
     }
 
     updateColumnType(type?: any) {
+        // Sum/avg/max/min only make sense on numeric columns. Leaving the numeric column --> none type assigned
+        if (this.columnPanel.column_type === 'numeric' && type !== 'numeric') {
+            this.columnPanel.aggregation_type = ['none'];
+        }
         this.columnPanel.column_type = type;
         this.update();
     }
