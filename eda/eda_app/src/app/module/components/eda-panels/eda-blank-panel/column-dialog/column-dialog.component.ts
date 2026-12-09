@@ -12,7 +12,7 @@ import { InputSwitchModule } from 'primeng/inputswitch';
 import { DashboardService, FilterType, ChartUtilsService, AlertService, OrdenationType, ColumnUtilsService, FormatDates, QueryBuilderService} from '@eda/services/service.index';
 import { EdaDialog, EdaDialogCloseEvent, EdaDialog2Component, EdaDialogAbstract, DatePickerComponent } from '@eda/shared/components/shared-components.index';
 import { getDynamicRangeLabel } from '@eda/shared/components/date-picker/date-filter-display.util';
-import { AGG_TYPES } from '@eda/configs/customizable/customizable_merged';
+import { AGG_TYPES, AUTO_ENABLE_FILTER_OPTIONS_FOR_EQUAL } from '@eda/configs/customizable/customizable_merged';
 import * as _ from 'lodash';
 import { firstValueFrom } from 'rxjs';
 import { InputTextModule } from 'primeng/inputtext';
@@ -468,6 +468,11 @@ export class ColumnDialogComponent {
 
             if (!_.isEqual(filter.value, 'between')) {
                 this.filterValue = {};
+            }
+
+            if (AUTO_ENABLE_FILTER_OPTIONS_FOR_EQUAL && ['=', '!='].includes(filter.value) && this.selectedColumn.valueListSource) {
+                this.filter.switch = true;
+                this.loadDropDrownData();
             }
         } else {
             this.resetDisplay();
