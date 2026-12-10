@@ -1,0 +1,4 @@
+button:hover {
+    color: var(--corporate-primary);
+    border-color: var(--corporate-primary) !important;
+}

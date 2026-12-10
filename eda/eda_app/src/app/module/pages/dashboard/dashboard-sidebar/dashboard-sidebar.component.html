@@ -193,5 +193,13 @@
 }
 
 @if (isDependentFiltersVisible) {
-  <app-dependent-filters [dashboard]="dashboard" (close)="closeDependentFilters($event)"></app-dependent-filters>  
+  <app-dependent-filters [dashboard]="dashboard" (close)="closeDependentFilters($event)"></app-dependent-filters>
+}
+
+@if (isVersionManagerVisible) {
+  <p-dialog [(visible)]="isVersionManagerVisible" [modal]="true" [closable]="true" [dismissableMask]="true"
+    [style]="{width: '90vw', maxWidth: '1100px', height: '85vh'}"
+    i18n-header="@@dashboardSidebarVersionManager" header="Gestor de versiones">
+    <app-dashboard-version-log [lockedDashboardId]="dashboard.dashboardId"></app-dashboard-version-log>
+  </p-dialog>
 }

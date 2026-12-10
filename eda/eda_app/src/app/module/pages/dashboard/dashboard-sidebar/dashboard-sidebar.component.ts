@@ -3,6 +3,7 @@ import { animate, style, transition, trigger } from "@angular/animations";
 import { FormsModule } from "@angular/forms";
 import { OverlayModule } from "primeng/overlay";
 import { OverlayPanel, OverlayPanelModule } from "primeng/overlaypanel";
+import { DialogModule } from "primeng/dialog";
 import { DashboardPage } from "../dashboard.page";
 import { AlertService, DashboardService, FileUtiles, SpinnerService, StyleProviderService, ChartUtilsService } from "@eda/services/service.index";
 import { DashboardPanelExport } from "@eda/services/utils/file-utils.service";
@@ -32,6 +33,7 @@ import { GlobalFilterDialogComponent } from "../global-filter-dialog/global-filt
 import { GlobalFilterComponent } from "@eda/components/global-filter/global-filter.component";
 import { SHOW_CUSTOM_ACTION, SHOW_ZOOM_IN_SIDEBAR, PRIVATE_EDITION_ACTIVATED } from "@eda/configs/customizable/customizable_merged";
 import { ZoomSdaComponent } from "../zoom-control/zoom.component";
+import { DashboardVersionLogComponent } from "@eda/components/dashboard-version-log/dashboard-version-log.component";
 
 
 const STANDALONE_COMPONENTS = [
@@ -45,7 +47,8 @@ const STANDALONE_COMPONENTS = [
     DependentFilters,
     GlobalFilterDialogComponent,
     GlobalFilterComponent,
-    ZoomSdaComponent
+    ZoomSdaComponent,
+    DashboardVersionLogComponent
 ]
 
 const ANGULAR_MODULES = [
@@ -54,7 +57,8 @@ const ANGULAR_MODULES = [
   IconComponent,
   DragDropModule,
   FormsModule,
-  FocusOnShowDirective
+  FocusOnShowDirective,
+  DialogModule
 ]
 
 @Component({
@@ -121,6 +125,7 @@ export class DashboardSidebarComponent implements AfterViewInit {
   isMailConfigDialogVisible = false;
   isVisibleModalVisible = false;
   isTagModalVisible = false;
+  isVersionManagerVisible = false;
   inputVisible: boolean = false;
   refreshTime: number = null;
   clickFiltersEnabled: boolean = true;
@@ -293,6 +298,15 @@ export class DashboardSidebarComponent implements AfterViewInit {
         icon: "pi pi-palette",
         command: () => {
           this.isEditStyleDialogVisible = true;
+          this.hidePopover();
+        }
+      },
+      {
+        id: 'versionManager',
+        label: $localize`:@@dashboardSidebarVersionManager: Gestor de versiones`,
+        icon: "pi pi-history",
+        command: () => {
+          this.isVersionManagerVisible = true;
           this.hidePopover();
         }
       },

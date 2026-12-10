@@ -107,4 +107,12 @@ export class DashboardService extends ApiService {
         return this.put(`${this.route}${id}/updateSpecific`, body);
     }
 
+    getVersionsForDashboard(dashboardId: string, params: any = {}): Observable<any> {
+        return this.getParams(`${this.route}${dashboardId}/versions`, params);
+    }
+
+    getVersionDetail(versionId: string): Observable<any> {
+        return this.get(`${this.route}version/${versionId}`);
+    }
+
 }

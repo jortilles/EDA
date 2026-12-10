@@ -1,0 +1,97 @@
+<div class="bg-white dark:bg-gray-800 rounded-lg border border-gray-200 dark:border-gray-700 shadow-sm">
+  <div class="p-6 border-b border-gray-100 dark:border-gray-700">
+    <div class="flex items-center justify-between flex-wrap gap-4">
+      <div class="flex items-center flex-wrap gap-4">
+        @if (!lockedDashboardId) {
+          <div>
+            <h2 class="text-xl font-semibold" i18n="@@dashboardVersionLogTitle">Versiones de informes</h2>
+            <p class="text-gray-500 dark:text-gray-400 text-sm" i18n="@@dashboardVersionLogSubtitle">Histórico de cambios guardados (últimos 1000)</p>
+          </div>
+        }
+        <app-log-period-filter (rangeChange)="onDateRangeChange($event)"></app-log-period-filter>
+        @if (!lockedDashboardId) {
+          <p-dropdown [options]="dashboardOptions" [(ngModel)]="selectedDashboardId" (onChange)="onDashboardFilterChange()"
+            [showClear]="true" [placeholder]="dashboardFilterPlaceholder" appendTo="body" class="min-w-[220px]"></p-dropdown>
+        }
+      </div>
+
+      <div class="relative">
+        <eda-icon name="search" size="sm" class="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none"></eda-icon>
+        <input type="text" [(ngModel)]="searchTerm" (ngModelChange)="onSearchChange()"
+          [placeholder]="searchPlaceholder"
+          class="input-corporate pl-9 pr-3 h-10 rounded-md border border-gray-200 dark:border-gray-600 dark:bg-gray-900 dark:text-gray-100 text-sm w-64" />
+      </div>
+    </div>
+  </div>
+
+  <div class="p-6">
+    <div class="rounded-md border border-gray-200 dark:border-gray-700 overflow-hidden">
+      <div class="w-full overflow-auto">
+        <table class="w-full caption-bottom text-sm">
+          <thead class="bg-gray-50 dark:bg-gray-900/40">
+            <tr class="border-b border-gray-200 dark:border-gray-700">
+              @for (col of cols; track col) {
+                <th (click)="handleSort(col.field)"
+                  class="h-11 px-4 text-left align-middle font-medium text-gray-500 dark:text-gray-400 cursor-pointer select-none whitespace-nowrap">
+                  <span class="inline-flex items-center gap-1">
+                    {{col.header}}
+                    @if (sortConfig?.field === col.field) {
+                      <eda-icon size="sm" [name]="sortConfig.direction === 'asc' ? 'chevron-up' : 'chevron-down'"></eda-icon>
+                    }
+                  </span>
+                </th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (rowData of paginatedVersions; track rowData._id) {
+              <tr class="border-b border-gray-100 dark:border-gray-700 last:border-0 hover:bg-gray-50 dark:hover:bg-gray-700/40 transition-colors cursor-pointer"
+                (click)="openVersion(rowData)">
+                <td class="px-4 py-3 align-middle text-gray-500 whitespace-nowrap">{{rowData.date | date:'dd/MM/yyyy HH:mm:ss'}}</td>
+                <td class="px-4 py-3 align-middle text-gray-700 dark:text-gray-200">{{rowData.dashboardTitle}}</td>
+                <td class="px-4 py-3 align-middle">
+                  <span class="inline-flex items-center px-2 py-0.5 rounded text-xs font-semibold"
+                    [ngClass]="{'badge-log-info': rowData.action === 'created', 'badge-log-warn': rowData.action === 'updated', 'badge-log-error': rowData.action === 'deleted'}">
+                    {{actionLabel(rowData.action)}}
+                  </span>
+                </td>
+                <td class="px-4 py-3 align-middle text-gray-700 dark:text-gray-200">{{rowData.author}}</td>
+              </tr>
+            }
+            @if (paginatedVersions.length === 0) {
+              <tr>
+                <td [attr.colspan]="cols.length" class="text-center text-gray-400 py-10" i18n="@@dashboardVersionNoneFound">No se encontraron versiones para este periodo.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-3 items-center gap-3 mt-4">
+      <div></div>
+      <div class="flex items-center justify-center mx-auto bg-white dark:bg-gray-800 px-2 py-1 rounded-md text-gray-500">
+        <button (click)="setPage(1)" [disabled]="currentPage === 1" class="paginator-btn flex items-center justify-center w-9 h-9 m-[0.143rem] rounded-full border-0 bg-transparent text-gray-500 transition-colors disabled:opacity-40 disabled:pointer-events-none">
+          <eda-icon name="chevron-double-left" size="sm"></eda-icon>
+        </button>
+        <button (click)="setPage(currentPage - 1)" [disabled]="currentPage === 1" class="paginator-btn flex items-center justify-center w-9 h-9 m-[0.143rem] rounded-full border-0 bg-transparent text-gray-500 transition-colors disabled:opacity-40 disabled:pointer-events-none">
+          <eda-icon name="chevron-left" size="sm"></eda-icon>
+        </button>
+        <p-dropdown class="paginator-dropdown mx-2" [ngModel]="currentPage" (onChange)="setPage($event.value)" [options]="pageNumbers" appendTo="body"></p-dropdown>
+        <span class="text-sm font-semibold px-1">/ {{totalPages()}}</span>
+        <button (click)="setPage(currentPage + 1)" [disabled]="currentPage === totalPages()" class="paginator-btn flex items-center justify-center w-9 h-9 m-[0.143rem] rounded-full border-0 bg-transparent text-gray-500 transition-colors disabled:opacity-40 disabled:pointer-events-none">
+          <eda-icon name="chevron-right" size="sm"></eda-icon>
+        </button>
+        <button (click)="setPage(totalPages())" [disabled]="currentPage === totalPages()" class="paginator-btn flex items-center justify-center w-9 h-9 m-[0.143rem] rounded-full border-0 bg-transparent text-gray-500 transition-colors disabled:opacity-40 disabled:pointer-events-none">
+          <eda-icon name="chevron-double-right" size="sm"></eda-icon>
+        </button>
+        <p-dropdown class="paginator-dropdown mx-2 ml-4" [ngModel]="itemsPerPage" (onChange)="itemsPerPage = $event.value; setPage(1)" [options]="pageSizeOptions" appendTo="body"></p-dropdown>
+      </div>
+      <p class="text-sm text-gray-500 dark:text-gray-400 text-right">{{sortedVersions.length}} <span i18n="@@LogsFoundCount">registros encontrados</span></p>
+    </div>
+  </div>
+</div>
+
+@if (selectedVersionId) {
+  <app-dashboard-version-viewer [versionId]="selectedVersionId" (closed)="onViewerClosed()"></app-dashboard-version-viewer>
+}

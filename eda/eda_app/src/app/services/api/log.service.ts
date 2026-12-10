@@ -30,4 +30,8 @@ export class LogService extends ApiService{
         return this.getParams(`${this.route}/log-history`, params);
     }
 
+    getDashboardVersions(params: any): Observable<any> {
+        return this.getParams(`${this.route}/dashboard-versions`, params);
+    }
+
 }

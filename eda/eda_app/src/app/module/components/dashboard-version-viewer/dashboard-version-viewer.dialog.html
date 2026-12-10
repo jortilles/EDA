@@ -1,0 +1,48 @@
+<p-dialog
+  [(visible)]="visible"
+  [modal]="true"
+  [closable]="true"
+  [dismissableMask]="true"
+  [style]="{width: '70vw', maxWidth: '980px'}"
+  [header]="dialogHeader"
+  (onHide)="onHide()">
+
+  @if (version) {
+    <div class="space-y-3 text-sm">
+      <div class="grid grid-cols-2 gap-2">
+        <p><strong class="font-medium" i18n="@@dashboardVersionReportName">Informe:</strong> {{version.dashboardTitle}}</p>
+        <p><strong class="font-medium" i18n="@@LogsAction">Acción:</strong> {{actionLabels[version.action] || version.action}}</p>
+        <p><strong class="font-medium" i18n="@@LogsAuthor">Autor:</strong> {{version.author}}</p>
+        <p><strong class="font-medium" i18n="@@Date">Fecha:</strong> {{version.date | date:'dd/MM/yyyy HH:mm:ss'}}</p>
+      </div>
+
+      @if (version.snapshot) {
+        <div class="flex items-center gap-2 pt-2">
+          <button type="button" (click)="downloadJson()"
+            class="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+            <i class="pi pi-download"></i>
+            <span i18n="@@dashboardVersionDownload">Descargar</span>
+          </button>
+          <button type="button" (click)="overwriteCurrentDashboard()"
+            class="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+            <i class="pi pi-replay"></i>
+            <span i18n="@@dashboardVersionOverwrite">Sobrescribir</span>
+          </button>
+          <button type="button" (click)="openSaveAs()"
+            class="inline-flex items-center gap-1.5 rounded-md border border-gray-200 bg-white px-3 py-1.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors">
+            <i class="pi pi-copy"></i>
+            <span i18n="@@dashboardSidebarSaveAs">Guardar como</span>
+          </button>
+        </div>
+
+        <pre class="mt-2 p-3 bg-gray-50 border border-gray-200 rounded-md text-xs" style="white-space: pre-wrap; max-height: 50vh; overflow-y: auto;">{{jsonText}}</pre>
+      } @else {
+        <p class="text-gray-400 italic" i18n="@@dashboardVersionNoSnapshot">No hay contenido guardado para esta entrada (el informe fue eliminado).</p>
+      }
+    </div>
+  }
+</p-dialog>
+
+@if (isSaveAsDialogVisible) {
+  <app-dashboard-save-as (close)="saveAsNewDashboard($event)"></app-dashboard-save-as>
+}

@@ -3,6 +3,7 @@ import { authGuard } from '../../../guards/auth-guard';
 import { roleGuard } from '../../../guards/role-guard';
 import { LogController } from './log.controller';
 import { AuditLogController } from './audit-log.controller';
+import { DashboardVersionLogController } from './dashboard-version-log.controller';
 const router = express.Router();
 
 /**
@@ -94,5 +95,21 @@ router.get('/log-tail', [authGuard, roleGuard], LogController.getLogTail);
  */
 router.get('/log-history', [authGuard, roleGuard], LogController.getLogHistory);
 
+/**
+ * @openapi
+ * /admin/log/dashboard-versions:
+ *   get:
+ *     description: Returns the global dashboard change history (up to the last 1000 entries), optionally filtered by dashboardId and date/startDate/endDate. Requires admin authentication.
+ *     responses:
+ *       200:
+ *         description: Dashboard version log entries returned successfully.
+ *       401:
+ *         description: Unauthorized - authentication required.
+ *       403:
+ *         description: Forbidden - admin role required.
+ *     tags:
+ *       - Admin Log Routes
+ */
+router.get('/dashboard-versions', [authGuard, roleGuard], DashboardVersionLogController.list);
 
 export default router;

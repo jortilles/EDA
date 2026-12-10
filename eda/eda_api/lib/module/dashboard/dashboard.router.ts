@@ -394,4 +394,8 @@ router.post('/:id/clone', authGuard, DashboardController.clone);
 
 router.get('/:id/visibility', DashboardController.getIsPublic);
 
+router.get('/version/:versionId', authGuard, DashboardController.getDashboardVersionDetail);
+
+router.get('/:id/versions', authGuard, DashboardController.getDashboardVersions);
+
 export default router;

@@ -12,6 +12,7 @@ import { TensorflowService } from '../../services/prediction/tensorflow.service'
 import { TimeFormatService } from '../../services/time-format/time-format.service'
 import { QueryOptions } from 'mongoose'
 import { insertServerLog } from '../../services/server-log/server-log.service'
+import { recordVersion, listVersions, getVersionById } from '../../services/dashboard-version-log/dashboard-version-log.service'
 import { DateUtil } from '../../utils/date.util'
 import { QueryModeUtil } from '../../utils/query-mode.util'
 import _ from 'lodash'
@@ -738,6 +739,43 @@ export class DashboardController {
     }
   }
 
+  /**
+   * Lightweight (no snapshot) change history for a single dashboard, for its sidebar's
+   * "Gestor de versiones". Entries survive the dashboard's own deletion.
+   */
+  static async getDashboardVersions(req: Request, res: Response, next: NextFunction) {
+    try {
+      const qs: any = req.qs || {};
+      const versions = await listVersions({
+        dashboardId: req.params.id,
+        date: qs.date,
+        startDate: qs.startDate,
+        endDate: qs.endDate,
+      });
+      return res.status(200).json(versions);
+    } catch (err) {
+      console.log(err);
+      return next(new HttpException(500, 'Error loading dashboard version history'));
+    }
+  }
+
+  /**
+   * Full version document (including the stored snapshot) for the floating viewer. Shared by
+   * the per-dashboard "Gestor de versiones" and the admin "Gestión de logs" tab.
+   */
+  static async getDashboardVersionDetail(req: Request, res: Response, next: NextFunction) {
+    try {
+      const version = await getVersionById(req.params.versionId);
+      if (!version) {
+        return next(new HttpException(404, 'Dashboard version not found'));
+      }
+      return res.status(200).json(version);
+    } catch (err) {
+      console.log(err);
+      return next(new HttpException(500, 'Error loading dashboard version'));
+    }
+  }
+
   static async create(req: Request, res: Response, next: NextFunction) {
     try {
       const body = req.body
@@ -764,6 +802,13 @@ export class DashboardController {
       const dashboardCreated = await dashboard.save();
 
       insertServerLog(req, 'info', 'DashboardCreated', req.user.name, buildDashboardLogType(dashboard?._id, dashboard?.config?.title, 'created'))
+      await recordVersion({
+        dashboardId: dashboardCreated._id,
+        dashboardTitle: dashboardCreated.config?.title,
+        action: 'created',
+        author: req.user.name,
+        snapshot: { config: dashboardCreated.config, group: dashboardCreated.group },
+      });
 
       return res.status(201).json({ ok: true, dashboard })
     } catch (err) {
@@ -821,6 +866,13 @@ export class DashboardController {
           const updatedTitle = dashboard?.config?.title || '-'
           const updatedVisibility = dashboard?.config?.visible || '-'
           insertServerLog(req, 'info', 'DashboardUpdated', req.user.name, buildDashboardLogType(dashboard?._id, updatedTitle, 'updated'))
+          await recordVersion({
+            dashboardId: dashboardToUpdate._id,
+            dashboardTitle: updatedTitle,
+            action: 'updated',
+            author: req.user.name,
+            snapshot: { config: dashboardToUpdate.config, group: dashboardToUpdate.group },
+          });
           if (previousTitle !== updatedTitle) {
             insertServerLog(req, 'info', 'DashboardRenamed', req.user.name, buildDashboardLogType(dashboard?._id, updatedTitle, `renamed_from:${previousTitle}`))
           }
@@ -938,6 +990,12 @@ export class DashboardController {
       }
 
       insertServerLog(req, 'info', 'DashboardDeleted', req.user.name, buildDashboardLogType(dashboard?._id, dashboard?.config?.title, `deleted--id:${dashboard?._id}`))
+      await recordVersion({
+        dashboardId: dashboard._id,
+        dashboardTitle: dashboard?.config?.title,
+        action: 'deleted',
+        author: req.user.name,
+      });
 
       return res.status(200).json({ ok: true, dashboard });
 
