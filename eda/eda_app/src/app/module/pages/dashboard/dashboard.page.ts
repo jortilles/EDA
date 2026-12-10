@@ -2,6 +2,8 @@ import { ChangeDetectorRef, Component, CUSTOM_ELEMENTS_SCHEMA, inject, OnInit, Q
 import { ActivatedRoute } from '@angular/router';
 import { lastValueFrom, Subscription } from 'rxjs';
 import { DateUtils } from '@eda/services/utils/date-utils.service';
+import { resolveQueryMode, isEdaQueryMode } from '@eda/shared/utils/query-mode.util';
+import { ALLOWED_QUERY_MODES } from '@eda/configs/customizable/customizable_merged';
 import * as _ from 'lodash';
 import { ButtonModule } from 'primeng/button';
 import { DropdownModule } from 'primeng/dropdown';
@@ -12,12 +14,16 @@ import { AlertService, DashboardService, FileUtiles, GlobalFiltersService, Style
 import { EdaPanel, EdaPanelType, InjectEdaPanel } from '@eda/models/model.index';
 import { DashboardSidebarComponent } from './dashboard-sidebar/dashboard-sidebar.component';
 import { GlobalFilterComponent } from '@eda/components/global-filter/global-filter.component'; 
-import { EdaBlankPanelComponent, IPanelAction } from '@eda/components/eda-panels/eda-blank-panel/eda-blank-panel.component';
+import { EdaBlankPanelComponent, IPanelAction, QUERY_MODE_LABELS } from '@eda/components/eda-panels/eda-blank-panel/eda-blank-panel.component';
 import { FormsModule } from '@angular/forms';
 import { FocusOnShowDirective } from '@eda/shared/directives/autofocus.directive';
 import { CommonModule } from '@angular/common';
 import { AssistantService } from '@eda/services/api/assistant.service';
 import { EdaTitlePanelComponent, EdaTabsPanelComponent } from '@eda/components/component.index';
+import { ZoomSdaComponent } from './zoom-control/zoom.component';
+import { ZoomStateService } from './zoom-control/zoom-state.service';
+import { SHOW_ZOOM_IN_SIDEBAR } from '@eda/configs/customizable/customizable_merged';
+import { COMPONENT_PLUGINS } from '@eda/plugins/component-plugins/component-plugin-registry';
 
 // Sidebar imports
 import { DashboardSidebarService } from '@eda/services/shared/dashboard-sidebar.service';
@@ -66,13 +72,15 @@ const STANDALONE_COMPONENTS = [
   ImportPanelDialog,
   DependentFilters,
   EdaTitlePanelComponent,
-  EdaTabsPanelComponent
+  EdaTabsPanelComponent,
+  ZoomSdaComponent
 ]
 @Component({
   selector: 'app-v2-dashboard-page',
   standalone: true,
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   imports: [STANDALONE_COMPONENTS, ANGULAR_MODULES, GRIDSTER_MODULES, PRIMENG_MODULES],
+  providers: [ZoomStateService],
 
   templateUrl: './dashboard.page.html',
   styleUrls: ['./dashboard.page.css'],
@@ -81,7 +89,7 @@ export class DashboardPage implements OnInit {
   @ViewChild(DashboardSidebarComponent) sidebar!: DashboardSidebarComponent;
   @ViewChild(GlobalFilterComponent) globalFilter: GlobalFilterComponent;
   @ViewChildren(EdaBlankPanelComponent) edaPanels: QueryList<EdaBlankPanelComponent>;
-  
+
   private sidebarService = inject(DashboardSidebarService)
   private globalFiltersService = inject(GlobalFiltersService);
   private stylesProviderService = inject(StyleProviderService);
@@ -93,6 +101,7 @@ export class DashboardPage implements OnInit {
   private chartUtils = inject(ChartUtilsService);
   private dateUtilsService = inject(DateUtils);
   private userService = inject(UserService);
+  private zoomState = inject(ZoomStateService);
 
   public title: string = $localize`:@@loading:Cargando informe...`;
   public styles: DashboardStyles;
@@ -100,7 +109,22 @@ export class DashboardPage implements OnInit {
   public gridsterDashboard: GridsterItem[];
   private edaPanelsSubscription: Subscription;
   private notSavedSubscription: Subscription;
-  
+  private routeParamsSubscription: Subscription;
+  /** Dashboard id currently shown, to tell real route changes from the initial emission. */
+  private routeDashboardId: string = null;
+
+  /**
+   * x/y/cols/rows of every panel as last loaded or saved. Gridster fires itemChange/itemResize not
+   * only when the user moves or resizes a panel, but also while initializing the grid and whenever
+   * the pixel size is recalculated (window resize, zoom), so those callbacks are only taken as a
+   * real layout change when the grid layout differs from this snapshot.
+   */
+  private savedLayout: string = null;
+
+  /** Right after loading a report gridster may still be placing/re-arranging items; until this
+   *  moment any layout callback is absorbed into the reference layout instead of marking changes. */
+  private layoutReadyAt = 0;
+
   public reportTitle: any;
   public reportPanel: any;
   public backgroundColor: any;
@@ -116,6 +140,15 @@ export class DashboardPage implements OnInit {
   public queryParams: any = {};
   public hideWheel: boolean = false;
   public panelMode: boolean = false;
+  public readonly showZoomInSidebar = SHOW_ZOOM_IN_SIDEBAR;
+
+  /**
+   * Optional component plugin that replaces the default three-dot menu button (and whatever
+   * it opens) with a fork's own dashboard toolbar. A fork only has to register a plugin of
+   * type 'dashboard-menu' in plugins/component-plugins; without one, the default button/sidebar
+   * mechanism below is used as-is.
+   */
+  public dashboardMenuPlugin = COMPONENT_PLUGINS.find(p => p.type === 'dashboard-menu');
   public connectionProperties: any;
 
 
@@ -151,6 +184,9 @@ export class DashboardPage implements OnInit {
     id: string
   };
 
+  public hoveredFilterPanelIds: string[] = [];
+  public isFilterHoverActive: boolean = false;
+
   public urls: any[] = [];
   public sendViaMailConfig: any = { enabled: false};
 
@@ -168,6 +204,20 @@ export class DashboardPage implements OnInit {
       (data) => this.notSaved = data
     );
 
+    // Allow other components (e.g. the side menu) to save the report before leaving it.
+    this.dashboardService.registerSaveHandler(() => this.saveDashboard());
+
+    // When navigating between reports (same component, different id), reset the
+    // unsaved-changes flag and reload the dashboard so it never opens marked as modified.
+    this.routeDashboardId = this.route.snapshot.paramMap.get('id');
+    this.routeParamsSubscription = this.route.paramMap.subscribe(params => {
+      const newId = params.get('id');
+      if (!newId || newId === this.routeDashboardId) return;
+      this.routeDashboardId = newId;
+      this.dashboardService.setNotSaved(false);
+      this.loadDashboard();
+    });
+
     this.assistantService.availableChatGpt().subscribe((resp: any) => {
       if(resp.response.available) {
         this.availableChatGpt = true;
@@ -180,6 +230,8 @@ export class DashboardPage implements OnInit {
 
   /* Set applyToAllFilters for new panel when it's created */
       public ngAfterViewInit(): void {
+          this.zoomState.init(this.route.snapshot.paramMap.get('id'));
+
           this.edaPanelsSubscription = this.edaPanels.changes.subscribe((comps: QueryList<EdaBlankPanelComponent>) => {
               const globalFilters = this.globalFilter?.globalFilters.filter(filter => filter.isGlobal === true);
               const unsetPanels = this.edaPanels.filter(panel => _.isNil(panel.panel.content));
@@ -187,7 +239,7 @@ export class DashboardPage implements OnInit {
               this.setPanelsQueryMode();
   
               setTimeout(() => {
-                  const treeQueryMode = this.edaPanels.some((panel) => panel.selectedQueryMode === 'EDA2');
+                  const treeQueryMode = this.edaPanels.some((panel) => panel.selectedQueryMode === 'TREE');
   
                   unsetPanels.forEach(panel => {
                       globalFilters.forEach(filter => {
@@ -201,8 +253,55 @@ export class DashboardPage implements OnInit {
   
               }, 0);
           });
-  
+
       }
+
+  /**
+   * When a brand-new (non-duplicated) TREE panel gets its root table set for the first time,
+   * replicate the path of an existing TREE global filter that already targets a sibling panel
+   * sharing that same root table, so the new panel is filtered immediately without having to
+   * reopen the global filter dialog.
+   */
+  public onNewPanelRootTableSet(rootTableName: string, panel: EdaPanel): void {
+      if (!rootTableName) return;
+      const newPanelComp = this.edaPanels.find(p => p.panel.id === panel.id);
+      if (!newPanelComp) return;
+
+      const globalFilters = this.globalFilter?.globalFilters?.filter((f: any) => f.isGlobal && f.queryMode === 'TREE' && f.pathList) || [];
+
+      globalFilters.forEach((filter: any) => {
+          if (!filter.panelList?.length) return;
+
+          // Find the first active panel in this filter that shares the same rootTable
+          const matchingPanelId = filter.panelList.find((pid: string) => {
+              const existing = this.edaPanels.find(p => p.panel.id === pid);
+              return existing?.rootTable?.table_name === rootTableName;
+          });
+
+          if (matchingPanelId && filter.pathList[matchingPanelId]) {
+              filter.pathList[panel.id] = { ...filter.pathList[matchingPanelId] };
+              filter.panelList.push(panel.id);
+              const formatted = this.globalFiltersService.formatFilter(filter);
+              newPanelComp.assertGlobalFilter(formatted);
+          }
+      });
+  }
+
+  /**
+   * When a TREE panel loses its root table (all columns removed), it can no longer be a valid
+   * target for any global filter path, so we drop it from panelList/pathList to keep the
+   * global filters consistent.
+   */
+  public onNewPanelRootTableCleared(panel: EdaPanel): void {
+      const globalFilters = this.globalFilter?.globalFilters?.filter((f: any) => f.isGlobal && f.queryMode === 'TREE') || [];
+
+      globalFilters.forEach((filter: any) => {
+          filter.panelList = filter.panelList?.filter((pid: string) => pid !== panel.id) || [];
+          if (filter.pathList?.[panel.id]) {
+              delete filter.pathList[panel.id];
+          }
+      });
+  }
 
   ngOnDestroy() {
     // Reset styles to defaults
@@ -219,6 +318,10 @@ export class DashboardPage implements OnInit {
     if (this.notSavedSubscription) {
         this.notSavedSubscription.unsubscribe();
     }
+    if (this.routeParamsSubscription) {
+        this.routeParamsSubscription.unsubscribe();
+    }
+    this.dashboardService.clearSaveHandler();
     // Don't let this dashboard's "unsaved changes" state leak into the next dashboard navigated to.
     this.dashboardService.setNotSaved(false);
   }
@@ -253,7 +356,10 @@ export class DashboardPage implements OnInit {
       disableScrollHorizontal: true, // Disables horizontal scroll if needed
       disableScrollVertical: true, // Disables vertical scroll if needed
       itemChangeCallback: (item: GridsterItem) => this.onItemChange(item),
-      itemResizeCallback: (item: GridsterItem) => this.onItemChange(item)
+      itemResizeCallback: (item: GridsterItem) => this.onItemChange(item),
+      // Gridster places and re-arranges items during initialization (pushItems/avoidOverlapped/swap),
+      // so the layout that was actually loaded is captured once every item has been initialized.
+      itemInitCallback: () => this.captureLoadedLayout()
     };
       this.updateSquareCells();
       window.addEventListener('resize', () => this.updateSquareCells());
@@ -288,6 +394,10 @@ export class DashboardPage implements OnInit {
     // Reset before loading so a leftover "unsaved changes" flag from a previously viewed
     // dashboard (the service-level flag is shared/global) never leaks into this one.
     this.dashboardService.setNotSaved(false);
+    // Hide the previous report's layout: until the new one is placed, grid callbacks must not be
+    // mistaken for user changes.
+    this.savedLayout = null;
+    this.layoutReadyAt = Date.now() + 1000;
     const dashboardId = this.route.snapshot.paramMap.get('id');
     const data = await lastValueFrom(this.dashboardService.getDashboard(dashboardId));
     const dashboard = data.dashboard;
@@ -310,7 +420,8 @@ export class DashboardPage implements OnInit {
       this.sortPanelsForMobile();
       this.styles = dashboard.config.styles || this.stylesProviderService.generateDefaultStyles();
       this.getUrlParams();
-      this.globalFilter.findGlobalFilterByUrlParams(this.queryParams);
+      this.globalFilter?.findGlobalFilterByUrlParams(this.queryParams);
+      this.globalFilter?.fillFiltersData();
 
       if (this.styles.palette !== undefined) {
         this.chartUtils.MyPaletteColors = this.styles.palette['paleta'];
@@ -345,12 +456,18 @@ export class DashboardPage implements OnInit {
         dashboard.config.stopRefresh = false;
         this.startCountdown(dashboard.config.refreshTime);
       }
-      this.selectedTags = this.dashboard.config.tag || [];
+      this.selectedTags = Array.isArray(this.dashboard.config.tag)
+        ? this.dashboard.config.tag.filter(tag => tag !== null && tag !== undefined && tag !== '')
+        : (this.dashboard.config.tag ? [this.dashboard.config.tag] : []);
 
       // PROVISIONAL: migrate any legacy base64-embedded background/KPI images
       // to the media library. Fire-and-forget so it never blocks dashboard rendering.
       this.migrateEmbeddedImages(dashboard);
     }
+
+    // A dashboard that has just been loaded has no unsaved changes yet.
+    this.dashboardService.setNotSaved(false);
+    this.captureLoadedLayout();
 
     this.checkImportedPanels(dashboard);
     this.updateFilterDatesInPanels();
@@ -430,6 +547,18 @@ export class DashboardPage implements OnInit {
 
   private updateFilterDatesInPanels(): void {
 
+        // A dynamic in/not_in date range was never supported as a literal SQL IN by the backend
+        // (it only reads value1, dropping the range's end). Filters saved before this was fixed —
+        // including ones from the old pre-migration app — still carry filter_type 'in'/'not_in'
+        // frozen from when they were created. Remap it here too so old dashboards get the correct
+        // between/not_between query, without needing to be re-saved.
+        const wireFilterType = (filter: any): string => {
+            if (filter.filter_column_type === 'date' && filter.selectedRange && ['in', 'not_in'].includes(filter.filter_type)) {
+                return filter.filter_type === 'in' ? 'between' : 'not_between';
+            }
+            return filter.filter_type;
+        };
+
         /**Set ranges for dates in panel filters */
         this.panels.filter(panel => panel.content).forEach(panel => {
 
@@ -445,12 +574,29 @@ export class DashboardPage implements OnInit {
 
                     pFilter.filter_elements[0] = { value1: [stringRange[0]] }
                     pFilter.filter_elements[1] = { value2: [stringRange[1]] }
+                    pFilter.filter_type = wireFilterType(pFilter);
 
                 }
 
                 panel.content.query.query.filters.push(pFilter);
 
             });
+
+            // Same date recompute + filter_type remap for the AND/OR filter tree, which the
+            // loop above doesn't touch — it lives at panel.content.query.query.sortedFilters.
+            const sortedFilters = panel.content.query.query.sortedFilters;
+            if (Array.isArray(sortedFilters)) {
+                sortedFilters.forEach(sFilter => {
+                    if (!!sFilter.selectedRange) {
+                        let range = this.dateUtilsService.getRange(sFilter.selectedRange);
+                        let stringRange = this.dateUtilsService.rangeToString(range);
+
+                        sFilter.filter_elements[0] = { value1: [stringRange[0]] };
+                        sFilter.filter_elements[1] = { value2: [stringRange[1]] };
+                        sFilter.filter_type = wireFilterType(sFilter);
+                    }
+                });
+            }
 
         });
 
@@ -633,6 +779,11 @@ export class DashboardPage implements OnInit {
     result = this.userService.isAdmin;
     // if not admin...
     if (!result) {
+        // Dashboard data hasn't loaded yet (child components can render/query
+        // this before the async fetch in ngOnInit resolves) — default to no edit access.
+        if (!this.dashboard) {
+            return false;
+        }
         if (this.dashboard.onlyIcanEdit) {
             result = this.userService.user._id === this.dashboard.user
         } else {
@@ -704,8 +855,7 @@ export class DashboardPage implements OnInit {
     const isImportedPanel: boolean = panel?.globalFilterMap;
 
     if (panel) {
-      modeEDA = !event?.data.panel.content?.query?.query.modeSQL &&
-        (!event?.data.panel.content.query.query.queryMode || event?.data.panel.content.query.query.queryMode === 'EDA');
+      modeEDA = isEdaQueryMode(panel.content?.query?.query?.queryMode, panel.content?.query?.query?.modeSQL);
     }
 
     // Cancel event if the column is navigable
@@ -747,6 +897,11 @@ export class DashboardPage implements OnInit {
 
   // DYNAMIC FILTER FUNCTIONS
   // DYNAMIC FILTER FUNCTIONS
+
+  // Dynamic filter UI (sidebar/panel toggles) only makes sense if there's at least one EDA panel.
+  public dynamicFiltersAvailable(): boolean {
+    return this.panels.some((p: any) => isEdaQueryMode(p.content?.query?.query?.queryMode, p.content?.query?.query?.modeSQL));
+  }
 
    // Handles the case when a filter already exists
   private async handleExistingFilter(existingFilter: any, data: any, table: any, column: any): Promise<void> {
@@ -905,7 +1060,7 @@ export class DashboardPage implements OnInit {
   private checkFiltersVisibility(filters, tables) {
     if (filters && filters.length > 0) {
       filters.forEach((f) => {
-        // Check if the filter was created in EDA2 mode (tree mode)
+        // Check if the filter was created in TREE mode
         if (f.selectedColumn && f.selectedTable) {
           f.selectedColumn.visible = (
             (tables.filter((t) => t.table_name == f.selectedTable.table_name)[0]?.visible == true) &&
@@ -1063,9 +1218,22 @@ export class DashboardPage implements OnInit {
     });
   }
 
-  public onDuplicatePanel(event: any) {
-    const panel = event?.panel ?? event;
-    const sourcePanelId = event?.sourcePanelId;
+  public onDuplicatePanel(event: { panel: any, sourcePanelId: string }): void {
+    const { panel, sourcePanelId } = event;
+
+    if (this.globalFilter?.globalFilters) {
+      this.globalFilter.globalFilters
+        .filter((f: any) => f.isGlobal)
+        .forEach((filter: any) => {
+          if (filter.pathList && filter.pathList[sourcePanelId]) {
+            filter.pathList[panel.id] = _.cloneDeep(filter.pathList[sourcePanelId]);
+          }
+          if (filter.panelList.includes(sourcePanelId) && !filter.panelList.includes(panel.id)) {
+            filter.panelList.push(panel.id);
+          }
+        });
+    }
+
     this.panels.push(panel);
 
     // A duplicate has content, so ngAfterViewInit's "new empty panel" flow skips it: link its global filters here.
@@ -1091,6 +1259,21 @@ export class DashboardPage implements OnInit {
 
     this.dashboardService.setNotSaved(true);
     this.stylesProviderService.loadedPanels++;
+
+    const _dupSub = this.edaPanels.changes.subscribe(() => {
+      _dupSub.unsubscribe();
+      const newPanel = this.edaPanels.toArray().find(p => p.panel.id === panel.id);
+      if (newPanel && this.globalFilter?.globalFilters) {
+        const applicable = this.globalFilter.globalFilters.filter((f: any) => f.isGlobal && f.panelList.includes(panel.id));
+        applicable.forEach((filter: any) => {
+          newPanel.assertGlobalFilter(this.globalFiltersService.formatFilter(filter));
+        });
+        // By this point the panel's own ngOnInit (and its _isDuplicate query run) has
+        // already completed, so trigger the query run directly instead of relying on a
+        // flag nothing else re-checks.
+        if (applicable.length > 0) newPanel.runQueryFromDashboard(true);
+      }
+    });
   }
 
   async onGlobalFilter(data: any) {
@@ -1149,28 +1332,45 @@ export class DashboardPage implements OnInit {
 
   /** Selects the mode in which queries will be allowed. EDA and Tree type queries cannot be mixed in the same report. */
   private setPanelsQueryMode(): void {
-    const treeQueryMode = this.panels.some((p) => p.content?.query?.query?.queryMode === 'EDA2');
-    const standardQueryMode = this.panels.some((p) => p.content?.query?.query?.queryMode === 'EDA');
+    // Only panels with a saved query define the report's mode: an empty (new) panel would
+    // otherwise resolve to the legacy default 'EDA' and wrongly lock the report / re-add EDA.
+    const savedPanels = this.panels.filter((p) => p.content?.query?.query);
+    const treeQueryMode = savedPanels.some((p) => resolveQueryMode(p.content.query.query.queryMode, p.content.query.query.modeSQL) === 'TREE');
+    const standardQueryMode = savedPanels.some((p) => isEdaQueryMode(p.content.query.query.queryMode, p.content.query.query.modeSQL));
 
     for (const panel of this.edaPanels) {
+      const savedQuery = panel.panel?.content?.query?.query;
+      const ownMode = savedQuery ? resolveQueryMode(savedQuery.queryMode, savedQuery.modeSQL) : null;
+      let allowedModes = [...ALLOWED_QUERY_MODES];
+
       if (treeQueryMode) {
-        panel.queryModes = [
-          { label: $localize`:@@PanelModeSelectorTree:Modo Árbol`, value: 'EDA2' },
-          { label: $localize`:@@PanelModeSelectorSQL:Modo SQL`, value: 'SQL' },
-        ];
-        panel.selectedQueryMode = 'EDA2';
+
+        allowedModes = allowedModes.filter(v => v !== 'EDA');
       } else if (standardQueryMode) {
-        panel.queryModes = [
-          { label: $localize`:@@PanelModeSelectorEDA:Modo EDA`, value: 'EDA' },
-          { label: $localize`:@@PanelModeSelectorSQL:Modo SQL`, value: 'SQL' },
-        ];
+        allowedModes = allowedModes.filter(v => v !== 'TREE');
       }
+
+      // Keep offering a panel's own already-saved mode even if it's no longer
+      // configured in QUERY_MODE, so legacy panels stay visible/selectable
+      // without letting new panels be created in a retired mode.
+      if (ownMode && !allowedModes.includes(ownMode)) {
+        allowedModes = [...allowedModes, ownMode];
+      }
+
       if (((!standardQueryMode && !treeQueryMode) || this.edaPanels.length === 1) && this.globalFilter.globalFilters.length === 0) {
-        panel.queryModes = [
-          { label: $localize`:@@PanelModeSelectorEDA:Modo EDA`, value: 'EDA' },
-          { label: $localize`:@@PanelModeSelectorSQL:Modo SQL`, value: 'SQL' },
-          { label: $localize`:@@PanelModeSelectorTree:Modo Árbol`, value: 'EDA2' }
-        ];
+
+        allowedModes = ownMode && !ALLOWED_QUERY_MODES.includes(ownMode) ? [...ALLOWED_QUERY_MODES, ownMode] : [...ALLOWED_QUERY_MODES];
+      }
+
+      panel.queryModes = allowedModes.map(v => QUERY_MODE_LABELS.find(l => l.value === v));
+
+      // Only correct the live selection when it is no longer a valid option
+      // (e.g. another panel just locked the report into the TREE/EDA family).
+      // Never overwrite a mode the user just picked in the dropdown while it
+      // is still allowed - doing so unconditionally used to snap SQL/EDA
+      // selections back to TREE right after the dropdown change was made.
+      if (allowedModes.length > 0 && !allowedModes.includes(panel.selectedQueryMode)) {
+        panel.selectedQueryMode = allowedModes[0];
       }
       panel.markDirty();
     }
@@ -1212,6 +1412,12 @@ export class DashboardPage implements OnInit {
       throw new Error('empty_query');
     }
 
+    const mandatoryFilters = this.globalFilter?.checkAllMandatoryFilters();
+    if (mandatoryFilters && !mandatoryFilters.value) {
+      this.alertService.addError($localize`:@@AddMandatoryFilters:Los siguientes filtros son obligatorios y no tienen valor asignado:` + mandatoryFilters.items);
+      return;
+    }
+
     this.triggerTimer();
     const body = {
       config: {
@@ -1249,6 +1455,8 @@ export class DashboardPage implements OnInit {
       await lastValueFrom(this.dashboardService.updateDashboard(this.dashboardId, body));
       this.alertService.addSuccess($localize`:@@dahsboardSaved:Informe guardado correctamente`);
       this.dashboardService.setNotSaved(false);
+      // The layout just saved becomes the new reference for detecting further moves/resizes.
+      this.captureLoadedLayout();
     } catch (err) {
       this.alertService.addError(err);
       throw err;
@@ -1434,6 +1642,9 @@ public startCountdown(seconds: number) {
 
   // Function that updates the gridster height value each time an element changes
   onItemChange(item: GridsterItem): void {
+    // Gridster also calls this while initializing the grid and on pixel recalculations, so the
+    // report is only marked as modified when the grid layout really differs from the loaded one.
+    this.markLayoutChanged();
     if (this.panels) {
       const rowHeight = this.gridsterOptions.fixedRowHeight || 150;
       const isMobile = window.innerWidth < (this.gridsterOptions.mobileBreakpoint || 640);
@@ -1445,6 +1656,29 @@ public startCountdown(seconds: number) {
         this.cdr.detectChanges();
       }
     }
+  }
+
+  /** Marks the report as modified only when the panel layout differs from the last loaded/saved one. */
+  private markLayoutChanged(): void {
+    if (this.savedLayout === null) return;
+    if (Date.now() < this.layoutReadyAt) {
+      // Gridster is still placing or re-arranging items right after loading the report, so those
+      // internal moves become part of the reference layout rather than user changes.
+      this.captureLoadedLayout();
+      return;
+    }
+    if (this.currentLayout() !== this.savedLayout) {
+      this.dashboardService.setNotSaved(true);
+    }
+  }
+
+  /** Stores the current panel layout as the reference of what is saved. */
+  private captureLoadedLayout(): void {
+    this.savedLayout = this.currentLayout();
+  }
+
+  private currentLayout(): string {
+    return JSON.stringify((this.panels || []).map(p => ({ id: p.id, x: p.x, y: p.y, cols: p.cols, rows: p.rows })));
   }
 
 
@@ -1546,6 +1780,77 @@ public startCountdown(seconds: number) {
       this.panels.sort((a, b) => a.y - b.y || a.x - b.x);
       this.updateMobileHeight();
     }
+  }
+
+  /**
+   * Computes, for every panel in reading order (top-to-bottom, left-to-right), the first free
+   * spot in the grid it fits in (scanning row by row, left to right) — closing gaps left by
+   * deleted or resized panels instead of just rising within its own column.
+   */
+  private computeCompactedLayout(): { panel: any; x: number; y: number }[] {
+    if (!this.panels?.length) return [];
+
+    const cols = this.gridsterOptions.minCols || 40;
+    const orderedPanels = [...this.panels].sort((a, b) => a.y - b.y || a.x - b.x);
+
+    const occupiedRows: boolean[][] = [];
+
+    const isFree = (x: number, y: number, w: number, h: number): boolean => {
+      for (let r = y; r < y + h; r++) {
+        const row = occupiedRows[r];
+        if (!row) continue;
+        for (let c = x; c < x + w; c++) {
+          if (row[c]) return false;
+        }
+      }
+      return true;
+    };
+
+    const occupy = (x: number, y: number, w: number, h: number): void => {
+      for (let r = y; r < y + h; r++) {
+        if (!occupiedRows[r]) occupiedRows[r] = new Array(cols).fill(false);
+        for (let c = x; c < x + w; c++) occupiedRows[r][c] = true;
+      }
+    };
+
+    return orderedPanels.map((panel) => {
+      const w = Math.min(panel.cols || panel.w || 1, cols);
+      const h = panel.rows || panel.h || 1;
+
+      let placedX = 0;
+      let placedY = 0;
+      findSpot:
+      for (let y = 0; ; y++) {
+        for (let x = 0; x <= cols - w; x++) {
+          if (isFree(x, y, w, h)) {
+            placedX = x;
+            placedY = y;
+            break findSpot;
+          }
+        }
+      }
+
+      occupy(placedX, placedY, w, h);
+      return { panel, x: placedX, y: placedY };
+    });
+  }
+
+  public isCompactionNeeded(): boolean {
+    return this.computeCompactedLayout().some(({ panel, x, y }) => panel.x !== x || panel.y !== y);
+  }
+
+  public compactPanels(): void {
+    const layout = this.computeCompactedLayout();
+    if (!layout.length) return;
+
+    layout.forEach(({ panel, x, y }) => {
+      panel.x = x;
+      panel.y = y;
+    });
+
+    this.gridsterOptions.api?.optionsChanged();
+    this.dashboardService.setNotSaved(true);
+    this.onItemChange(layout[0].panel);
   }
 
   // Function to check if the clicked column is navigable

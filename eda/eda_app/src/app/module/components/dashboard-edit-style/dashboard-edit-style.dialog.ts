@@ -14,8 +14,9 @@ import { RadioButtonModule } from 'primeng/radiobutton';
 import { DropdownModule } from 'primeng/dropdown';
 import { CommonModule } from '@angular/common';
 import { DashboardPage } from "../../pages/dashboard/dashboard.page";
-import { GLOBAL_FILTER_BUTTON_POSITION } from '@eda/configs/customizable/customizable_default';
+import { GLOBAL_FILTER_BUTTON_POSITION } from '@eda/configs/customizable/customizable_merged';
 import { MediaLibraryComponent } from '@eda/components/media-library/media-library.component';
+import { MediaSrcPipe } from '@eda/pipes/media-src.pipe';
 
 
 @Component({
@@ -24,7 +25,7 @@ import { MediaLibraryComponent } from '@eda/components/media-library/media-libra
   styleUrls: ['./dashboard-edit-style.dialog.css'],
   templateUrl: './dashboard-edit-style.dialog.html',
   imports: [SharedModule, ReactiveFormsModule, FormsModule, SelectButtonModule,
-    MultiSelectModule, FloatLabelModule, SliderModule, ColorPickerModule, RadioButtonModule, DropdownModule, CommonModule, EdaDialog2Component, MediaLibraryComponent]
+    MultiSelectModule, FloatLabelModule, SliderModule, ColorPickerModule, RadioButtonModule, DropdownModule, CommonModule, EdaDialog2Component, MediaLibraryComponent, MediaSrcPipe]
 })
 export class DashboardEditStyleDialog {
   @Output() close: EventEmitter<any> = new EventEmitter<any>();
@@ -312,11 +313,33 @@ public openImageInNewTab(): void {
   win.document.close();
 }
 
+/** Applying the global style must win over any per-panel override, so every panel goes
+ * back to following the global style instead of staying frozen at its individual one.
+ * KPI panels also carry their own backgroundColor inside the chart config (set from the
+ * KPI dialog's "Color de fondo"), which paints over the panel and isn't part of
+ * styleOverride - clear that too, on both the persisted config and the live instance. */
+private clearIndividualPanelOverrides(): void {
+    this.dashboard?.dashboard?.config?.panel?.forEach(panel => {
+        panel.styleOverride = undefined;
+
+        if (String(panel.content?.chart || '').startsWith('kpi')) {
+            const config = panel.content?.query?.output?.config;
+            if (config) config.backgroundColor = '';
+
+            const edaPanel = this.dashboard.edaPanels['_results'].find(p => p.panel.id === panel.id);
+            const instance = edaPanel?.panelChart?.componentRef?.instance;
+            if (instance?.inject) instance.inject.backgroundColor = '';
+        }
+    });
+}
+
 public saveConfig(): void {
     if (this.selectedPalette) {
         this.applyPaletteToAllCharts();
     }
-    
+
+    this.clearIndividualPanelOverrides();
+
     const response: DashboardStyles = {
         stylesApplied: true,
         backgroundColor: this.backgroundColor,

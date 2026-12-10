@@ -16,6 +16,7 @@ import { PredictionDialogComponent, PredictionConfig, QueryColumn } from '../pre
 import { CategoryChartType, getChartCategoryValues, getSankeyRowLabels } from '../panel-charts/chart-category-values.util';
 import { ChartDialogFeatures, CHART_DIALOG_FEATURES, CATEGORY_TRANSITION_MS_DEFAULT, resolveChartDialogFeatures } from './chart-dialog-features';
 import { MediaLibraryComponent } from '@eda/components/media-library/media-library.component';
+import { FocusOnShowDirective } from '@eda/shared/directives/autofocus.directive';
 import Swal from 'sweetalert2';
 
 @Component({
@@ -23,7 +24,7 @@ import Swal from 'sweetalert2';
     selector: 'app-chart-dialog',
     templateUrl: './chart-dialog.component.html',
     styleUrls: ['./chart-dialog.component.css'],
-    imports: [CommonModule, FormsModule, EdaDialog2Component, PanelChartComponent, ColorPickerModule, PredictionDialogComponent, InputNumberModule, DropdownModule, MediaLibraryComponent]
+    imports: [CommonModule, FormsModule, EdaDialog2Component, PanelChartComponent, ColorPickerModule, PredictionDialogComponent, InputNumberModule, DropdownModule, MediaLibraryComponent, FocusOnShowDirective]
 })
 
 export class ChartDialogComponent implements AfterViewChecked {
@@ -95,9 +96,9 @@ export class ChartDialogComponent implements AfterViewChecked {
     public coloredBarsActive: boolean = false;
     public thresholdHigh: number | null = null;
     public thresholdLow: number | null = null;
-    public colorAbove: string = '#ff4444';
+    public colorAbove: string = '#44bb44';
     public colorBetween: string = '#ffcc00';
-    public colorBelow: string = '#44bb44';
+    public colorBelow: string = '#ff4444';
 
     public comparativeTooltip = $localize`:@@comparativeTooltip:La función de comparar sólo se puede activar si se dispone de un campo de fecha agregado por mes o semana y un único campo numérico agregado`
     public trendTooltip = $localize`:@@trendTooltip:La función de añadir tendencia sólo se puede activar en los gràficos de lineas`
@@ -107,6 +108,28 @@ export class ChartDialogComponent implements AfterViewChecked {
     public categoryLabelCharsTooltip = $localize`:@@categoryLabelCharsTooltip:Actívalo para fijar manualmente el número de caracteres de las etiquetas del eje de categorías (empieza en 10; 0 = sin texto). Desactivado, se usa el ajuste automático por defecto`
     public tooltipBlockedByComparative = $localize`:@@tooltipBlockedByComparative:Bloqueado porque comparativa está activa`
     public tooltipBlockedByTrendOrPrediction = $localize`:@@tooltipBlockedByTrendOrPrediction:Bloqueado porque tendencia o predicción está activa`
+    public comparativeRequirementsTooltip = $localize`:@@comparativeRequirementsTooltip:No cumple los requisitos para la comparativa. Requiere exactamente dos campos: una fecha agrupada por mes, semana o día y un único campo numérico agregado (suma, media, recuento...).`
+
+    /** Line charts always show the Comparativa option, even when the query cannot support it. */
+    get isLineChart(): boolean {
+        return this.chart?.edaChart === 'line';
+    }
+
+    /** True when the query does not meet the requirements of the comparative (see allowCoparative). */
+    get comparativeRequirementsUnmet(): boolean {
+        // An already active comparative stays unlockable so the user can switch it off
+        return !this.showComparative && !this.addComparative;
+    }
+
+    get comparativeBlocked(): boolean {
+        return this.comparativeRequirementsUnmet || this.addTrend || this.showPredictionLines;
+    }
+
+    get comparativeBlockedTooltip(): string | null {
+        if (this.comparativeRequirementsUnmet) return this.comparativeRequirementsTooltip;
+        if (this.addTrend || this.showPredictionLines) return this.tooltipBlockedByTrendOrPrediction;
+        return null;
+    }
 
     // Save the original label values
     private originalLabelValues: {
@@ -147,6 +170,8 @@ export class ChartDialogComponent implements AfterViewChecked {
     public stacked: any;
     public id: any;
     public title: string = $localize`:@@ChartProps:PROPIEDADES DEL GRAFICO`
+    public panelTitle: string = '';
+    public editingPanelTitle: boolean = false;
 
     constructor(private chartUtils: ChartUtilsService, private stylesProviderService: StyleProviderService,
         private alertService: AlertService,
@@ -183,6 +208,7 @@ export class ChartDialogComponent implements AfterViewChecked {
     ngOnInit(): void {
         this.panelChartConfig = this.controller.params.config;
         this.chart = this.controller.params.chart;
+        this.panelTitle = this.controller.params.panelTitle || '';
 
         const resolved = resolveChartDialogFeatures(this.chart?.edaChart, this.chart?.chartType ?? this.controller.params.chartType);
         if (!resolved) console.error('[chart-dialog] no features for', this.chart?.edaChart, this.chart?.chartType);
@@ -260,9 +286,9 @@ export class ChartDialogComponent implements AfterViewChecked {
         if (coloredBarsConfig) {
             this.thresholdHigh = coloredBarsConfig.thresholdHigh ?? null;
             this.thresholdLow = coloredBarsConfig.thresholdLow ?? null;
-            this.colorAbove = coloredBarsConfig.colorAbove ?? '#ff4444';
+            this.colorAbove = coloredBarsConfig.colorAbove ?? '#44bb44';
             this.colorBetween = coloredBarsConfig.colorBetween ?? '#ffcc00';
-            this.colorBelow = coloredBarsConfig.colorBelow ?? '#44bb44';
+            this.colorBelow = coloredBarsConfig.colorBelow ?? '#ff4444';
             this.coloredBarsActive = coloredBarsConfig.active ?? false;
             if (this.coloredBarsActive) {
                 this.activeTabIndex = this.intervalTabIndex;
@@ -503,6 +529,14 @@ export class ChartDialogComponent implements AfterViewChecked {
     private normalizeForMatch(value: string): string {
         const combiningDiacritics = new RegExp(`[\\u0300-\\u036f]`, 'g');
         return value.trim().toLowerCase().normalize('NFD').replace(combiningDiacritics, '');
+    }
+
+    startEditPanelTitle(): void {
+        this.editingPanelTitle = true;
+    }
+
+    stopEditPanelTitle(): void {
+        this.editingPanelTitle = false;
     }
 
     load() {
@@ -1179,7 +1213,7 @@ export class ChartDialogComponent implements AfterViewChecked {
 
     saveChartConfig() {
         if (this.features.family === 'live') {
-            this.onClose(EdaDialogCloseEvent.UPDATE, { family: 'live', chartType: this.liveChartType, ...this.buildLiveSaveResponse() });
+            this.onClose(EdaDialogCloseEvent.UPDATE, { family: 'live', chartType: this.liveChartType, panelTitle: this.panelTitle, ...this.buildLiveSaveResponse() });
             return;
         }
         // Apply final colors to the live preview
@@ -1187,7 +1221,7 @@ export class ChartDialogComponent implements AfterViewChecked {
         this.syncCustomFields();
 
         // Small typed response - assignedColors + this family's own fields, no Chart.js shape.
-        this.onClose(EdaDialogCloseEvent.UPDATE, { family: 'axis', ...this.buildCustomFieldsPatch() });
+        this.onClose(EdaDialogCloseEvent.UPDATE, { family: 'axis', panelTitle: this.panelTitle, ...this.buildCustomFieldsPatch() });
     }
 
     resetChartConfig() {

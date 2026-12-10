@@ -2,6 +2,7 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import DataSource from '../datasource/model/datasource.model';
 import Dashboard from '../dashboard/model/dashboard.model';
+import { QueryModeUtil } from '../../utils/query-mode.util';
 import {
     resolveUser,
     buildApiCall,
@@ -139,10 +140,10 @@ export function createMcpServer(requestUser?: any) {
                     return true;
                 });
 
-                const privados: any[] = filterItems(data.dashboards ?? []);
+                const privados: any[] = filterItems(data.private ?? []);
                 const grupo: any[]    = filterItems(data.group ?? []);
-                const comunes: any[]  = filterItems(data.publics ?? []);
-                const publicos: any[] = filterItems(data.shared ?? []);
+                const comunes: any[]  = filterItems(data.common ?? []);
+                const publicos: any[] = filterItems(data.open ?? []);
                 console.log('[MCP] list_dashboards — tras filtro | privados:', privados.length, '| grupo:', grupo.length, '| comunes:', comunes.length, '| públicos:', publicos.length);
 
                 const baseUrl = getBaseUrl();
@@ -613,8 +614,8 @@ export function createMcpServer(requestUser?: any) {
                                 console.log(`[MCP] panel ${idx} — sin_agregacion: todas las agregaciones eliminadas | queryLimit: 500`);
                             }
 
-                            innerQuery.queryMode   = innerQuery.queryMode  ?? 'EDA';
-                            innerQuery.rootTable   = innerQuery.queryMode === 'EDA2' ? (innerQuery.rootTable ?? '') : '';
+                            innerQuery.queryMode   = QueryModeUtil.normalize(innerQuery.queryMode ?? 'EDA');
+                            innerQuery.rootTable   = innerQuery.queryMode === 'TREE' ? (innerQuery.rootTable ?? '') : '';
                             innerQuery.joinType    = innerQuery.joinType   ?? 'inner';
                             innerQuery.forSelector = false;
 

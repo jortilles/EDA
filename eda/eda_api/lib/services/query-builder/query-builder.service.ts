@@ -1,5 +1,6 @@
 import * as _ from 'lodash';
 import Group from '../../module/admin/groups/model/group.model';
+const eda_api_config = require('../../../config/eda_api_config');
 class TreeNode {
     public value: string;
     public child: Array<TreeNode>
@@ -66,6 +67,7 @@ export abstract class QueryBuilderService {
     abstract filterToString(filterObject: any);
     abstract havingToString(filterObject: any);
     abstract processFilter(filter: any, columnType: string);
+    abstract processFilterEndRange(filter: any, columnType: string);
     abstract normalQuery(columns: string[], origin: string, dest: any[], joinTree: any[],
         grouping: any[], filters: any[], havingFilters: any[], tables: Array<any>, limit: number, 
         joinType: string,groupByEnabled:boolean, valueListJoins:any[], Schema?: string, database?: string, forSelector?: any, sortedFilters?: any[]  );
@@ -121,14 +123,38 @@ export abstract class QueryBuilderService {
         const valueListList = [];
         const modelPermissions = this.dataModel.ds.metadata.model_granted_roles;
 
-        /** Check dels permisos de columna, si hi ha permisos es posen als filtres PERMISOS RECURSIVOS */
-        /*EDA*/ this.permissions = this.getPermissions(modelPermissions, this.tables, origin ,  this.queryTODO);
+        /** Check the permissions behaviour. If they are recursive get recursive permissions*/
+        if (eda_api_config.custom_behaviour?.USE_RECURSIVE_PERMISSIONS ?? true) {
+            this.permissions = this.getRecursivePermissions(modelPermissions, this.tables, origin, this.queryTODO);
+        } else {
+            this.permissions = this.getFlatPermissions(modelPermissions, this.queryTODO);
+        }
         
         // SI USUARIO ES ADMIN VACIAR EL ARRAY PERMISSIONS
         
         if (this.groups.includes("135792467811111111111110")) {
             this.permissions = [];
         }
+
+        /** A "" in a numeric "in" filter means null. IN doesn't match NULL in SQL,
+         *  so split it into a separate is_null filter to avoid invalid SQL. */
+        this.queryTODO.filters.forEach(e => {
+            if (e.filter_column_type == 'numeric' &&
+                e.filter_type == 'in' &&
+                e.filter_elements[0].value1.includes('')) {
+                let ee = JSON.parse(JSON.stringify(e));
+                ee.filter_id = ee.filter_id.split('-')[0];
+                ee.filter_type = 'is_null';
+                e.filter_elements[0].value1 = e.filter_elements[0].value1.filter(obj => obj !== '');
+
+                this.queryTODO.filters.push(ee);
+                // Original filter is now useless if no values are left (in () is invalid)
+                if (e.filter_elements[0].value1.length == 0) {
+                    this.queryTODO.filters = this.queryTODO.filters.filter(obj => obj !== e);
+                }
+            }
+        });
+
         /** joins per els value list */
         let valueListJoins = [];
 
@@ -146,6 +172,11 @@ export abstract class QueryBuilderService {
                     }
                 }
             })
+
+            /** A selector must also return the internal code of each value-list column */
+            if (this.queryTODO.forSelector === true) {
+                this.addSelectorCodeFields(this.queryTODO.fields);
+            }
 
             /** Reviso si cap FILTRE de la  consulta es un multivalueliest.....  */
             this.queryTODO.filters.forEach(e=>{
@@ -209,12 +240,38 @@ export abstract class QueryBuilderService {
         let separedCols = this.getSeparedColumns(origin, dest);
         let columns = separedCols[0];
         let grouping = separedCols[1];
-        
+
+        /**
+         * The advanced options allow sorting by columns that are not part of the query.
+         * Those columns may belong to related tables, so their table has to be treated
+         * like any other table needed by the query (join included): otherwise the
+         * ORDER BY / GROUP BY would reference a table that is not in the FROM/JOIN.
+         */
+        const sortingColumns: any[] = this.queryTODO.resultSortingColumns ?? [];
+        const sortingOnlyTables: string[] = [];
+        sortingColumns.forEach(col => {
+            if (col?.table_id && col.table_id !== origin && !dest.includes(col.table_id)) {
+                dest.push(col.table_id);
+                // The builders reference joined tables by their real name (the join key
+                // may be "table.column.column" in tree mode).
+                sortingOnlyTables.push(String(col.table_id).split('.')[0]);
+            }
+        });
+
         let joinTree = [];
         let tree = [];
         for (const query of this.queryTODO.fields) {
             if (query.joins && query.joins.length > 0) {
                 for (let join of query.joins) {
+                    tree.push(join);
+                }
+            }
+        }
+
+        /** Same for the joins of the columns used only for sorting (tree mode) */
+        for (const sortCol of sortingColumns) {
+            if (Array.isArray(sortCol?.joins) && sortCol.joins.length > 0) {
+                for (const join of sortCol.joins) {
                     tree.push(join);
                 }
             }
@@ -310,7 +367,12 @@ export abstract class QueryBuilderService {
             
             processFields(this.queryTODO.fields);
             processFields(this.queryTODO.filters);
-            
+
+            /** A selector must also return the internal code of each value-list column */
+            if (this.queryTODO.forSelector === true) {
+                this.addSelectorCodeFields(this.queryTODO.fields);
+            }
+
             for (const value of valueListJoins) {
                 const multiSourceJoin = `${value.source_table}.${value.source_column}`;
                 const multiTargetJoin = `${value.target_table}.${value.target_id_column}`;
@@ -353,7 +415,9 @@ export abstract class QueryBuilderService {
                     return true;
                 }
             }else{
-                return f.filterBeforeGrouping;
+                // A column that isn't among this query's own fields can never be an aggregate
+                // condition, so it always belongs in WHERE, regardless of filterBeforeGrouping.
+                return true;
             }
             });
 
@@ -378,7 +442,9 @@ export abstract class QueryBuilderService {
             if(column){
             return (column.column_type=='numeric' && column.aggregation_type!=='none'?true:false) && !f.filterBeforeGrouping;
             }else{
-                return !f.filterBeforeGrouping;
+                // Mirror image of the WHERE-clause rule above: such a column is never an
+                // aggregate condition, so it never belongs in HAVING.
+                return false;
             }
         }).filter(f=> ![ 'not_null' , 'not_null_nor_empty' , 'null_or_empty'].includes( f.filter_type));
 
@@ -391,6 +457,12 @@ export abstract class QueryBuilderService {
         const forSelector = this.queryTODO.forSelector;
         const fields = this.queryTODO.fields;
         const sortedFilters = this.queryTODO.sortedFilters;
+        /**
+         * Tables joined only because a column of them is used for sorting must not filter
+         * the result, so they are joined with LEFT (the builders already do that for the
+         * tables in this list: value-list joins).
+         */
+        const joinTables = [...new Set([...(valueListJoins || []), ...sortingOnlyTables])];
 
         if (this.queryTODO.simple) {
             this.query = this.simpleQuery(columns, origin, view);
@@ -398,17 +470,17 @@ export abstract class QueryBuilderService {
         } else if (this.queryTODO.analized) {
             return this.analizedQuery({
                 tables, columns, fields, origin, dest, joinTree, grouping, filters, havingFilters,
-                queryLimit, joinType, valueListJoins, schema, database, forSelector
+                queryLimit, joinType, valueListJoins: joinTables, schema, database, forSelector
             })
         } else if (this.queryTODO.sourceFields) {
             this.query = this.sourceFieldsQuery(
-                origin, dest, joinTree, filters, tables, joinType, valueListJoins, schema, database, sortedFilters
+                origin, dest, joinTree, filters, tables, joinType, joinTables, schema, database, sortedFilters
             );
             return this.query;
         } else {
             this.query = this.normalQuery(
                 columns, origin, dest, joinTree, grouping,  filters, havingFilters, tables,
-                queryLimit, joinType, groupByEnabled,valueListJoins, schema, database, forSelector, sortedFilters
+                queryLimit, joinType, groupByEnabled, joinTables, schema, database, forSelector, sortedFilters
             );
             return this.query;
         }
@@ -709,6 +781,18 @@ export abstract class QueryBuilderService {
 
 
 
+    /**
+     * Splits a model view query "(SELECT ...) as view_name" into its body and its alias.
+     * The alias is only recognized at the end of the text, so letters "as" inside the alias
+     * (purchases, ventas...) or inside the SQL (CASE, CAST...) do not break it.
+     * Case insensitive; spaces, tabs and line breaks (LF/CRLF) are allowed around "as";
+     * the alias may already be quoted. Returns null when the text does not have that shape.
+     */
+    protected parseViewQuery(query: string): { body: string, alias: string } | null {
+        const match = String(query ?? '').match(/^([\s\S]*\))\s*as\s+["`]?([\w$]+)["`]?\s*$/i);
+        return match ? { body: match[1], alias: match[2] } : null;
+    }
+
     public cleanOriginTable(originTable:string):string {
         let res = "";
         if(originTable.slice(0,1)=='`' && originTable.charAt(originTable.length - 1)=='`'){
@@ -725,7 +809,7 @@ export abstract class QueryBuilderService {
 
 
 
-    public getPermissions(modelPermissions, modelTables, originTable, query) {
+    public getRecursivePermissions(modelPermissions, modelTables, originTable, query) {
 
         //console.log('recursively.... SE BUSCA EN LAS TABLAS RELACIONADAS');
         let filters = [];
@@ -791,7 +875,7 @@ export abstract class QueryBuilderService {
         return filters;
     }
 
-    public getTreePermissions(modelPermissions,  query) {
+    public getFlatPermissions(modelPermissions,  query) {
           /**
          * Tento todos los permisos modelPermissions
          * Tengo mi consulta query
@@ -936,6 +1020,39 @@ export abstract class QueryBuilderService {
     }
 
 
+    /**
+     * false (Edalitics default) -> value-list filters compare against the description column (target_description_column).
+     * true (alternative) -> value-list filters compare against the internal code column (target_id_column) instead.
+     */
+    public useValueListCodeForFilters(): boolean {
+        return !!eda_api_config.custom_behaviour?.USE_VALUE_LIST_CODE_FOR_FILTERS;
+    }
+
+    /**
+     * A selector query has to return, for every value-list column, the display label AND its internal
+     * code (two columns). The frontend builds filter_codes from that code (column-utils.service.ts -> setFilter);
+     * without it the label ends up in filter_codes and code-mode filters compare labels against the code column,
+     * returning nothing. No-op for regular panel queries (forSelector is only set by the selectors).
+     */
+    private addSelectorCodeFields(fields: any[]) {
+        const extra: any[] = [];
+        for (const field of fields || []) {
+            const vls = field?.valueListSource;
+            if (!vls?.target_table || !vls?.target_id_column) continue;
+            if (field.table_id !== vls.target_table) continue;
+            const alreadyThere = fields.some(f => f.table_id === vls.target_table && f.column_name === vls.target_id_column);
+            if (alreadyThere) continue;
+            extra.push({
+                ...JSON.parse(JSON.stringify(field)),
+                column_name: vls.target_id_column,
+                display_name: vls.target_id_column,
+                column_type: 'text',
+                order: fields.length + extra.length,
+            });
+        }
+        if (extra.length > 0) fields.push(...extra);
+    }
+
     public findColumn(table: string, column: string) {
         const tmpTable = this.tables.find((t: any) => t.table_name === table.split('.')[0]);
         const col =  tmpTable.columns.find((c: any) => c.column_name === column);
@@ -968,7 +1085,9 @@ export abstract class QueryBuilderService {
                 whatif_column: false,
                 whatif: {},
                 joins: [],
-                autorelation: false
+                autorelation: false,
+                computed_column: havingFilter.computed_column ?? 'no',
+                SQLexpression: havingFilter.SQLexpression ?? '',
             }
         }
     }
@@ -976,14 +1095,37 @@ export abstract class QueryBuilderService {
     public setFilterType(filter: string) {
         if (['=', '!=', '>', '<', '<=', '>=', 'like', 'not_like'].includes(filter)) return 0;
         else if (['not_in', 'in'].includes(filter)) return 1;
-        else if (filter === 'between') return 2;
+        else if (filter === 'between' || filter === 'not_between') return 2;
         else if (filter === 'not_null') return 3;
         else if (filter === 'is_null') return 4;
         else if (filter === 'not_null_nor_empty') return 5;
         else if (filter === 'null_or_empty') return 6;
     }
 
-
+    // A date column stored with a time component never matches a bare '=' comparison against
+    // midnight (processFilter() always renders dates at 00:00:00) — expand to a day-wide range.
+    public dateFilterToString(filterObject: any, colname: any, colType: string): string | undefined {
+        if (colType !== 'date') return undefined;
+        const op = filterObject.filter_type;
+        const value = filterObject.filter_elements[0].value1;
+        if (op === 'in' || op === 'not in' || op === 'not_in') {
+            const ranges = value.map((v: any) => `(${colname} >= ${this.processFilter([v], colType)} and ${colname} <= ${this.processFilterEndRange([v], colType)})`).join(' or ');
+            return op === 'in' ? `( ${ranges} ) ` : `not ( ${ranges} ) `;
+        }
+        if (op === '=') {
+            return `${colname} >= ${this.processFilter(value, colType)} and ${colname} <= ${this.processFilterEndRange(value, colType)} `;
+        }
+        if (op === '!=' || op === '<>') {
+            return `(${colname} < ${this.processFilter(value, colType)} or ${colname} > ${this.processFilterEndRange(value, colType)}) `;
+        }
+        if (op === '>') {
+            return `${colname} > ${this.processFilterEndRange(value, colType)} `;
+        }
+        if (op === '<=') {
+            return `${colname} <= ${this.processFilterEndRange(value, colType)} `;
+        }
+        return undefined;
+    }
 
     public sqlBuilder(userQuery: any, filters: any[]): string {
 
@@ -1048,7 +1190,7 @@ export abstract class QueryBuilderService {
         //Get sql formated filters ad types
         const formatedFilters: any[] = [];
         filters.forEach(filter => {
-            formatedFilters.push({ string: this.filterToString(filter ), type: filter.filter_type });
+            formatedFilters.push({ string: this.filterToString(filter ), type: filter.filter_type, col: filter.filter_column });
         });
 
         return this.sqlQuery(query, formatedFilters, filterMarks);
@@ -1060,7 +1202,15 @@ export abstract class QueryBuilderService {
         const origin = table;
         const dest = [];
         const modelPermissions = this.dataModel.ds.metadata.model_granted_roles;
-        const permissions = this.getPermissions(modelPermissions, this.tables, origin, this.queryTODO);
+
+
+        /** Check the permissions behaviour. If they are recursive get recursive permissions*/
+        const permissions =
+            (eda_api_config.custom_behaviour?.USE_RECURSIVE_PERMISSIONS ?? true)?
+            this.getRecursivePermissions(modelPermissions, this.tables, origin, this.queryTODO):
+            this.getFlatPermissions(modelPermissions, this.queryTODO)
+            ;
+        
         const joinType = 'inner'; // es per els permisos. Ha de ser així.
         const valueListJoins = []; // anulat
 

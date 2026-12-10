@@ -1,9 +1,9 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild, ViewEncapsulation } from '@angular/core';
 import * as d3 from 'd3';
 import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+
 import { EdaPolarArea } from './eda-polar-area';
-import { StyleProviderService, D3TooltipService, lightenHex, darkenHex, sanitizeId, formatAxisValue, ensureRadialGradient, formatValueLabel, resolveLabelColor, initD3ResizeObserver, teardownD3Chart, FileUtiles } from '@eda/services/service.index';
+import { StyleProviderService, PanelStyleOverride, D3TooltipService, lightenHex, darkenHex, sanitizeId, formatAxisValue, ensureRadialGradient, formatValueLabel, resolveLabelColor, initD3ResizeObserver, teardownD3Chart, FileUtiles } from '@eda/services/service.index';
 import { EdaChartLegendComponent } from '../eda-chart-legend/eda-chart-legend.component';
 import { buildIconMap, resolveIconHref, renderCategoryIcons, arcIconSize } from '../eda-panels/eda-blank-panel/panel-charts/category-icons.util';
 
@@ -23,10 +23,11 @@ const GRADIENT_LIGHTEN_AMOUNT = 30;
   templateUrl: './eda-polar-area.component.html',
   styleUrls: ['./eda-polar-area.component.css'],
   encapsulation: ViewEncapsulation.Emulated,
-  imports: [FormsModule, CommonModule, EdaChartLegendComponent]
+  imports: [FormsModule, EdaChartLegendComponent]
 })
 export class EdaPolarAreaComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() inject: EdaPolarArea;
+  @Input() panelStyleOverride?: PanelStyleOverride;
   @Output() onClick: EventEmitter<any> = new EventEmitter<any>();
   @ViewChild('svgContainer', { static: false }) svgContainer: ElementRef;
 
@@ -59,7 +60,7 @@ export class EdaPolarAreaComponent implements OnInit, AfterViewInit, OnDestroy {
   ngOnInit(): void {
     this.id = `polarArea_${this.inject.id}`;
     this.chartLegend = this.inject.chartLegend ?? true;
-    this.styleProviderService.panelFontFamily.subscribe(v => this.fontFamily = v).unsubscribe();
+    this.fontFamily = this.styleProviderService.resolveContentFontFamily(this.panelStyleOverride);
     this.styleProviderService.panelColor.subscribe(v => this.panelBackgroundColor = v || '#ffffff').unsubscribe();
     this.buildSlices();
   }

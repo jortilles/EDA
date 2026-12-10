@@ -9,6 +9,7 @@ import { authGuard } from '../../guards/auth-guard';
 import { buildEnhancedSystemPrompt, CHAT_MAIN_SYSTEM_PROMPT } from './mcp.prompts';
 import * as MCPUtils from './mcp.helpers';
 import * as mcpServer from './mcp.server';
+import { isFirstWorker } from '../../utils/cluster.util';
 
 const jwt    = require('jsonwebtoken');
 const SEED   = require('../../../config/seed').SEED;
@@ -20,17 +21,20 @@ const SEED   = require('../../../config/seed').SEED;
 // --- Express router ---
 const McpRouter = express.Router();
 
-// Log de arranque con valores clave
-{
+// Log de arranque: solo en el primer worker para evitar duplicados en cluster
+if (isFirstWorker()) {
     const { EDA_APP_URL, MODEL, AVAILABLE, MAX_TOKENS, MCP_EMAIL, MCP_PASSWORD } = MCPUtils.getAnthropicConfig();
-    console.log('[MCP] ========== ROUTER INICIADO ==========');
-    console.log('[MCP] EDA_APP_URL :', EDA_APP_URL || '(no configurado)');
-    console.log('[MCP] MODEL       :', MODEL || '(no configurado)');
-    console.log('[MCP] AVAILABLE   :', AVAILABLE);
-    console.log('[MCP] MAX_TOKENS  :', MAX_TOKENS);
-    console.log('[MCP] MCP_EMAIL   :', MCP_EMAIL || '(no configurado)');
-    console.log('[MCP] MCP_PASSWORD:', MCP_PASSWORD ? '(configurado)' : '(no configurado)');
-    console.log('[MCP] =========================================');
+    if (!AVAILABLE) {
+        console.log('[MCP] No configurado');
+    } else {
+        console.log('[MCP] ========== ROUTER INICIADO ==========');
+        console.log('[MCP] EDA_APP_URL :', EDA_APP_URL || '(no configurado)');
+        console.log('[MCP] MODEL       :', MODEL || '(no configurado)');
+        console.log('[MCP] MAX_TOKENS  :', MAX_TOKENS);
+        console.log('[MCP] MCP_EMAIL   :', MCP_EMAIL || '(no configurado)');
+        console.log('[MCP] MCP_PASSWORD:', MCP_PASSWORD ? '(configurado)' : '(no configurado)');
+        console.log('[MCP] =========================================');
+    }
 }
 
 /**
@@ -42,7 +46,7 @@ const McpRouter = express.Router();
  *       - name: x-user-token
  *         in: header
  *         type: string
- *         description: Optional JWT user token to associate the MCP request with an authenticated EDA user
+ *         description: Optional JWT user token to associate the MCP request with an authenticated Edalitics user
  *       - name: body
  *         in: body
  *         schema:
@@ -114,7 +118,7 @@ McpRouter.get('/', (_req: Request, res: Response) => {
  * @openapi
  * /ia/chat:
  *   post:
- *     description: AI chat assistant endpoint. Accepts a conversation history and uses an LLM with MCP tools to answer questions about EDA dashboards and data. Requires authentication.
+ *     description: AI chat assistant endpoint. Accepts a conversation history and uses an LLM with MCP tools to answer questions about Edalitics dashboards and data. Requires authentication.
  *     parameters:
  *       - name: body
  *         in: body

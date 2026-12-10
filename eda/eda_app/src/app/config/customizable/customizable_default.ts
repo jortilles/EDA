@@ -213,6 +213,7 @@ export const DEFAULT_FONT_COLOR: string = '#000000'
 /** Table header background color (header: high opacity, banding: low opacity) */
 export const DEFAULT_TABLE_HEADER_COLOR: string = '#249daa';
 export const DEFAULT_TABLE_BANDING_COLOR: string = '#31bece'; // Same color as the header but with reduced opacity for row banding
+export const DEFAULT_TABLE_TOTAL_COLOR: string = '#5ba38b8c'; // Fixed background for the "row totals" column 
 export const DEFAULT_FONT_FAMILY: string = 'Montserrat';  /* THIS MUST BE SET ALSO IN  \eda_app\src\assets\sass\css\custom.css */
 export const DEFAULT_FONT_SIZE: number = 0;
 export const DEFAULT_TITLE_ALIGN: string = 'flex-start';
@@ -222,6 +223,7 @@ export const NULL_VALUE: string = '';// null Agregado de null_value en diferente
 export const DEFAULT_PALETTE_COLOR: any = ChartsPalettes.find(palette => palette.name === "Gradiente");
 export const FATHER_ID: number = 0; // Parent ID value for the Treetable component
 export const GLOBAL_FILTER_BUTTON_POSITION: string = 'left'; // By default the is left but you be modified to 'right'
+export const CONCAT_URL_FILTER_VALUES: boolean = false; // false → URL filter params replace saved values (upstream behavior) | true → URL values are concatenated (union, deduped) with saved values, except date-range filters which are always replaced
 
 /** Chart rendering limits: above them a chart is disabled in the selector and, if already saved, rendered as a plain table
  * so the browser does not collapse. Tables and histogram have no limit (histogram bins the data). */
@@ -230,6 +232,20 @@ export const CHART_RENDER_LIMITS = {
     lineMaxRows:           8000,  // line, kpiline, area, kpiarea, barline: allowed while rows < value
     chartMaxRows:          5000,  // any other chart (bars, radar, sankey, treemap, sunburst, scatter, bubble, funnel, race bar, kpi trend, maps): allowed while rows < value
     maxCrosstableColumns:  50,    // cross tables generating more columns than this are rendered as a plain table
+};
+
+/** KPI sizing (eda-kpi/kpi-dialog). Same shape/names as alternative's KPI_CONFIG, so future
+ * merges from their migration/kpiFitContainer_v2 line don't conflict on this block. */
+export const KPI_CONFIG = {
+    USE_EDALITICS_SIZE_LOGIC: true, // moves where the value's +/- control lives — true → Edalitics (dialog) false -> forks (hover buttons on the KPI, not implemented here)
+    MIN_FONT_SCALE: 0.2,      // 20% minimum
+    MAX_FONT_SCALE: 2.5,      // maximum scale (250%)
+    DEFAULT_FONT_SCALE: 0.8,  // default scale (80%)
+    IMAGE_MIN_SCALE: 0.1,     // 10% minimum width share for the image
+    IMAGE_MAX_SCALE: 0.7,     // 70% maximum width share for the image
+    IMAGE_DEFAULT_SCALE: 0.2, // 20% default width share for the image
+    STACK_RATIO: 16 / 9,      // plain kpi (a "widescreen" shape)
+    CHART_STACK_RATIO: 5 / 4, // kpi+chart — the chart eats most of the panel's height, leaving a squarer strip for the value
 };
 
 export const  AGG_TYPES  = [
@@ -242,8 +258,49 @@ export const  AGG_TYPES  = [
     { label: 'No', value: 'none' }
 ];
 
-
-/** Feature flags variables  */ 
+/** Feature flags variables  */
+export const APPLICATION_NAME: string = 'Edalitics'; // application name shown in the browser tab title
 export const SHOW_LOCK_IN_PANEL_HEADER: boolean = false; // true → lock button visible in panel header | false → lock in context menu
 export const SHOW_HIDDEN_FIELDS_BUTTON: boolean = false; // true → Show the hidden fields button | false → Don't show the hidden fields button
 export const SHOW_HIDDEN_FIELDS_BUTTON_ADMIN_ONLY: boolean = false; // true → only admins see the button | false → all users see it
+export const ALLOW_NON_ADMIN_MANAGE_PUBLIC_REPORTS: boolean = false; // true → public visibility option shown in dashboard creation/edit UIs | false → hidden
+export const USE_VALUE_LIST_CODE_FOR_FILTERS: boolean = false; // true -> compare filters against the value-list's internal codes instead of the raw selected values.
+export const USE_ALTERNATIVE_FILTERS_FORMAT: boolean = true; // true -> date filter popup opens with between preselected and the calendar visible right away| false -> opens empty, operator and calendar hidden until the user picks one
+export const ALLOWED_QUERY_MODES: string[] = ['EDA', 'SQL', 'TREE']; // ALLOWED_QUERY_MODES Order matters; the first value "ALLOWED_QUERY_MODES[0]" is considered the default query mode. Keep all 3 (EDA, existing behaviour) unless you want to restrict them.
+export const SHOW_WHAT_IF: boolean = true; // true → "What If?" scenarios button visible (Edalitics, existing behaviour) | false → hidden
+export const ALLOWED_JOIN_TYPES: string[] = ['left', 'inner', 'right']; // subset of 'left' | 'inner' | 'right' shown as join type options. Keep all 3 (Edalitics, existing behaviour) unless you want to restrict them.
+export const SHOW_CUSTOM_ACTION: boolean = true; // true → "Acción personalizada" visible en el menú del informe (Edalitics, existing behaviour) | false → oculta
+export const SHOW_ZOOM_IN_SIDEBAR: boolean = true   ; // true → zoom control lives inside the dashboard sidebar | false → zoom control lives in the filters bar
+export const PRIVATE_EDITION_ACTIVATED: boolean = false;
+export const USE_EDA_TABLE_TOTALS_LOGIC: boolean = true; // true → current EDA logic (existing behaviour, keep as default) | false → alternative logic (sum of row percentages + single final rounding)
+export const AI_ASSISTANT_MANAGEMENT_AVAILABLE: boolean = true; // true → "Gestión del asistente" visible in the admin menu (Edalitics, existing behaviour) | false → hidden
+export const CUSTOMIZE_SIDE_MENU_ICONS: any = { // Icon name (IconService registry) per side-menu entry | 'none' or '' → entry hidden
+    home: 'home',
+    create: 'plus',
+    management: 'molecula',
+    settings: 'settings',
+    information: 'global',
+    logout: 'logout',
+};
+export const ENABLED_LANGUAGES: string[] = ['es', 'ca', 'de', 'en', 'fr', 'it', 'pl', 'pt']; // Locale codes shown in the language selector (Edalitics's 8 locales, all enabled by default). Each one must have a matching build in angular.json's i18n.locales (or be the sourceLocale) — this flag only controls what's offered in the UI, it doesn't build/remove locales.
+export const MAP_BASEMAP_PROVIDER: 'esri' | 'osm' = 'esri'; // Basemap used by the map charts 'esri' → Esri World_Light_Gray_Base | 'osm' → OpenStreetMap standard tiles
+
+/** Feature flags - data-source page */
+/** Data model - General configuration*/
+export const PROTECTED_MODEL_AI_CONTROL_ENABLED: boolean = true; // true → AI Control enabled | false → AI Control unavailable
+export const PROTECTED_MODEL_SSL_CONNECTION_SWITCH_BUTTON_ENABLED: boolean = true; // true → SSL connection enabled | false → SSL connection unavailable
+export const PROTECTED_MODEL_ADD_VIEW_BUTTON_ENABLED: boolean = true; // true → Add view enabled | false → Add view unavailable
+export const PROTECTED_MODEL_ADD_TABLE_FROM_CSV_BUTTON_ENABLED: boolean = true; // true → Add table from CSV enabled | false → Add table from CSV unavailable
+export const PROTECTED_MODEL_ADD_TAG_BUTTON_ENABLED: boolean = true; // true → Add tag enabled | false → Add tag unavailable
+/** Data model - Table configuration*/
+export const PROTECTED_MODEL_TABLE_TYPES_BUTTON_GROUP_ENABLED: boolean = false; // false → Table types group unavailable | true → Table types group enabled
+export const PROTECTED_MODEL_ADD_RELATIONSHIP_TO_TABLE_BUTTON_ENABLED: boolean = true; // true → Relationship to table enabled | false → Relationship to table unavailable
+export const PROTECTED_MODEL_HIDE_ALL_COLUMNS_BUTTON_ENABLED: boolean = true; // true → hide all columns enabled | false → hide all columns unavailable
+/** Data model - Column configuration => Calculated Fields*/
+export const PROTECTED_MODEL_DEFINE_LIST_OF_POSSIBLE_VALUES_BUTTON_ENABLED: boolean = true; // true → Define a list of possible values enabled | false → Define a list of possible values unavailable
+export const PROTECTED_MODEL_ADD_PERMISSION_BUTTON_ENABLED: boolean = true; // true → Add permission enabled | false → Add permission unavailable
+/** Data model - Protected data sources*/
+export const PROTECTED_MODEL_DATA_SOURCES_ARRAY: string[] = []; // Array of all the protected data sources
+export const SHOW_EMPTY_VALUE_IN_FILTERS: boolean = false; // true → "Vacío" option shown in global filter dropdown/dialog for null-or-empty values | false → hidden
+export const HOME_SCREEN_PARTICLE_COLOR: string = ''; // any CSS color (e.g. '#00BFB3') for the particles and the lines between them | '' → default blue
+export const HOME_SCREEN_BACKGROUND_COLOR: string = ''; // any CSS color/background (e.g. '#F5F5F5') for the login background | '' → default light gradient

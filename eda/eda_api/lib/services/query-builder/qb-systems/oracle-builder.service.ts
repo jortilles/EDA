@@ -698,9 +698,17 @@ export class OracleBuilderService extends QueryBuilderService {
           filterObject.filter_type = 'not like'
           return `${colname}  ${filterObject.filter_type} '%${filterObject.filter_elements[0].value1}%' `;
         }
+        if (colType === 'date') {
+          const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+          if (dateFilter !== undefined) return dateFilter;
+        }
         return `${colname}  ${filterObject.filter_type} ${this.processFilter(filterObject.filter_elements[0].value1, colType)} `;
       case 1:
         if (filterObject.filter_type === 'not_in') { filterObject.filter_type = 'not in' }
+        if (colType === 'date') {
+          const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+          if (dateFilter !== undefined) return dateFilter;
+        }
         return `${colname}  ${filterObject.filter_type} (${this.processFilter(filterObject.filter_elements[0].value1, colType)}) `;
       case 2:
         return `${colname}  ${filterObject.filter_type}
@@ -816,13 +824,21 @@ export class OracleBuilderService extends QueryBuilderService {
         if (filterObject.filter_type === 'like') {
           return `${colname}  ${filterObject.filter_type} '%${filterObject.filter_elements[0].value1}%' `;
         }
-        if (filterObject.filter_type === 'not_like') { 
+        if (filterObject.filter_type === 'not_like') {
           filterObject.filter_type = 'not like'
           return `${colname}  ${filterObject.filter_type} '%${filterObject.filter_elements[0].value1}%' `;
-        }   
+        }
+        if (colType === 'date') {
+          const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+          if (dateFilter !== undefined) return dateFilter;
+        }
         return `${colname}  ${filterObject.filter_type} ${this.processFilter(filterObject.filter_elements[0].value1, colType)} `;
       case 1:
         if (filterObject.filter_type === 'not_in') { filterObject.filter_type = 'not in' }
+        if (colType === 'date') {
+          const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+          if (dateFilter !== undefined) return dateFilter;
+        }
         return `${colname}  ${filterObject.filter_type} (${this.processFilter(filterObject.filter_elements[0].value1, colType)}) `;
       case 2:
         return `${colname}  ${filterObject.filter_type} 
@@ -963,11 +979,10 @@ export class OracleBuilderService extends QueryBuilderService {
     return output;
   }
 
+  /** Quotes the alias of a model view "(SELECT ...) as name" (double quotes, without AS: Oracle does not accept AS for table aliases). Unrecognized text is returned unchanged. */
   private cleanViewString(query: string) {
-    const index = query.lastIndexOf('as');
-    query = query.slice(0, index) + `"${query.slice(index + 3)}"`;
-    console.log('la query es:', query);
-    return query;
+    const view = this.parseViewQuery(query);
+    return view ? `${view.body} "${view.alias}"` : query;
   }
 }
 

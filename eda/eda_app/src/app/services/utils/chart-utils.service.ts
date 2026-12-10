@@ -32,6 +32,11 @@ export interface FilterType {
     typeof: string[];
 }
 
+export interface FilterTypeLabels {
+    label: string;
+    value: string;
+}
+
 export interface OrdenationType {
     display_name: string;
     value: string;
@@ -90,6 +95,23 @@ export class ChartUtilsService {
         { label: $localize`:@@chartTypes10:Mapa de coordenadas`, value: 'coordinatesMap', subValue: 'coordinatesMap', icon: 'pi pi-exclamation-triangle', ngIf: true, tooManyData: false },
         { label: $localize`:@@chartTypes11:Mapa de Capas`, value: 'geoJsonMap', subValue: 'geoJsonMap', icon: 'pi pi-exclamation-triangle', ngIf: true, tooManyData: false },
         { label: $localize`:@@chartTypesRadar:Radar`, value: 'radar', subValue: 'radar', icon: 'pi pi-exclamation-triangle', ngIf: true, tooManyData: false },
+    ];
+
+    public filterTypesLabels: FilterTypeLabels[] = [
+        { label: $localize`:@@filtersLabel1:=`, value: '=' },
+        { label: $localize`:@@filtersLabel2:≠`, value: '!=' },
+        { label: $localize`:@@filtersLabel3:>`, value: '>' },
+        { label: $localize`:@@filtersLabel4:<`, value: '<' },
+        { label: $localize`:@@filtersLabel5:≥`, value: '>=' },
+        { label: $localize`:@@filtersLabel6:≤`, value: '<=' },
+        { label: $localize`:@@filtersLabel7:Entre`, value: 'between' },
+        { label: $localize`:@@filtersLabel8:Dentro de`, value: 'in' },
+        { label: $localize`:@@filtersLabel9:Fuera de`, value: 'not_in' },
+        { label: $localize`:@@filtersLabel10:Parecido a`, value: 'like' },
+        { label: $localize`:@@filtersLabel11:No parecido a`, value: 'not_like' },
+        { label: $localize`:@@filtersLabel12:No nulos`, value: 'not_null' },
+        { label: $localize`:@@filtersLabel13:No nulos ni vacíos`, value: 'not_null_nor_empty' },
+        { label: $localize`:@@filtersLabel14:Nulos o vacíos`, value: 'null_or_empty' },
     ];
 
     public filterTypes: FilterType[] = [
@@ -160,6 +182,7 @@ export class ChartUtilsService {
         numberOfColumns is the number of columns used in the histogram.
     */
     public transformDataQuery(type: string, subType: string,  values: any[], dataTypes: string[], dataDescription: any, isBarline: boolean, numberOfColumns: number) {
+        values = this.sortByRangeOrder(values, dataDescription?.query);
 
         // If there is more than 1 column and all are numeric, convert the first one to text
         const allNumeric = dataTypes.length > 1 && !dataTypes.find(t => t !== 'numeric');
@@ -613,7 +636,28 @@ export class ChartUtilsService {
         return uniqueLabels;
     }
 
-    public transformDataQueryForTable(labels: any[], values: any[]) {
+    public sortByRangeOrder(values: any[], currentQuery: any[]): any[] {
+      if (!values || !values.length || !currentQuery) return values;
+      const rangeColIdx = currentQuery.findIndex((c: any) => Array.isArray(c?.ranges) && c.ranges.length > 0);
+      if (rangeColIdx < 0) return values;
+      const ranges = currentQuery[rangeColIdx].ranges;
+      const normalize = (s: any) => String(s ?? '').trim().replace(/\s+/g, ' ');
+      const orderMap = new Map<string, number>();
+      let idx = 0;
+      orderMap.set(normalize(`< ${ranges[0]}`), idx++);
+      for (let i = 0; i < ranges.length - 1; i++) {
+          orderMap.set(normalize(` ${ranges[i]} - ${ranges[i + 1] - 1}`), idx++);
+      }
+      orderMap.set(normalize(`>= ${ranges[ranges.length - 1]}`), idx++);
+      return values.slice().map((v, i) => ({ v, i })).sort((a, b) => {
+          const ka = orderMap.has(normalize(a.v?.[rangeColIdx])) ? orderMap.get(normalize(a.v?.[rangeColIdx])) as number : Number.MAX_SAFE_INTEGER;
+          const kb = orderMap.has(normalize(b.v?.[rangeColIdx])) ? orderMap.get(normalize(b.v?.[rangeColIdx])) as number : Number.MAX_SAFE_INTEGER;
+          if (ka !== kb) return ka - kb;
+          return a.i - b.i;
+      }).map(x => x.v);
+  }
+
+  public transformDataQueryForTable(labels: any[], values: any[]) {
             const output = [];
             values = values.filter(row => !row.every(element => element === null));
             // Load the Table for a preview
@@ -769,9 +813,10 @@ export class ChartUtilsService {
             notAllowed.splice(notAllowed.indexOf('treetable'), 1);
         }
 
-        // kpitrend: 2 columns - 1 date (year/month/week/day) + 1 numeric
+        // kpitrend: 2 columns - 1 date (month/week/day) + 1 numeric.
+        // 'year' is excluded: each group would hold a single period (no sub-period to break into bars), so there's no trend to chart.
         const dateColForTrend = query.find((c: any) => c.column_type === 'date');
-        const kpiTrendFormats = ['year', 'month', 'week', 'day'];
+        const kpiTrendFormats = ['month', 'week', 'day'];
         if (dataDescription.totalColumns === 2 && dataDescription.numericColumns.length === 1
             && dataDescription.otherColumns.length === 1
             && dateColForTrend && kpiTrendFormats.includes(dateColForTrend.format)) {
@@ -1204,8 +1249,8 @@ export class ChartUtilsService {
         showGridLines: boolean = true,
         styleProviderService: StyleProviderService,
     ): { chartOptions: any } {
-        let colorStyle : any = styleProviderService.panelFontColor.source['value'];
-        let fontStyle : any = styleProviderService.panelFontFamily.source['value'];
+        let colorStyle : any = styles.fontColor ?? styleProviderService.panelFontColor.source['value'];
+        let fontStyle : any = styles.fontFamily ?? styleProviderService.panelFontFamily.source['value'];
         let panelStyle : any = styleProviderService.panelColor.source['value'];
         const t = $localize`:@@linkedTo:Vinculado con`;
         const linked = linkedDashboard ? `${labelColum[0].name} ${t} ${linkedDashboard.dashboardName}` : '';
@@ -2275,6 +2320,80 @@ export class ChartUtilsService {
         });
 
         return resolved;
+    }
+
+    /**
+     * Whether a value can be painted as a CSS colour. Legacy reports stored placeholders
+     * such as "r"/"g" in assignedColors; those must not be used as colours.
+     */
+    public isValidCssColor(color: any): boolean {
+        if (typeof color !== 'string') return false;
+        const value = color.trim();
+        if (!value) return false;
+        return /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(value)
+            || /^(rgb|hsl)a?\(/i.test(value)
+            || /^[a-z]{3,20}$/i.test(value); // CSS named colours (red, transparent…)
+    }
+
+    /**
+     * Centralises the filtering of assignedColors entries whose colour is not a valid
+     * CSS colour. Avoids duplicating the same filter in several places.
+     */
+    public filterValidAssignedColors(colors: any): any[] {
+        return (Array.isArray(colors) ? colors : []).filter((ac: any) => this.isValidCssColor(ac?.color));
+    }
+
+    /**
+     * Recovers the colours that 2.x reports stored in `config.colors`, which 3.x no
+     * longer reads. 2.x saved one entry per series for bar/line/area/
+     * radar/histogram (`{ backgroundColor: '#hex' }`) and a single entry holding one
+     * colour per category for doughnut/polarArea. The result uses the same shape as
+     * `assignedColors`: one colour per label returned by getLabelsForChartType().
+     */
+    public assignedColorsFromLegacyColors(cfg: any, labels: string[], chartType: string): Array<{ value: string; color: string }> {
+        const colors = cfg?.colors;
+        if (!Array.isArray(colors) || colors.length === 0 || !labels || labels.length === 0) return [];
+
+        const type = (chartType || '').replace('kpi', '');
+
+        if (type === 'doughnut' || type === 'polarArea') {
+            const perCategory = colors[0]?.backgroundColor;
+            if (!Array.isArray(perCategory)) return [];
+            return labels
+                .map((label, index) => {
+                    const color = perCategory[index] ?? perCategory[0];
+                    return color ? { value: label, color } : null;
+                })
+                .filter(c => !!c);
+        }
+
+        // One colour per series
+        return labels
+            .map((label, index) => {
+                const entry = colors[index];
+                const color = typeof entry === 'string' ? entry : entry?.backgroundColor;
+                return color && typeof color === 'string' ? { value: label, color } : null;
+            })
+            .filter(c => !!c);
+    }
+
+    /**
+     * 2.x saved the colours of the D3 charts (treeMap, parallelSets, bubblechart) as a
+     * plain array of colour strings in `config.colors`. Map them to the current
+     * categories so those reports keep their colours (issue #651). Returns [] when there
+     * is nothing usable, so the caller falls back to the palette.
+     */
+    public assignedColorsFromLegacyStringColors(cfg: any, categories: string[]): Array<{ value: string; color: string }> {
+        const colors = cfg?.colors;
+        if (!Array.isArray(colors) || colors.length === 0 || !categories || categories.length === 0) return [];
+
+        return categories
+            .map((category, index) => {
+                const entry = colors[index] ?? colors[index % colors.length];
+                const color = typeof entry === 'string' ? entry : entry?.backgroundColor;
+                return typeof color === 'string' && color ? { value: category, color } : null;
+            })
+            .filter(c => !!c);
     }
 
 

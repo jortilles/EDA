@@ -1,13 +1,13 @@
 import { EdaColumnText, EdaColumnContextMenu, EdaTableComponent } from '@eda/components/component.index';
 import { EdaTableModel } from '@eda/components/eda-tables/eda-table/eda-table.model';
-import { Component, OnInit, OnDestroy, EventEmitter, Output, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { Component, OnInit, OnDestroy, EventEmitter, Output, Input, CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
 import { Router, NavigationEnd } from '@angular/router';
 import { UntypedFormGroup } from '@angular/forms';
 import { MenuItem, SelectItem, TreeNode } from 'primeng/api';
 import { AlertService, DataSourceService, QueryParams, QueryBuilderService, SpinnerService } from '@eda/services/service.index';
 import { EditTablePanel, EditColumnPanel, EditModelPanel, ValueListSource, Relation } from '@eda/models/data-source-model/data-source-models';
 import { EdaDialogController, EdaDialogCloseEvent, EdaContextMenu, EdaContextMenuItem, CodeEditorComponent } from '@eda/shared/components/shared-components.index';
-import { AGG_TYPES } from '@eda/configs/customizable/customizable_default';
+import { AGG_TYPES, PROTECTED_MODEL_AI_CONTROL_ENABLED, PROTECTED_MODEL_SSL_CONNECTION_SWITCH_BUTTON_ENABLED, PROTECTED_MODEL_ADD_VIEW_BUTTON_ENABLED, PROTECTED_MODEL_ADD_TABLE_FROM_CSV_BUTTON_ENABLED, PROTECTED_MODEL_ADD_TAG_BUTTON_ENABLED, PROTECTED_MODEL_ADD_RELATIONSHIP_TO_TABLE_BUTTON_ENABLED, PROTECTED_MODEL_HIDE_ALL_COLUMNS_BUTTON_ENABLED, PROTECTED_MODEL_TABLE_TYPES_BUTTON_GROUP_ENABLED, PROTECTED_MODEL_DEFINE_LIST_OF_POSSIBLE_VALUES_BUTTON_ENABLED, PROTECTED_MODEL_ADD_PERMISSION_BUTTON_ENABLED, PROTECTED_MODEL_DATA_SOURCES_ARRAY } from '@eda/configs/customizable/customizable_merged';
 import { EdaColumnFunction } from '@eda/components/eda-tables/eda-table/eda-columns/eda-column-function';
 import * as _ from 'lodash';
 import { EdaColumnEditable } from '@eda/components/eda-tables/eda-table/eda-columns/eda-column-editable';
@@ -29,12 +29,14 @@ import { SecurityDialogComponent } from './security-dialog/security-dialog.compo
 import { AddCsvComponent } from '../data-source-list/addCSV/add-csv.component';
 import { TablePermissionDialogComponent } from './table-permissions-dialog/table-permission-dialog.component';
 import { ViewDialogEditionComponent } from './view-dialog-edition/view-dialog-edition.component';
+import { DATASOURCE_PLUGINS } from '../../../../plugins/datasource-plugins/datasource-plugin-registry';
 import { ViewDialogComponent } from './view-dialog/view-dialog.component';
 import { AddTagComponent } from '../data-source-list/add-tag/add-tag.component';
 import { CalculatedColumnEditDialogComponent } from './calculated-column-edit-dialog/calculated-column-edit-dialog.component';
 import { AddDuckdbTableDialogComponent } from './add-duckdb-table-dialog/add-duckdb-table-dialog.component';
 import { AGG_COMPUTED } from './aggregationConstants';
 import { unwrapViewQuery } from '@eda/services/utils/view-query.util';
+import { IconComponent } from '@eda/shared/components/icon/icon.component';
 
 // Angular Modules
 const ANGULAR_MODULES = [
@@ -62,7 +64,8 @@ const STANDALONE_COMPONENTS = [
   EdaTableComponent,
   CalculatedColumnEditDialogComponent,
   AddDuckdbTableDialogComponent,
-  CodeEditorComponent
+  CodeEditorComponent,
+  IconComponent
 ];
 
 @Component({
@@ -75,7 +78,19 @@ const STANDALONE_COMPONENTS = [
   imports: [ANGULAR_MODULES, STANDALONE_COMPONENTS]
 })
 export class DataSourceDetailComponent implements OnInit, OnDestroy {
+    @Input() id: string;
     @Output() onTableCreated: EventEmitter<any> = new EventEmitter();
+
+    public aiControlEnabled: boolean = PROTECTED_MODEL_AI_CONTROL_ENABLED;
+    public sslConnectionSwitchEnabled: boolean = PROTECTED_MODEL_SSL_CONNECTION_SWITCH_BUTTON_ENABLED;
+    public addViewButtonEnabled: boolean = PROTECTED_MODEL_ADD_VIEW_BUTTON_ENABLED;
+    public addTableFromCsvButtonEnabled: boolean = PROTECTED_MODEL_ADD_TABLE_FROM_CSV_BUTTON_ENABLED;
+    public addTagButtonEnabled: boolean = PROTECTED_MODEL_ADD_TAG_BUTTON_ENABLED;
+    public addRelationshipToTableButtonEnabled: boolean = PROTECTED_MODEL_ADD_RELATIONSHIP_TO_TABLE_BUTTON_ENABLED;
+    public hideAllColumnsButtonEnabled: boolean = PROTECTED_MODEL_HIDE_ALL_COLUMNS_BUTTON_ENABLED;
+    public tableTypesButtonGroupEnabled: boolean = PROTECTED_MODEL_TABLE_TYPES_BUTTON_GROUP_ENABLED;
+    public defineListOfPossibleValuesButtonEnabled: boolean = PROTECTED_MODEL_DEFINE_LIST_OF_POSSIBLE_VALUES_BUTTON_ENABLED;
+    public addPermissionButtonEnabled: boolean = PROTECTED_MODEL_ADD_PERMISSION_BUTTON_ENABLED;
 
     public form: UntypedFormGroup;
     public permissionsColumn: EdaTableModel;
@@ -198,25 +213,48 @@ export class DataSourceDetailComponent implements OnInit, OnDestroy {
     // Relations
     public tmpRelations: any = [];
 
-    // DB types[]
-    public tiposBD: SelectItem[] = [
-        { label: 'Postgres', value: 'postgres' },
-        { label: 'ClickHouse', value: 'clickhouse' },
-        { label: 'Sql Server', value: 'sqlserver' },
-        { label: 'MySQL', value: 'mysql' },
-        { label: 'Vertica', value: 'vertica' },
-        { label: 'Oracle', value: 'oracle' },
-        { label: 'BigQuery', value: 'bigquery' },
-        { label: 'SnowFlake', value: 'snowflake'},
-        { label: 'JsonWebService', value: 'jsonwebservice'},
-
-        { label: 'Excel', value: 'excel'},
-        { label: 'Csv', value: 'csv'},
-        { label: 'DuckDB (CSV)', value: 'duckdb'},
-        { label: 'Odoo', value: 'odoo'},
-        { label: 'Google Analytics 4', value: 'googleanalytics'},
-        { label: 'Holded', value: 'holded'}
+    // DB types, grouped so the dropdown stays readable as more types are added.
+    // "Conectores" comes from DATASOURCE_PLUGINS, so a new plugin appears here automatically.
+    public tiposBDGroups: { label: string; icon: string; items: SelectItem[] }[] = [
+        {
+            label: $localize`:@@dsGroupSql:Bases de datos SQL`,
+            icon: 'circle-stack',
+            items: [
+                { label: 'Postgres', value: 'postgres', icon: 'postgresql' },
+                { label: 'ClickHouse', value: 'clickhouse', icon: 'clickhouse' },
+                { label: 'Sql Server', value: 'sqlserver', icon: 'sqlserver' },
+                { label: 'MySQL', value: 'mysql', icon: 'mysql' },
+                { label: 'Vertica', value: 'vertica', icon: 'vertica' },
+                { label: 'Oracle', value: 'oracle', icon: 'oracle' },
+                { label: 'BigQuery', value: 'bigquery', icon: 'bigquery' },
+                { label: 'SnowFlake', value: 'snowflake', icon: 'snowflake' },
+            ],
+        },
+        {
+            label: $localize`:@@dsGroupFiles:Archivos`,
+            icon: 'document-duplicated',
+            items: [
+                { label: 'Excel', value: 'excel', icon: 'document-duplicated' },
+                { label: 'Csv', value: 'csv', icon: 'document-duplicated' },
+                { label: 'DuckDB (CSV)', value: 'duckdb', icon: 'duckdb' },
+            ],
+        },
+        {
+            label: $localize`:@@dsGroupWeb:Servicios web`,
+            icon: 'link',
+            items: [
+                { label: 'JsonWebService', value: 'jsonwebservice', icon: 'link' },
+            ],
+        },
+        {
+            label: $localize`:@@dsGroupConnectors:Conectores`,
+            icon: 'molecula',
+            items: DATASOURCE_PLUGINS.map(p => ({ label: p.label, value: p.type, icon: p.icon || 'molecula' })),
+        },
     ];
+
+    /** Flat view of tiposBDGroups, used to look up the SelectItem matching the stored connection type */
+    public tiposBD: SelectItem[] = this.tiposBDGroups.flatMap(g => g.items);
 
     public SID_Types: SelectItem[] = [
         { label: 'SID', value: "0" },
@@ -388,6 +426,9 @@ export class DataSourceDetailComponent implements OnInit, OnDestroy {
     }
 
     ngOnInit() {
+
+        console.log('columna: ',this.columnPanel)
+
         this.carregarPanels();
         this.items = [
             {
@@ -633,6 +674,10 @@ export class DataSourceDetailComponent implements OnInit, OnDestroy {
     setDbType() {
         this.modelPanel.connection.type = this.selectedTipoBD.value;
         this.update();
+    }
+
+    isProtectedDataSource(): boolean {
+        return PROTECTED_MODEL_DATA_SOURCES_ARRAY.includes(this.id);
     }
 
     updateRelation(relation: Relation) {  

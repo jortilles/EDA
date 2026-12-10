@@ -1,6 +1,7 @@
 
-import { Component, inject, OnInit, signal, ViewEncapsulation } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { Component, inject, OnInit, signal, Type, ViewEncapsulation } from '@angular/core';
+import { NgComponentOutlet } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { DashboardService, DataSourceService } from '@eda/services/service.index';
 import { DataSourceNamesService } from '@eda/services/shared/datasource-names.service';
@@ -8,13 +9,22 @@ import { DropdownModule } from 'primeng/dropdown';
 import { lastValueFrom } from 'rxjs/internal/lastValueFrom';
 import { IconComponent } from '@eda/shared/components/icon/icon.component';
 import { AlertService } from '@eda/services/service.index';
+import { MondrianImportComponent } from '../../../plugins/mondrian-import/mondrian-import.component';
 
+/** A model importer contributed by a plugin, shown as a collapsible panel on this page. */
+interface ImportPlugin {
+  key: string;
+  label: string;
+  description?: string;
+  icon: string;
+  component: Type<any>;
+}
 
 @Component({
   selector: 'app-model-import-export',
   templateUrl: './model-import-export.page.html',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownModule, IconComponent],
+  imports: [FormsModule, DropdownModule, IconComponent, NgComponentOutlet],
   styleUrls: ['./model-import-export.page.css'],
   encapsulation: ViewEncapsulation.None
 })
@@ -23,6 +33,19 @@ export class ModelImportExportPage implements OnInit {
   private dashboardService = inject(DashboardService);
   private dataSourceService = inject(DataSourceService);
   private alertService = inject(AlertService);
+
+  /** Importers provided by plugins (e.g. Mondrian), each one in a collapsible panel */
+  importPlugins: ImportPlugin[] = [
+    {
+      key: 'mondrian-import',
+      label: $localize`:@@mondrianTitle:Importar modelos de datos de Mondrian`,
+      description: $localize`:@@mondrianSubtitle:Traduce un esquema OLAP de Mondrian (Pentaho) a una nueva fuente de datos de Edalitics`,
+      component: MondrianImportComponent,
+      icon: 'import'
+    }
+  ];
+  /** Keys of the expanded plugin panels; all collapsed by default */
+  expandedPlugins = signal<Set<string>>(new Set());
 
   // State signals
   modelTab = signal<'export' | 'import'>('export');
@@ -53,11 +76,22 @@ export class ModelImportExportPage implements OnInit {
       .sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' }));
 
     const data2 = await lastValueFrom(this.dashboardService.getDashboards());
-    const dashboards = [].concat.apply([], [data2.dashboards, data2.group, data2.publics, data2.shared]);
+    const dashboards = [].concat.apply([], [data2.private, data2.group, data2.open, data2.common]);
 
     this.dashboards = dashboards
       .map(elem => ({ label: elem.config.title, value: elem }))
       .sort((a, b) => a.label.localeCompare(b.label, 'es', { sensitivity: 'base' }));
+  }
+
+  isPluginExpanded(key: string): boolean {
+    return this.expandedPlugins().has(key);
+  }
+
+  togglePlugin(key: string) {
+    const expanded = new Set(this.expandedPlugins());
+    if (expanded.has(key)) expanded.delete(key);
+    else expanded.add(key);
+    this.expandedPlugins.set(expanded);
   }
 
   // Methods to switch tabs

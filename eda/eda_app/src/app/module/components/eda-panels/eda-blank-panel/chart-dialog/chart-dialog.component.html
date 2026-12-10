@@ -1,4 +1,25 @@
-<eda-dialog2 width="80vw" height="80vh" [header]="title" (apply)="saveChartConfig()" (close)="closeChartConfig()" [disableApply]="!thresholdsValid">
+<eda-dialog2 width="80vw" height="80vh" (apply)="saveChartConfig()" (close)="closeChartConfig()" [disableApply]="!thresholdsValid">
+  <div header class="flex items-center gap-2">
+    <span class="font-semibold text-base">{{ title }}</span>
+    <span class="text-gray-400">-</span>
+    @if (!editingPanelTitle) {
+      <span class="font-semibold text-base">{{ panelTitle?.trim()?.length > 0 ? panelTitle : '—' }}</span>
+      <button type="button" class="rounded-md p-1 cursor-pointer hover:bg-gray-100"
+        (click)="startEditPanelTitle()" i18n-title="@@editPanelTitleButton" title="Editar nombre">
+        <i class="pi pi-pencil"></i>
+      </button>
+    } @else {
+      <input
+        type="text"
+        autofocusOnShow
+        [(ngModel)]="panelTitle"
+        (focusout)="stopEditPanelTitle()"
+        (keydown.enter)="stopEditPanelTitle()"
+        (keydown.escape)="stopEditPanelTitle()"
+        i18n-placeholder="@@panelTitlePlaceholder" placeholder="Título del panel"
+        class="px-2 py-1 bg-gray-100 rounded-md focus:outline-none text-base font-semibold min-w-[200px]">
+    }
+  </div>
   <div content class="flex flex-col md:flex-row flex-1 overflow-hidden h-[70vh]">
     <!-- Chart Preview -->
     <div class="flex-1 flex justify-center border-b md:border-b-0 md:border-r bg-slate-50" >
@@ -52,7 +73,8 @@
             }
 
             <!-- Comparison -->
-            @if (features.hasComparative && showComparative) {
+            <!-- Line charts always show the option; it is blocked when the query does not meet the requirements -->
+            @if (features.hasComparative && (showComparative || isLineChart)) {
             <div class="flex items-center justify-between">
               <div class="space-y-0.5">
                 <div class="flex items-center gap-2">
@@ -70,13 +92,19 @@
                     <div
                       class="absolute left-full top-1/2 transform -translate-y-1/2 ml-2 w-60 eda-tooltip-popup opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-opacity">
                       <span i18n="@@chartComparationOption">Habilita la comparación con períodos anteriores</span>
+                      @if (comparativeRequirementsUnmet) {
+                        <span class="block mt-2">{{ comparativeRequirementsTooltip }}</span>
+                      }
                     </div>
                   </div>
                 </div>
               </div>
-              <label class="relative inline-flex items-center" [class.toggle-blocked]="addTrend || showPredictionLines" [attr.data-tooltip]="(addTrend || showPredictionLines) ? tooltipBlockedByTrendOrPrediction : null">
+              <label class="relative inline-flex items-center"
+                [class.toggle-blocked]="comparativeBlocked"
+                [class.toggle-blocked-wrap]="comparativeRequirementsUnmet"
+                [attr.data-tooltip]="comparativeBlockedTooltip">
                 <input type="checkbox" [(ngModel)]="addComparative" class="sr-only peer"
-                  (ngModelChange)="setComparative()" [disabled]="addTrend || showPredictionLines">
+                  (ngModelChange)="setComparative()" [disabled]="comparativeBlocked">
                 <div
                   class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-[var(--corporate-primary)] rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-[var(--corporate-primary)]">
                 </div>

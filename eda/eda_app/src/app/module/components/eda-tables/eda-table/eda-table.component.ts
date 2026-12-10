@@ -1,11 +1,11 @@
 import { Component, ViewChild, Input, ElementRef, OnInit, AfterViewInit, OnDestroy, Output, EventEmitter, NgZone } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { StyleProviderService, AlertService } from '@eda/services/service.index';
+import { StyleProviderService, AlertService, PanelStyleOverride } from '@eda/services/service.index';
 import { Table } from 'primeng/table';
 // import { FilterUtils } from 'primeng/utils';
 import { EdaTableModel } from './eda-table.model';
 import { computeTableColorStyles, getNiceName, ColorStyleSpec } from '@eda/services/utils/eda-table-utils/eda-table.color';
-import { DEFAULT_TABLE_HEADER_COLOR, DEFAULT_TABLE_BANDING_COLOR } from '@eda/configs/customizable/customizable_default';
+import { DEFAULT_TABLE_HEADER_COLOR, DEFAULT_TABLE_BANDING_COLOR, DEFAULT_TABLE_TOTAL_COLOR } from '@eda/configs/customizable/customizable_merged';
 import { registerLocaleData } from '@angular/common';
 
 import es from '@angular/common/locales/es';
@@ -25,6 +25,7 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { EdaLineComponent } from '@eda/components/eda-line-d3/eda-line.component';
 import { EdaContextMenuComponent } from '@eda/shared/components/shared-components.index';
 import { DialogModule } from 'primeng/dialog';  // <--- import PrimeNG module
+import { currentAppLocale } from '@eda/plugins/datasource-plugins/plugin-form.service';
 
 
 @Component({
@@ -49,6 +50,7 @@ import { DialogModule } from 'primeng/dialog';  // <--- import PrimeNG module
 export class EdaTableComponent implements OnInit, AfterViewInit, OnDestroy {
     @ViewChild('table', { static: false }) table: Table;
     @Input() inject: EdaTableModel;
+    @Input() panelStyleOverride?: PanelStyleOverride;
     @Output() onClick: EventEmitter<any> = new EventEmitter<any>();
 
     data: any;
@@ -56,6 +58,11 @@ export class EdaTableComponent implements OnInit, AfterViewInit, OnDestroy {
     public lodash: any = _;
     public colors = {};
     public styles = {};
+
+    // Para el pipe "number" del template (antes hardcodeado a 'es'): LOCALE_ID no es
+    // fiable en un build localizado, ver el comentario de currentAppLocale() en
+    // plugin-form.service.ts.
+    public appLocale = currentAppLocale();
 
     /** Must match GROUPED_SUBTOTAL_LEVEL_KEY in eda-blank-panel/panel-utils/grouped-subtotals-utils.ts
      *  — duplicated as a literal (not imported) so this shared/generic table component doesn't
@@ -202,8 +209,8 @@ export class EdaTableComponent implements OnInit, AfterViewInit, OnDestroy {
                 ? this.hexToRgba(panelColor, 0.5)
                 : panelColor;
             return {
-                'color': this.styleProviderService.panelFontColor.source['_value'],
-                'font-family': this.styleProviderService.panelFontFamily.source['_value'],
+                'color': this.styleProviderService.resolveContentFontColor(this.panelStyleOverride),
+                'font-family': this.styleProviderService.resolveContentFontFamily(this.panelStyleOverride),
                 'background': bg,
             };
         }
@@ -213,8 +220,8 @@ export class EdaTableComponent implements OnInit, AfterViewInit, OnDestroy {
     getTextStyle() {
         if(this.styleProviderService.pageStylesApplied.source['_value'] && Object.keys(this.styles).length === 0) {
             return {
-                'color': this.styleProviderService.panelFontColor.source['_value'],
-                'font-family': this.styleProviderService.panelFontFamily.source['_value'],
+                'color': this.styleProviderService.resolveContentFontColor(this.panelStyleOverride),
+                'font-family': this.styleProviderService.resolveContentFontFamily(this.panelStyleOverride),
             };
         }
         return;
@@ -230,6 +237,7 @@ export class EdaTableComponent implements OnInit, AfterViewInit, OnDestroy {
     public applyBandingColors(headerColor?: string, bandingColor?: string, colorEnabled?: boolean) {
         const el: HTMLElement = this.elementRef.nativeElement.querySelector('.eda-table')
                                || this.elementRef.nativeElement;
+        el.style.setProperty('--table-total-col-color', DEFAULT_TABLE_TOTAL_COLOR);
         if (colorEnabled === false) {
             el.style.setProperty('--table-header-color', '#ffffff');
             el.style.setProperty('--table-banding-color', '#ffffff');

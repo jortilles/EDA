@@ -381,7 +381,8 @@ export class SnowFlakeBuilderService extends QueryBuilderService {
       filters.forEach(f => {
         const column = this.findColumn(f.filter_table, f.filter_column);
         const colname = this.getFilterColname(column);
-        if (f.filter_type === 'not_null') {
+        // These filter types carry no values (filter_elements may be empty)
+        if (['not_null', 'not_null_nor_empty', 'null_or_empty'].includes(f.filter_type)) {
           filtersString += '\nand ' + this.filterToString(f);
         } else {
 
@@ -684,15 +685,32 @@ public filterToString(filterObject: any ) {
         filterObject.filter_type = 'not like'
         return `${colname}  ${filterObject.filter_type} '%${filterObject.filter_elements[0].value1}%' `;
       }
+      if (colType === 'date') {
+        const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+        if (dateFilter !== undefined) return dateFilter;
+      }
       return `${colname}  ${filterObject.filter_type} ${this.processFilter(filterObject.filter_elements[0].value1, colType)} `;
     case 1:
       if (filterObject.filter_type === 'not_in') { filterObject.filter_type = 'not in' }
+      if (colType === 'date') {
+        const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+        if (dateFilter !== undefined) return dateFilter;
+      }
       return `${colname}  ${filterObject.filter_type} (${this.processFilter(filterObject.filter_elements[0].value1, colType)}) `;
     case 2:
       return `${colname}  ${filterObject.filter_type}
                       ${this.processFilter(filterObject.filter_elements[0].value1, colType)} and ${this.processFilterEndRange(filterObject.filter_elements[1].value2, colType)}`;
     case 3:
       return `${colname} is not null`;
+    case 5:
+      // Empty string only makes sense for text columns
+      return colType === 'text'
+        ? `(${colname} is not null and ${colname} <> '')`
+        : `${colname} is not null`;
+    case 6:
+      return colType === 'text'
+        ? `(${colname} is null or ${colname} = '')`
+        : `${colname} is null`;
   }
 }
 
@@ -704,7 +722,8 @@ public filterToString(filterObject: any ) {
   public getFilterColname(column: any){
 
     let colname:String ;
-    if( column.computed_column == 'no' ){
+    // Columns without the flag are physical columns
+    if( column.computed_column == 'no' || !column.hasOwnProperty('computed_column') ){
       colname =  `"${column.table_id}"."${column.column_name}"` ;
     }else{
       if(column.column_type == 'numeric'){
@@ -769,7 +788,11 @@ public filterToString(filterObject: any ) {
     public getHavingColname(column: any){
       let colname:String  ;
       if( column.computed_column === 'no'  || ! column.hasOwnProperty('computed_column')   ){
-        colname =   `ROUND( ${column.aggregation_type} ("${column.table_id}"."${column.column_name}")::numeric, ${column.minimumFractionDigits})::float` ;
+        // A HAVING filter on a column outside the query's own aggregated fields carries no
+        // aggregation_type; wrapping it in an aggregate ROUND would emit "ROUND( undefined (...))".
+        colname = (!column.aggregation_type || column.aggregation_type === 'none')
+          ? `"${column.table_id}"."${column.column_name}"`
+          : `ROUND( ${column.aggregation_type} ("${column.table_id}"."${column.column_name}")::numeric, ${column.minimumFractionDigits})::float` ;
       }else{
         if(column.column_type == 'numeric'){
           colname = `ROUND(   ${column.SQLexpression}  as numeric)  , ${column.minimumFractionDigits})::float`;
@@ -802,13 +825,21 @@ public filterToString(filterObject: any ) {
         if (filterObject.filter_type === 'like') { 
           return `${colname}  ${filterObject.filter_type} '%${filterObject.filter_elements[0].value1}%' `;
         }
-        if (filterObject.filter_type === 'not_like') { 
+        if (filterObject.filter_type === 'not_like') {
           filterObject.filter_type = 'not like'
           return `${colname}  ${filterObject.filter_type} '%${filterObject.filter_elements[0].value1}%' `;
-        }        
+        }
+        if (colType === 'date') {
+          const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+          if (dateFilter !== undefined) return dateFilter;
+        }
         return `${colname}  ${filterObject.filter_type} ${this.processFilter(filterObject.filter_elements[0].value1, colType)} `;
       case 1:
         if (filterObject.filter_type === 'not_in') { filterObject.filter_type = 'not in' }
+        if (colType === 'date') {
+          const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+          if (dateFilter !== undefined) return dateFilter;
+        }
         return `${colname}  ${filterObject.filter_type} (${this.processFilter(filterObject.filter_elements[0].value1, colType)}) `;
       case 2:
         return `${colname}  ${filterObject.filter_type} 

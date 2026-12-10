@@ -9,7 +9,8 @@
         "@eda/models/*": ["app/shared/models/*"],
         "@eda/pipes/*": ["app/shared/pipes/*"],
         "@eda/shared/*": ["app/shared/*"],
-        "@eda/configs/*": ["app/config/*"]
+        "@eda/configs/*": ["app/config/*"],
+        "@eda/plugins/*": ["app/plugins/*"]
       },
       "outDir": "./dist/out-tsc",
       "sourceMap": true,
@@ -26,7 +27,8 @@
       "lib": ["es2022", "dom"],
       "useDefineForClassFields": false,
       "strict": false,
-      "strictPropertyInitialization": false
+      "strictPropertyInitialization": false,
+      "skipLibCheck": true
     },
     "angularCompilerOptions": {
       "strictTemplates": true,
@@ -38,4 +40,3 @@
       "i18nOutFormat": "xlf" // ✅ Especifica el formato de exportación de i18n (por defecto es "xlf")
     }
 }
-  

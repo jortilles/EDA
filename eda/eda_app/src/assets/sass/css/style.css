@@ -412,6 +412,21 @@ body .ui-tree {
     z-index: 99999;
 }
 
+/* Progress text shown under the global spinner */
+.spinner-message {
+    position: fixed;
+    top: calc(52.5vh + 1rem);
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 99999;
+    padding: 0.4rem 1rem;
+    border-radius: 0.375rem;
+    background: rgba(255, 255, 255, 0.9);
+    color: #333;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
 /* DataSource Detal*/
 .fa-long-arrow-right{
     margin-left: 0px;
@@ -1951,13 +1966,18 @@ pre {
     }
 
 
-
-
-
-
 }
 
+/* p-colorPicker: degradado de saturación/brillo + tira de matiz (independiente del tamaño de pantalla) */
+.p-colorpicker-panel .p-colorpicker-color {
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(to top, #000 0%, rgba(0, 0, 0, 0) 100%), linear-gradient(to right, #fff 0%, rgba(255, 255, 255, 0) 100%) !important;
+}
 
+.p-colorpicker-panel .p-colorpicker-hue {
+    background: linear-gradient(0deg, red 0, #ff0 17%, #0f0 33%, #0ff 50%, #00f 67%, #f0f 83%, red) !important;
+}
 
 /* ====== Tooltip global (fuera de todos los layers) ====== */
 .p-tooltip .p-tooltip-text {
@@ -2087,4 +2107,37 @@ body .swal2-textarea:focus {
   border-color: var(--corporate-primary) !important;
   box-shadow: 0 0 0 2px rgba(var(--corporate-primary-rgb), 0.2) !important;
   outline: none !important;
+}
+
+/* D3 charts tooltip (treemap, bubble chart, parallel sets, scatter).
+   The div is appended by D3 outside the components, so it needs a global style.
+   Moved from assets/sass/prime-styles/custom.css, which is no longer loaded in 3.x. */
+body .d3tooltip {
+  position: absolute;
+  text-align: center;
+  cursor: pointer;
+  padding: 8px;
+  font: 12px ;
+  color: #fbfbfb;
+  background: #010913ea;
+  border: 0px;
+  border-radius: 8px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+body .d3tooltip > h6{
+  color: white;
+  font-weight: bold;
+}
+
+.d3tooltip:after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -10px;
+  border-width: 7px;
+  border-style: solid;
+  border-color: #041429cf transparent transparent transparent;
 }

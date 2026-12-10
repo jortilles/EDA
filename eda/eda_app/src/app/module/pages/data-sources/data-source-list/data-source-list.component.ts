@@ -1,4 +1,4 @@
-import { SpinnerService } from '../../../../services/shared/spinner.service';
+import { SpinnerService } from '@eda/services/shared/spinner.service';
 import { TreeNode } from 'primeng/api';
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { ActivatedRoute, Router, NavigationEnd } from '@angular/router';
@@ -8,6 +8,7 @@ import { DataSourceDetailComponent } from '../data-source-detail/data-source-det
 import { PrimengModule } from 'app/core/primeng.module';
 import { DatasourceSaveAsDialog } from '../data-source-save-as/datasource-save-as.dialog';
 import { DataSourceMapComponent } from './data-source-map/data-source-map.component';
+import { PROTECTED_MODEL_DATA_SOURCES_ARRAY } from '@eda/configs/customizable/customizable_merged';
 
 import * as _ from 'lodash';
 
@@ -54,6 +55,10 @@ export class DataSourceListComponent implements OnInit, OnDestroy {
     public deleteModelSTR = $localize`:@@deleteModel:Borrar modelo de datos`;
     public unsaved : string;
     public connectionType: string;
+
+    isProtectedDataSource(): boolean {
+        return PROTECTED_MODEL_DATA_SOURCES_ARRAY.includes(this.id);
+    }
 
 
     constructor(public dataModelService: DataSourceService,

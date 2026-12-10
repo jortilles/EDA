@@ -1,9 +1,9 @@
 import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnDestroy, OnInit, Output, ViewChild, ViewEncapsulation } from '@angular/core';
 import * as d3 from 'd3';
 import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+
 import { EdaBarlineD3 } from './eda-barline';
-import { StyleProviderService, D3TooltipService, lightenHex, darkenHex, sanitizeId, formatAxisValue, formatDeNumber, formatValueLabel, resolveLabelColor, ensureLinearGradient, initD3ResizeObserver, teardownD3Chart, computeYTickCount, measureTextWidth, measureMaxLabelWidth, truncateLabel, truncateLabelExact, roundedTipRectPath } from '@eda/services/service.index';
+import { StyleProviderService, PanelStyleOverride, D3TooltipService, lightenHex, darkenHex, sanitizeId, formatAxisValue, formatDeNumber, formatValueLabel, resolveLabelColor, applyLabelHalo, ensureLinearGradient, initD3ResizeObserver, teardownD3Chart, computeYTickCount, measureTextWidth, measureMaxLabelWidth, truncateLabel, truncateLabelExact, roundedTipRectPath, getLineDash } from '@eda/services/service.index';
 import { EdaChartLegendComponent } from '../eda-chart-legend/eda-chart-legend.component';
 
 interface BarlineSeriesBase {
@@ -40,10 +40,11 @@ const HOVER_GAP_CONTRIBUTION_CAP_PX = 12;
   templateUrl: './eda-barline.component.html',
   styleUrls: ['./eda-barline.component.css'],
   encapsulation: ViewEncapsulation.Emulated,
-  imports: [FormsModule, CommonModule, EdaChartLegendComponent]
+  imports: [FormsModule, EdaChartLegendComponent]
 })
 export class EdaBarlineComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input() inject: EdaBarlineD3;
+  @Input() panelStyleOverride?: PanelStyleOverride;
   @Output() onClick: EventEmitter<any> = new EventEmitter<any>();
   @ViewChild('svgContainer', { static: false }) svgContainer: ElementRef;
 
@@ -65,8 +66,8 @@ export class EdaBarlineComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngOnInit(): void {
     this.id = `barline_${this.inject.id}`;
-    this.chartLegend = (this.inject.compact ? false : this.inject.chartLegend) ?? true;
-    this.styleProviderService.panelFontFamily.subscribe(v => this.fontFamily = v).unsubscribe();
+    this.chartLegend = this.inject.chartLegend ?? !(this.inject.compact ?? false);
+    this.fontFamily = this.styleProviderService.resolveContentFontFamily(this.panelStyleOverride);
     this.buildSeries();
   }
 
@@ -82,7 +83,7 @@ export class EdaBarlineComponent implements OnInit, AfterViewInit, OnDestroy {
 
   /** Called by the shared chart-dialog.component.ts (unconditionally, no `?.`) on every live color edit. */
   updateChart(): void {
-    this.chartLegend = (this.inject.compact ? false : this.inject.chartLegend) ?? true;
+    this.chartLegend = this.inject.chartLegend ?? !(this.inject.compact ?? false);
     this.hiddenSeriesIndexes.clear();
     this.buildSeries();
     this.draw();
@@ -104,7 +105,10 @@ export class EdaBarlineComponent implements OnInit, AfterViewInit, OnDestroy {
         data: (ds.data || []).map((v: any) => v === null || v === undefined ? null : Number(v))
       };
       if (ds.type === 'line') {
-        const dash = Array.isArray(ds.borderDash) ? ds.borderDash.join(',') : undefined;
+        // this.inject.lineStyle (dialog-configurable) is the real source of truth; the dataset's
+        // own borderDash is only a fallback for a saved config predating that field.
+        const configuredDash = getLineDash(this.inject.lineStyle);
+        const dash = configuredDash ?? (Array.isArray(ds.borderDash) ? ds.borderDash.join(',') : undefined);
         this.lineSeries.push({ ...entry, dash });
       } else {
         this.barSeries.push(entry);
@@ -251,21 +255,37 @@ export class EdaBarlineComponent implements OnInit, AfterViewInit, OnDestroy {
 
     const tickCount = computeYTickCount(height);
 
+    // Compact mode still respects an explicitly-set show* flag (true or false) instead of always
+    // hiding it - same convention as eda-bar-d3's vertical case. Only the absence of an explicit
+    // value falls back to "hidden while compact" / "shown while not".
+    const showGrid = this.inject.showGridLines ?? !compact;
+    const showCompactValueNumbers = compact && this.inject.showGridLines === true;
+    // Same OR as eda-bar-d3's vertical case: any of the three explicitly-true flags earns the
+    // compact category axis its 18px of bottom margin - showXAxis/showXAxisLabels then decide,
+    // independently, whether that axis' domain line and its tick labels actually render (below).
+    const showCompactCategoryAxis = compact && (this.inject.showGridLines === true || this.inject.showXAxis === true || this.inject.showXAxisLabels === true);
+    const showCompactLabels = compact && (this.inject.showLabels || this.inject.showLabelsPercent);
+
     let leftMargin = 8;
     let rightMargin = 20;
-    if (!compact) {
+    if (!compact || showGrid) {
       const probeScale = d3.scaleLinear().domain([valueMin, valueMax]).nice();
       const tickLabels = probeScale.ticks(tickCount).map(v => formatAxisValue(v));
       leftMargin = Math.min(Math.max(measureMaxLabelWidth(tickLabels, 11, this.fontFamily) + 16, 40), width * 0.3);
 
-      if (secondAxis) {
+      if (secondAxis && !compact) {
         const lineProbeScale = d3.scaleLinear().domain([lineValueMin, lineValueMax]).nice();
         const lineTickLabels = lineProbeScale.ticks(tickCount).map(v => formatAxisValue(v));
         rightMargin = Math.min(Math.max(measureMaxLabelWidth(lineTickLabels, 11, this.fontFamily) + 16, 40), width * 0.3);
       }
     }
     const margin = compact
-      ? { top: 4, right: 4, bottom: 4, left: 4 }
+      ? {
+          top: showCompactLabels ? 16 : 4,
+          right: 4,
+          bottom: showCompactCategoryAxis ? 18 : 4,
+          left: showCompactValueNumbers ? leftMargin : 4,
+        }
       : { top: 16, right: rightMargin, bottom: 50, left: leftMargin };
     const innerWidth = Math.max(width - margin.left - margin.right, 10);
     const innerHeight = Math.max(height - margin.top - margin.bottom, 10);
@@ -287,15 +307,15 @@ export class EdaBarlineComponent implements OnInit, AfterViewInit, OnDestroy {
     // vBarGap, feeding the hover-grow's gap contribution (see hoverExtraWidth).
     const vBarGap = (categoryScale.step() - categoryScale.bandwidth()) / 2;
 
-    if (!compact) {
-      if (this.inject.showGridLines ?? true) {
-        // Grid always follows the bars' (left) axis - two overlapping grids from two different
-        // scales would just clash visually, and the bars are the chart's primary reference.
-        g.append('g')
-          .attr('class', 'eda-barline-grid')
-          .call(d3.axisLeft(valueScale).ticks(tickCount).tickSize(-innerWidth).tickFormat(() => '' as any));
-      }
+    if (!compact ? showGrid : showCompactValueNumbers) {
+      // Grid always follows the bars' (left) axis - two overlapping grids from two different
+      // scales would just clash visually, and the bars are the chart's primary reference.
+      g.append('g')
+        .attr('class', 'eda-barline-grid')
+        .call(d3.axisLeft(valueScale).ticks(tickCount).tickSize(-innerWidth).tickFormat(() => '' as any));
+    }
 
+    if (!compact) {
       const categoryAxis = d3.axisBottom(categoryScale).tickFormat((d: string) => this.truncate(d));
       const valueAxis = d3.axisLeft(valueScale).ticks(tickCount).tickFormat((v: any) => formatAxisValue(v));
 
@@ -323,9 +343,52 @@ export class EdaBarlineComponent implements OnInit, AfterViewInit, OnDestroy {
           .attr('transform', `translate(${innerWidth},0)`)
           .call(lineValueAxis as any);
       }
+    } else {
+      // Compact: a much smaller budget (see margin above), so no rotation and - for the category
+      // axis - only as many evenly-spaced labels as xAxisLabelCount asks for (0/unset = D3's own
+      // auto-skip, same idea as the full axis' footprint-based skip above but without the room to
+      // measure rotated footprints).
+      if (showCompactValueNumbers) {
+        const valueAxis = d3.axisLeft(valueScale).ticks(Math.min(tickCount, 2)).tickFormat((v: any) => formatAxisValue(v));
+        g.append('g').attr('class', 'eda-barline-axis').call(valueAxis as any);
+      }
+      if (showCompactCategoryAxis) {
+        // Same convention as eda-bar-d3's own compact category axis: showXAxis toggles the domain
+        // (baseline) and showXAxisLabels the tick labels, independently - each "on" unless
+        // explicitly set to false.
+        const categoryAxis = d3.axisBottom(categoryScale).tickSize(3).tickFormat((d: string) => this.truncate(d));
+        const catAxisG = g.append('g').attr('class', 'eda-barline-axis')
+          .attr('transform', `translate(0,${innerHeight})`).call(categoryAxis as any);
+        catAxisG.selectAll('text').style('text-anchor', 'middle');
 
-      g.selectAll('.eda-barline-axis text').style('font-family', this.fontFamily).style('font-size', '11px').style('font-weight', 500).style('fill', '#000000');
+        if (this.inject.showXAxis === false) {
+          catAxisG.select('.domain').style('display', 'none');
+        }
+
+        if (this.inject.showXAxisLabels === false) {
+          catAxisG.selectAll('.tick').style('display', 'none');
+        } else {
+          // Same fixed 3-sample default (1/4, 1/2, 3/4, never the very edges) as eda-bar-d3 -
+          // xAxisLabelCount>0 overrides it with N evenly-spaced labels (always including the
+          // first and last index).
+          const n = axisCategories.length;
+          const labelCount = this.inject.xAxisLabelCount || 0;
+          let keepIdx: Set<number>;
+          if (labelCount > 0) {
+            const count = Math.min(labelCount, n);
+            const steps = Math.max(count - 1, 1);
+            keepIdx = new Set(Array.from({ length: count }, (_, i) => Math.round((i * (n - 1)) / steps)));
+          } else {
+            keepIdx = n <= 3 ? new Set(axisCategories.map((_, i) => i)) : new Set([
+              Math.round(n * 0.25), Math.round(n * 0.5), Math.round(n * 0.75)
+            ]);
+          }
+          catAxisG.selectAll('.tick').style('display', (_: any, i: number) => keepIdx.has(i) ? null : 'none');
+        }
+      }
     }
+
+    g.selectAll('.eda-barline-axis text').style('font-family', this.fontFamily).style('font-size', '11px').style('font-weight', 500).style('fill', '#000000');
 
     const barsGroup = g.append('g').attr('class', 'eda-barline-bars');
     const labelsGroup = g.append('g').attr('class', 'eda-barline-labels');
@@ -340,7 +403,7 @@ export class EdaBarlineComponent implements OnInit, AfterViewInit, OnDestroy {
     // - color darken is left unaffected, still the one hover cue left when animation is off.
     const chartAnimOn = this.inject.chartAnimation ?? true;
     const singleBarSeries = visibleBarSeries.length === 1;
-    const showLabelsOn = (this.inject.showLabels || this.inject.showLabelsPercent) && !compact;
+    const showLabelsOn = (this.inject.showLabels || this.inject.showLabelsPercent) && (!compact || showCompactLabels);
     // Bars grow left to right, one category at a time (bar i's own growth finishes exactly when
     // bar i+1 starts) - same staggered-handoff convention as eda-bar-d3, so the whole sequence
     // always finishes in ENTRANCE_MS regardless of category count.
@@ -394,6 +457,7 @@ export class EdaBarlineComponent implements OnInit, AfterViewInit, OnDestroy {
             .attr('y', (d: any) => valueScale(d.value) + (d.value < 0 ? 14 : -6))
             .text((d: any) => this.formatLabel(d.value, this.percentOfSeries(series, d.catIdx)))
             .style('opacity', animateEntrance ? 0 : 1);
+          applyLabelHalo(labelSel, this.inject.labelBackgroundColor);
 
           // Left-to-right sequence, same as the bars: a label only fades in once its own bar has
           // finished growing.
@@ -441,12 +505,15 @@ export class EdaBarlineComponent implements OnInit, AfterViewInit, OnDestroy {
     visibleLineSeries.forEach((series, lIdx) => {
       const points: LinePoint[] = series.data.map((v, catIndex) => ({ catIndex, value: v }));
 
+      // chartLineColor is an override independent of the series' own assignedColors entry - same
+      // convention as eda-line-d3's strokeColorFor.
+      const lineColor = this.inject.chartLineColor || series.color;
       const strokePath = lineGroup.append('path')
         .datum(points)
         .attr('class', 'eda-barline-line-stroke')
         .attr('fill', 'none')
-        .attr('stroke', series.color)
-        .attr('stroke-width', 2)
+        .attr('stroke', lineColor)
+        .attr('stroke-width', this.inject.lineWidth ?? 2)
         .style('pointer-events', 'none')
         .attr('d', lineGen(points));
 
@@ -494,7 +561,7 @@ export class EdaBarlineComponent implements OnInit, AfterViewInit, OnDestroy {
         .attr('cx', (d: LinePoint) => xForCategoryCenter(d.catIndex))
         .attr('cy', (d: LinePoint) => lineValueScale(d.value as number))
         .attr('r', animateEntrance && showDots ? 0 : baseRadius)
-        .style('fill', series.color)
+        .style('fill', lineColor)
         .style('pointer-events', 'none');
 
       // Pop each dot in right as the (right-to-left) sweep reaches its x position, same sequence
@@ -522,12 +589,13 @@ export class EdaBarlineComponent implements OnInit, AfterViewInit, OnDestroy {
           .style('font-size', '11px')
           .style('font-weight', 'bold')
           .style('font-family', this.fontFamily)
-          .style('fill', resolveLabelColor(this.inject.labelColorMode, this.inject.labelCustomColor, series.color))
+          .style('fill', resolveLabelColor(this.inject.labelColorMode, this.inject.labelCustomColor, lineColor))
           .style('pointer-events', 'none')
           .attr('x', (d: any) => xForCategoryCenter(d.catIndex))
           .attr('y', (d: any) => lineValueScale(d.value as number) - 10)
           .text((d: any) => this.formatLabel(d.value as number, this.percentOfSeries(series, d.catIndex)))
           .style('opacity', animateEntrance ? 0 : 1);
+        applyLabelHalo(lineLabelSel, this.inject.labelBackgroundColor);
 
         if (animateEntrance) {
           const LABEL_FADE_MS = 200;
@@ -542,16 +610,16 @@ export class EdaBarlineComponent implements OnInit, AfterViewInit, OnDestroy {
         .on('mouseover', (event: any, d: LinePoint) => {
           const dot = d3.select(event.currentTarget).select('.eda-barline-point-dot');
           dot.interrupt('color').transition('color').duration(HOVER_MS)
-            .style('fill', darkenHex(series.color, 40));
+            .style('fill', darkenHex(lineColor, 40));
           if (chartAnimOn) {
             dot.interrupt('grow').transition('grow').duration(HOVER_MS).attr('r', 6);
           }
-          this.tooltipService.show(event, this.tooltipHtml(series.label, this.categories[d.catIndex], d.value as number, series.color), 'eda-barline-tooltip', TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y, true);
+          this.tooltipService.show(event, this.tooltipHtml(series.label, this.categories[d.catIndex], d.value as number, lineColor), 'eda-barline-tooltip', TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y, true);
         })
         .on('mousemove', (event: any) => this.tooltipService.move(event, TOOLTIP_OFFSET_X, TOOLTIP_OFFSET_Y, true))
         .on('mouseout', (event: any) => {
           const dot = d3.select(event.currentTarget).select('.eda-barline-point-dot');
-          dot.interrupt('color').transition('color').duration(HOVER_MS).style('fill', series.color);
+          dot.interrupt('color').transition('color').duration(HOVER_MS).style('fill', lineColor);
           if (chartAnimOn) {
             dot.interrupt('grow').transition('grow').duration(HOVER_MS).attr('r', showDots ? 3.5 : 0);
           }

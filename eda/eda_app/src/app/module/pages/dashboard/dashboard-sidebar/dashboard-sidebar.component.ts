@@ -1,4 +1,5 @@
 import { AfterViewInit, ApplicationRef, Component, EventEmitter, inject, Input, Output, ViewChild } from "@angular/core";
+import { animate, style, transition, trigger } from "@angular/animations";
 import { FormsModule } from "@angular/forms";
 import { OverlayModule } from "primeng/overlay";
 import { OverlayPanel, OverlayPanelModule } from "primeng/overlaypanel";
@@ -13,22 +14,25 @@ import html2canvas from 'html2canvas';
 import Swal from 'sweetalert2';
 import { DashboardSidebarService } from "@eda/services/shared/dashboard-sidebar.service";
 import { ExposeMethod } from "@eda/shared/decorators/expose-method.decorator";
-import { IconComponent } from "../../../../shared/components/icon/icon.component";
+import { IconComponent } from "@eda/shared/components/icon/icon.component";
 import { FocusOnShowDirective } from "@eda/shared/directives/autofocus.directive";
 import * as _ from 'lodash';
 import { CdkDragDrop, DragDropModule, moveItemInArray } from '@angular/cdk/drag-drop';
 
 // Sidebar imports
-import { DashboardSaveAsDialog } from "../../../components/dashboard-save-as/dashboard-save-as.dialog";
-import { DashboardEditStyleDialog } from "../../../components/dashboard-edit-style/dashboard-edit-style.dialog";
-import { DashboardCustomActionDialog } from "../../../components/dashboard-custom-action/dashboard-custom-action.dialog";
+import { DashboardSaveAsDialog } from "@eda/components/dashboard-save-as/dashboard-save-as.dialog";
+import { DashboardEditStyleDialog } from "@eda/components/dashboard-edit-style/dashboard-edit-style.dialog";
+import { DashboardCustomActionDialog } from "@eda/components/dashboard-custom-action/dashboard-custom-action.dialog";
 import { DashboardTagModal } from "../dashboard-tag/dashboard-tag.modal";
-import { DashboardMailConfigModal } from "../../../components/dashboard-mail-config/dashboard-mail-config.modal";
-import { ImportPanelDialog } from "../../../components/import-panel/import-panel.dialog";
-import { DependentFilters } from "../../../components/dependent-filters/dependent-filters.component";
-import { DashboardVisibleModal } from "../../../components/dashboard-visible/dashboard-visible.modal";
-import { GlobalFilterDialogComponent } from "../../../pages/dashboard/global-filter-dialog/global-filter-dialog.component";
+import { DashboardMailConfigModal } from "@eda/components/dashboard-mail-config/dashboard-mail-config.modal";
+import { ImportPanelDialog } from "@eda/components/import-panel/import-panel.dialog";
+import { DependentFilters } from "@eda/components/dependent-filters/dependent-filters.component";
+import { DashboardVisibleModal } from "@eda/components/dashboard-visible/dashboard-visible.modal";
+import { GlobalFilterDialogComponent } from "../global-filter-dialog/global-filter-dialog.component";
 import { GlobalFilterComponent } from "@eda/components/global-filter/global-filter.component";
+import { SHOW_CUSTOM_ACTION, SHOW_ZOOM_IN_SIDEBAR, PRIVATE_EDITION_ACTIVATED } from "@eda/configs/customizable/customizable_merged";
+import { ZoomSdaComponent } from "../zoom-control/zoom.component";
+
 
 const STANDALONE_COMPONENTS = [
     DashboardSaveAsDialog,
@@ -40,8 +44,9 @@ const STANDALONE_COMPONENTS = [
     ImportPanelDialog,
     DependentFilters,
     GlobalFilterDialogComponent,
-    GlobalFilterComponent
-] 
+    GlobalFilterComponent,
+    ZoomSdaComponent
+]
 
 const ANGULAR_MODULES = [
   OverlayModule,
@@ -58,6 +63,18 @@ const ANGULAR_MODULES = [
   imports: [ STANDALONE_COMPONENTS, ANGULAR_MODULES],
   styleUrl: './dashboard-sidebar.component.css',
   templateUrl: './dashboard-sidebar.component.html',
+  animations: [
+    trigger('slideDown', [
+      transition(':enter', [
+        style({ height: 0, opacity: 0, overflow: 'hidden' }),
+        animate('220ms cubic-bezier(0.19, 1, 0.22, 1)', style({ height: '*', opacity: 1 }))
+      ]),
+      transition(':leave', [
+        style({ overflow: 'hidden' }),
+        animate('160ms ease-in', style({ height: 0, opacity: 0 }))
+      ])
+    ])
+  ],
   styles: `
     .overlay-backdrop {
         position: fixed;
@@ -109,7 +126,7 @@ export class DashboardSidebarComponent implements AfterViewInit {
   clickFiltersEnabled: boolean = true;
   clickPanelLockButton: boolean = true;
   clickPanelAnimationsButton: boolean = true;
-  onlyIcanEdit: boolean = true; // Only I can edit, but I can save as
+  onlyIcanEdit: boolean = PRIVATE_EDITION_ACTIVATED; // Only I can edit, but I can save as
   isReadOnly: boolean = false; // this is a read-only dashboard
   isEditable: boolean = false; // can edit the dashboard
   mostrarOpciones = false;
@@ -121,6 +138,11 @@ export class DashboardSidebarComponent implements AfterViewInit {
   isDependentFiltersVisible = false;
   editingTitle: boolean = false;
   editableTitle: string = '';
+  showZoomControls: boolean = false;
+  // Set by clicking the magnifying-glass button: keeps the zoom control open even
+  // after the mouse leaves, until clicked again (plain hover never sets this).
+  zoomControlsPinned: boolean = false;
+  public readonly showZoomInSidebar = SHOW_ZOOM_IN_SIDEBAR;
 
   // Panels touched by filters removed from the sidebar during this popover session,
   // refreshed once when the popover closes instead of after every single deletion
@@ -129,10 +151,12 @@ export class DashboardSidebarComponent implements AfterViewInit {
   sidebarItems: any[] = [];
 
   ngOnInit(): void {
-    this.hayFiltros = this.dashboard.globalFilter.globalFilters.length > 0;
+    // dashboard.globalFilter is a ViewChild on the host DashboardPage — it may not have
+    // resolved yet if the sidebar's own ngOnInit runs before the parent's view finishes.
+    this.hayFiltros = (this.dashboard.globalFilter?.globalFilters.length ?? 0) > 0;
     this.refreshTime = this.dashboard.dashboard.config.refreshTime || null;
     this.clickFiltersEnabled = this.dashboard.dashboard.config.clickFiltersEnabled ?? true;
-    this.onlyIcanEdit = this.dashboard.dashboard.config.onlyIcanEdit ?? true;
+    this.onlyIcanEdit = this.dashboard.dashboard.config.onlyIcanEdit ?? PRIVATE_EDITION_ACTIVATED;
     this.clickPanelLockButton = this.dashboard.dashboard.config.panelLockEnabled ?? true;
     this.clickPanelAnimationsButton = this.dashboard.dashboard.config.panelAnimationsEnabled ?? true;
     this.isReadOnly = this.isReadOnlyCheck();
@@ -222,6 +246,15 @@ export class DashboardSidebarComponent implements AfterViewInit {
         command: () => this.cleanPanelsCache()
       },
       {
+        id: 'compactPanels',
+        label: $localize`:@@dashboardSidebarCompactPanels: Compactar paneles`,
+        icon: "pi pi-th-large",
+        command: () => {
+          this.dashboard.compactPanels();
+          this.hidePopover();
+        }
+      },
+      {
         id: 'liveDashboard',
         label: $localize`:@@dashboardSidebarLiveDashboard: Live Dashboard`,
         icon: "pi pi-desktop",
@@ -280,7 +313,7 @@ export class DashboardSidebarComponent implements AfterViewInit {
           this.hidePopover();
         }
       },
-      {
+      ...(this.dashboard.dynamicFiltersAvailable() ? [{
         id: 'enableFilters',
         label: this.clickFiltersEnabled ? $localize`:@@enableFilters: Click en filtros habilitado`
           : $localize`:@@disableFilters:Click en filtros deshabilitado`,
@@ -288,7 +321,7 @@ export class DashboardSidebarComponent implements AfterViewInit {
         command: () => {
           this.toggleClickFilters();
         }
-      },
+      }] : []),
       {
         id: 'enablePanelLock',
         label: this.clickPanelLockButton ? $localize`:@@enablePanelLockButton: Bloquear los paneles`
@@ -355,7 +388,7 @@ export class DashboardSidebarComponent implements AfterViewInit {
           this.hidePopover();
         }
       },
-      {
+      ...(SHOW_CUSTOM_ACTION ? [{
         id: 'customAction',
         label: $localize`:@@dashboardSidebarCustomAction: Acción personalizada`,
         icon: "pi pi-cog",
@@ -363,7 +396,7 @@ export class DashboardSidebarComponent implements AfterViewInit {
           this.isCustomActionDialogVisible = true;
           this.hidePopover();
         }
-      },
+      }] : []),
     ]
   }
 
@@ -381,6 +414,19 @@ export class DashboardSidebarComponent implements AfterViewInit {
     this.mostrarFiltros = false;
     this.mostrarDescargas = false;
     this.flushPendingFilterRemovalRefresh();
+    this.showZoomControls = false;
+    this.zoomControlsPinned = false;
+  }
+
+  toggleZoomPin(): void {
+    this.zoomControlsPinned = !this.zoomControlsPinned;
+    this.showZoomControls = true;
+  }
+
+  onZoomAreaMouseLeave(): void {
+    if (!this.zoomControlsPinned) {
+      this.showZoomControls = false;
+    }
   }
 
   public onAddGlobalFilter(): void {
@@ -468,6 +514,7 @@ export class DashboardSidebarComponent implements AfterViewInit {
 
     this.dashboard.panels.push(panel);
     this.stylesProviderService.loadedPanels++;
+    this.dashboardService.setNotSaved(true);
     this.hidePopover();
   }
 
@@ -483,10 +530,12 @@ export class DashboardSidebarComponent implements AfterViewInit {
       resizable: true,
       dragAndDrop: true,
       fontsize: '22px',
-      color: '#000000'
+      color: '#000000',
+      backgroundColor: '#ffffff'
     });
 
     this.dashboard.panels.push(panel);
+    this.dashboardService.setNotSaved(true);
     this.hidePopover();
   }
 
@@ -505,6 +554,7 @@ export class DashboardSidebarComponent implements AfterViewInit {
     });
 
     this.dashboard.panels.push(panel);
+    this.dashboardService.setNotSaved(true);
     this.hidePopover();
   }
 
@@ -563,7 +613,7 @@ export class DashboardSidebarComponent implements AfterViewInit {
           ds,
           tag: null,
           refreshTime: null,
-          onlyIcanEdit: true,
+          onlyIcanEdit: PRIVATE_EDITION_ACTIVATED,
           author: JSON.parse(localStorage.getItem('user')).name,
           styles: this.stylesProviderService.generateDefaultStyles(),
         },
@@ -581,6 +631,8 @@ export class DashboardSidebarComponent implements AfterViewInit {
           visible: newDashboard.visible,
           tag: this.dashboard.dashboard.config.tag,
           refreshTime: (this.dashboard.refreshTime > 5) ? this.dashboard.refreshTime : this.dashboard.refreshTime ? 5 : null,
+          createdAt: res.dashboard.config.createdAt,
+          modifiedAt: new Date().toISOString(),
           mailingAlertsEnabled: this.getMailingAlertsEnabled(),
           sendViaMailConfig: this.dashboard.sendViaMailConfig,
           author: JSON.parse(localStorage.getItem('user')).name,
@@ -613,6 +665,7 @@ export class DashboardSidebarComponent implements AfterViewInit {
   public saveCustomAction(url: any) {
     this.isCustomActionDialogVisible = false;
     this.dashboard.dashboard.config.urls = url;
+    this.dashboardService.setNotSaved(true);
   }
 
   public closeStyles() {
@@ -700,12 +753,13 @@ export class DashboardSidebarComponent implements AfterViewInit {
 
   public closeTagModal(tags: any[]) {
     this.isTagModalVisible = false;
-    // Normalize tags to array of strings
-    const normalizedTags = tags ? tags.map(tag =>
-      typeof tag === 'string' ? tag : tag.value || tag.label
-    ) : [];
+    // Normalize tags to array of strings, dropping empty/null selections
+    const normalizedTags = tags ? tags
+      .map(tag => (typeof tag === 'string' ? tag : (tag?.value ?? tag?.label)))
+      .filter(tag => tag !== null && tag !== undefined && tag !== '') : [];
     this.dashboard.selectedTags = normalizedTags;
     this.dashboard.dashboard.config.tag = normalizedTags;
+    this.dashboardService.setNotSaved(true);
   }
 
   public removeDashboard() {
@@ -726,7 +780,7 @@ export class DashboardSidebarComponent implements AfterViewInit {
         try {
           await lastValueFrom(this.dashboardService.deleteDashboard(dashboardId));
 
-          // Navigate the app to EDA home
+          // Navigate the app to Edalitics home
           this.router.navigate(['/home']).then(() => {
             window.location.reload();
           });
@@ -1326,16 +1380,20 @@ export class DashboardSidebarComponent implements AfterViewInit {
 
 
   // Sidebar creation methods
+  private visibleSidebarItems() {
+    return this.sidebarItems.filter(item => item.id !== 'compactPanels' || this.dashboard.isCompactionNeeded());
+  }
+
   public indiceMasOpciones(): number {
-    return this.sidebarItems.findIndex(item => item.id === 'moreOptions');
+    return this.visibleSidebarItems().findIndex(item => item.id === 'moreOptions');
   }
 
   public itemsVisibles() {
-    return this.sidebarItems.slice(0, this.indiceMasOpciones());
+    return this.visibleSidebarItems().slice(0, this.indiceMasOpciones());
   }
 
   public itemsDesplegables() {
-    return this.sidebarItems.slice(this.indiceMasOpciones());
+    return this.visibleSidebarItems().slice(this.indiceMasOpciones());
   }
 
   public toggleOpciones() {
@@ -1483,15 +1541,24 @@ export class DashboardSidebarComponent implements AfterViewInit {
 
     // Toggle the state
     this.onlyIcanEdit = !this.onlyIcanEdit;
+    this.dashboard.dashboard.config.onlyIcanEdit = this.onlyIcanEdit;
 
     // Update label and icon based on state
     clickItem.label = this.onlyIcanEdit ? $localize`:@@onlyIcanEditTagEnable:Edición privada habilitada` : $localize`:@@onlyIcanEditTagDisable:Edición privada deshabilitada`;
     clickItem.icon = this.onlyIcanEdit ? "pi pi-check" : "pi pi-ban";
+
+    this.dashboardService.setNotSaved(true);
   }
 
   toggleDownload() {
     // Open downloads dropdown
     this.mostrarDescargas = !this.mostrarDescargas;
+  }
+
+  public onRefreshTimeInput(event: any): void {
+    this.refreshTime = (event.target as any).value;
+    this.dashboard.dashboard.config.refreshTime = this.refreshTime || null;
+    this.dashboardService.setNotSaved(true);
   }
 
   // EVENT FUNCTIONS THAT CONTROL FILTER DRAG AND DROP

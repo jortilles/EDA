@@ -1,5 +1,14 @@
 <div class="min-h-screen" id="myDashboard">
   <div class="w-full p-3 h-max" [ngStyle]="backgroundColor">
+    <!-- Dashboard options button: fixed to the viewport corner, so it stays visible and clickable -->
+    @if (!hideWheel && !dashboardMenuPlugin) {
+      <button
+        class="fixed top-4 right-4 z-30 w-9 h-9 rounded-full flex items-center justify-center bg-white shadow-md border border-gray-200 hover:shadow-lg hover:bg-gray-50 transition-shadow"
+        [ngStyle]="{color: reportTitle?.color}" (click)="showSidebar($event)"
+        i18n-title="@@dashboardOptionsButtonTitle" title="Opciones del dashboard">
+        <i class="pi pi-ellipsis-v"></i>
+      </button>
+    }
     <div class="dashboard-export-header">
 
 
@@ -16,15 +25,17 @@
             class="w-full max-w-md px-3 py-2 bg-gray-100 rounded-md cursor-auto focus:outline-none focus:ring-2 focus:ring-[#00bcd4]">
           }
         </div>
-        @if(!hideWheel){
-          <button class="w-6 h-6 rounded-full flex items-center justify-center ml-2 " [ngStyle]="reportTitle" (click)="showSidebar($event)">
-            <i class="pi pi-ellipsis-v"></i>
-          </button>
+        @if(!hideWheel && dashboardMenuPlugin){
+          <!-- Component plugin: replaces the default three-dot menu with a fork's own dashboard toolbar -->
+          <ng-container *ngComponentOutlet="dashboardMenuPlugin.component; inputs: {dashboard: this}"></ng-container>
         }
       </div>
 
       <!-- Filters Section -->
-      <div class="relative">
+      <div class="relative flow-root">
+        @if (!showZoomInSidebar) {
+          <zoom-control [dashboard]="this"></zoom-control>
+        }
         <app-v2-global-filter #globalFilter [dashboard]="this"></app-v2-global-filter>
 
         @if (notSaved) {
@@ -33,6 +44,7 @@
           </div>
         }
       </div>
+
     </div>
 
 
@@ -43,11 +55,15 @@
           @for (panel of panels; track panel) {
           <gridster-item class="gridster-item" [item]="panel" [dragAndDrop]="panel.dragAndDrop"
             [resizable]="panel.resizable" [ngStyle]="gridsterItemStyle"
-            [class.mobile-table-panel]="isTablePanel(panel)">
+            [class.mobile-table-panel]="isTablePanel(panel)"
+            [class.background-transparent]="panel.type === 1 && panel.backgroundTransparent"
+            [class.panel-filter-highlight]="hoveredFilterPanelIds.includes(panel.id)"
+            [class.panel-filter-dimmed]="isFilterHoverActive && !hoveredFilterPanelIds.includes(panel.id)">
 
               @if (panel.type===0) {
                 <eda-blank-panel #edaPanel [dashboard]="this" [panel]="panel" [inject]="injectEdaPanel" [panelContent]="panelContent" [panelText]="panelTitle"
                   (remove)="onRemovePanel($event)" (action)="onPanelAction($event)" (duplicate)="onDuplicatePanel($event)"
+                  (rootTableFirstSet)="onNewPanelRootTableSet($event, panel)" (rootTableCleared)="onNewPanelRootTableCleared(panel)"
                   [availableChatGpt]="availableChatGpt">
                 </eda-blank-panel>
               }

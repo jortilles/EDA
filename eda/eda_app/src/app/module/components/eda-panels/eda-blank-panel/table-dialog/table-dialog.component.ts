@@ -8,14 +8,14 @@ import { PanelChart } from '../panel-charts/panel-chart';
 import { PanelChartComponent } from '../panel-charts/panel-chart.component';
 import { ChartConfig } from '../panel-charts/chart-configuration-models/chart-config';
 import { StyleProviderService, SpinnerService } from '@eda/services/service.index';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { EdaDialog2Component } from '@eda/shared/components/shared-components.index';
 import { MenubarModule } from 'primeng/menubar';
 import { TableGradientDialogComponent } from './gradient-dialog/gradient-dialog.component';
 import { PredictionDialogComponent, PredictionConfig, QueryColumn } from '../prediction-dialog/prediction-dialog.component';
 import { QueryUtils } from '../panel-utils/query-utils';
-import { DEFAULT_TABLE_HEADER_COLOR, DEFAULT_TABLE_BANDING_COLOR } from '@eda/configs/customizable/customizable_default';
+import { DEFAULT_TABLE_HEADER_COLOR, DEFAULT_TABLE_BANDING_COLOR } from '@eda/configs/customizable/customizable_merged';
 import { ColorPickerModule } from 'primeng/colorpicker';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
@@ -26,7 +26,7 @@ import { resolveFieldDisplayName } from '../panel-utils/grouped-subtotals-utils'
   selector: 'app-table-dialog',
   templateUrl: './table-dialog.component.html',
   styleUrls: ['../../../../../../assets/sass/eda-styles/components/table-dialog.component.css'],
-  imports: [CommonModule, FormsModule, EdaDialog2Component, MenubarModule, TableGradientDialogComponent, PanelChartComponent, PredictionDialogComponent, ColorPickerModule, MultiSelectModule, ProgressSpinnerModule]
+  imports: [FormsModule, EdaDialog2Component, MenubarModule, TableGradientDialogComponent, PanelChartComponent, PredictionDialogComponent, ColorPickerModule, MultiSelectModule, ProgressSpinnerModule]
 })
 
 export class TableDialogComponent{
@@ -52,6 +52,7 @@ export class TableDialogComponent{
   public cols: Array<any> = [];
   public styles = [];
   public noRepetitions : boolean = false;
+  public hidePaginator : boolean = false;
   public negativeNumbers : boolean = false;
   public ordering: Array<any> = [];
   public crossSortOrder: string = 'alphabetical';
@@ -135,6 +136,7 @@ export class TableDialogComponent{
       this.sortedSerie = config.sortedSerie;
       this.sortedColumn = config.sortedColumn;
       this.noRepetitions = config.noRepetitions;
+      this.hidePaginator = config.hidePaginator || false;
       this.ordering = config.ordering;
       this.negativeNumbers = config.negativeNumbers;
       this.crossSortOrder = config.crossSortOrder || 'alphabetical';
@@ -263,6 +265,14 @@ export class TableDialogComponent{
     // currentConfig.noRepetitions = !currentConfig.negativeNumbers;
 
     this.setItems();
+  }
+
+  public toggleHidePaginator() {
+
+    const currentConfig = this.myPanelChartComponent.currentConfig;
+    currentConfig.hidePaginator = !currentConfig.hidePaginator;
+    this.hidePaginator = currentConfig.hidePaginator;
+    this.myPanelChartComponent.markDirty();
   }
 
   public noNegativeNumbers() {
@@ -542,7 +552,7 @@ export class TableDialogComponent{
       this.col_subtotals, this.col_totals, this.row_totals, this.trend, sortedSerie, sortedColumn, styles,
       this.noRepetitions, this.negativeNumbers, this.ordering, this.crossSortOrder,
       this.headerColor, this.bandingColor, this.colorEnabled,
-      this.groupBySubtotalColumns);
+      this.groupBySubtotalColumns, undefined, this.hidePaginator);
 
     // Apply prediction changes to the dashboard only on confirm
     const panelID = this.controller?.params?.panelId;

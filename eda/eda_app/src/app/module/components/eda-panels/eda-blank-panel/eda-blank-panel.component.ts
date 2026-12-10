@@ -1,5 +1,5 @@
 // Angular
-import { Component, Input, Output, EventEmitter, ViewChild, OnInit, inject, computed, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, ElementRef, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, Output, EventEmitter, ViewChild, OnInit, OnChanges, AfterViewChecked, SimpleChanges, inject, computed, CUSTOM_ELEMENTS_SCHEMA, ChangeDetectorRef, ElementRef, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule, NgClass } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, UntypedFormBuilder, UntypedFormGroup, Validators } from '@angular/forms';
 import { DragDropModule, CdkDrag, CdkDragDrop, moveItemInArray, transferArrayItem, copyArrayItem } from '@angular/cdk/drag-drop';
@@ -9,13 +9,15 @@ import * as _ from 'lodash';
 import Swal from 'sweetalert2';
 // PrimeNG
 import { ButtonModule } from 'primeng/button';
-import { DropdownModule } from 'primeng/dropdown';
+import { Dropdown, DropdownModule } from 'primeng/dropdown';
 import { TooltipModule } from 'primeng/tooltip';
 import { ConfirmationService, SharedModule } from 'primeng/api';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TreeModule } from 'primeng/tree';
 // Eda config
-import { AGG_TYPES, NULL_VALUE, EMPTY_VALUE, SHOW_LOCK_IN_PANEL_HEADER, SHOW_HIDDEN_FIELDS_BUTTON, SHOW_HIDDEN_FIELDS_BUTTON_ADMIN_ONLY } from '@eda/configs/customizable/customizable_default';
+import { AGG_TYPES, NULL_VALUE, EMPTY_VALUE, SHOW_LOCK_IN_PANEL_HEADER, SHOW_HIDDEN_FIELDS_BUTTON, SHOW_HIDDEN_FIELDS_BUTTON_ADMIN_ONLY, ALLOWED_QUERY_MODES, SHOW_WHAT_IF, ALLOWED_JOIN_TYPES, KPI_CONFIG } from '@eda/configs/customizable/customizable_merged';
+import { resolveQueryMode } from '@eda/shared/utils/query-mode.util';
+
 import {Column, EdaPanel, InjectEdaPanel } from '@eda/models/model.index';
 
 import { PanelChart } from './panel-charts/panel-chart';
@@ -23,18 +25,18 @@ import { PanelOptions } from './panel-utils/panel-menu-options';
 import { TableConfig } from './panel-charts/chart-configuration-models/table-config';
 import { ChartConfig } from './panel-charts/chart-configuration-models/chart-config';
 import { KpiConfig } from './panel-charts/chart-configuration-models/kpi-config';
-import { KpiDeviationConfig } from './panel-charts/chart-configuration-models/kpi-deviation-config';
 import { DynamicTextConfig } from './panel-charts/chart-configuration-models/dynamicText-config';
 import { LinkedDashboardProps } from '@eda/components/eda-panels/eda-blank-panel/link-dashboards/link-dashboard-props';
 // Eda Services
-import { EdaChartType, FilterType, OrdenationType} from '@eda/services/service.index';
+import { EdaChartType, FilterType, OrdenationType, StyleProviderService, PanelStyleOverride } from '@eda/services/service.index';
 import { DashboardService, ChartUtilsService, AlertService, SpinnerService, FileUtiles, QueryBuilderService, UserService } from '@eda/services/service.index';
-import { GroupService } from '../../../../services/api/group.service';
+import { GroupService } from '@eda/services/api/group.service';
 import { QueryService } from '@eda/services/api/query.service';
 import { IaFormStateService } from '@eda/services/shared/IaFormState.service'; 
 
 // Standalone components
 import { EdaDialog2Component, EdaDialogController, EdaContextMenu, EdaDialogCloseEvent, EdaContextMenuComponent, CodeEditorComponent} from '@eda/shared/components/shared-components.index';
+import { rangeDateFormats } from '@eda/shared/components/date-picker/date-picker.index';
 import { FocusOnShowDirective } from '@eda/shared/directives/autofocus.directive';
 import { EdaInputText } from '@eda/shared/components/eda-input/eda-input-text';
 import { PanelChartComponent } from './panel-charts/panel-chart.component';
@@ -81,6 +83,7 @@ import { dynamicTextDialogComponent } from '@eda/components/component.index';
 import { TableDialogComponent } from '@eda/components/component.index';
 import { TableGradientDialogComponent } from '@eda/components/component.index';
 import { KpiEditDialogComponent } from '@eda/components/component.index';
+import { PanelEditStyleDialogComponent } from './panel-edit-style-dialog/panel-edit-style-dialog.component';
 import { CategoryChartType, getChartCategoryValues } from './panel-charts/chart-category-values.util';
 import { resultColumnKey } from '@eda/services/utils/result-column-key';
 export interface IPanelAction {
@@ -107,8 +110,15 @@ const STANDALONE_COMPONENTS = [
     PanelChartComponent, EdaContextMenuComponent, FilterMapperDialog, ColumnDialogComponent, FilterDialogComponent, LinkDashboardsComponent,
     DragDropComponent, ChartTypeSelectorDialogComponent, SourceFieldsDialogComponent,
     IconComponent, FocusOnShowDirective, PromptComponent,
-    FilterAndOrDialogComponent, CodeEditorComponent, ClickFilterConfigDialog,
+    FilterAndOrDialogComponent, CodeEditorComponent, ClickFilterConfigDialog, PanelEditStyleDialogComponent,
 ]
+// Label for each possible query mode value. Not client-configurable — ALLOWED_QUERY_MODES (customizable_default.ts) decides which values are enabled and in what order.
+export const QUERY_MODE_LABELS: any[] = [
+    { label: $localize`:@@PanelModeSelectorEDA:Modo EDA`, value: 'EDA' },
+    { label: $localize`:@@PanelModeSelectorSQL:Modo SQL`, value: 'SQL' },
+    { label: $localize`:@@PanelModeSelectorTree:Modo Árbol`, value: 'TREE' },
+]
+
 @Component({
     standalone: true,
     imports : [ STANDALONE_COMPONENTS,PRIMENG_MODULES, ANGULAR_MODULES, DIALOGS_COMPONENTS],
@@ -118,7 +128,7 @@ const STANDALONE_COMPONENTS = [
     styleUrls: ['./eda-blank-panel.component.css'],
     changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class EdaBlankPanelComponent implements OnInit {
+export class EdaBlankPanelComponent implements OnInit, OnChanges, AfterViewChecked {
     /** Reference to the dashboard root element (used for image capture during Excel export) */
     public elRef = inject(ElementRef);
 
@@ -131,6 +141,9 @@ export class EdaBlankPanelComponent implements OnInit {
 
     @Input() panelContent: any = {};
     @Input() panelText: any;
+    /** panelContent/panelText merged with panel.styleOverride, without mutating the shared global objects. */
+    public effectivePanelContent: any = {};
+    public effectivePanelText: any = {};
     @Input() dashboard: DashboardPage;
     @Input() panel: EdaPanel;
     @Input() inject: InjectEdaPanel;
@@ -139,6 +152,8 @@ export class EdaBlankPanelComponent implements OnInit {
     @Output() duplicate: EventEmitter<any> = new EventEmitter();
     @Output() action: EventEmitter<IPanelAction> = new EventEmitter<IPanelAction>();
     @Output() panelConfigChanged: EventEmitter<any> = new EventEmitter<IPanelAction>();
+    @Output() rootTableFirstSet: EventEmitter<string> = new EventEmitter<string>();
+    @Output() rootTableCleared: EventEmitter<void> = new EventEmitter<void>();
 
     /** Properties injected into the dialog with chart-specific properties. */
     public configController: EdaDialogController;
@@ -154,6 +169,7 @@ export class EdaBlankPanelComponent implements OnInit {
     public mapCoordController: EdaDialogController;
     public kpiController: EdaDialogController;
     public dynamicTextController: EdaDialogController;
+    public panelStyleController: EdaDialogController;
     public linkDashboardController: EdaDialogController;
     public treeTableController: EdaDialogController;
     public contextMenu: EdaContextMenu;
@@ -217,8 +233,12 @@ export class EdaBlankPanelComponent implements OnInit {
     public draggResultSorting: string = $localize`:@@draggFilters:Arrastre aquí los atributos sobre los que quiere ordenar`;
     public ptooltipSQLmode: string = $localize`:@@sqlTooltip:Al cambiar de modo perderás la configuración de la consulta actual`;
     public ptooltipViewQuery: string = $localize`:@@ptooltipViewQuery:Ver consulta SQL`
+    public ptooltipOrderByControl: string = $localize`:@@ptooltipOrderByControl:Arrastra aquí los atributos por los que quieres ordenar los resultados y colócalos en el orden que prefieras. En cada uno puedes elegir ascendente (ASC), descendente (DESC) o dejarlo sin indicar.`
     public aggregationText: string = $localize`:@@aggregationText:Agregación`;
     public textBetween: string = $localize`:@@textBetween:Entre`
+    public yesText: string = $localize`:@@si:Si`;
+    public noText: string = $localize`:@@no:No`;
+    public emptyStringString: string = $localize`:@@emptyStringTxt:Vacío`
     /** Query Variables */
     public tables: any[] = [];
     public tablesToShow: any[] = [];
@@ -234,13 +254,16 @@ export class EdaBlankPanelComponent implements OnInit {
     public queryLimit: number = 5000; // 5.000 by default
     public groupByEnabled: boolean = true;
     public dynamicFilters: boolean = true;
+    public dynamicFiltersAvailable: boolean; // True when the dashboard has at least one EDA panel. Set in ngOnInit.
 
-    public queryModes: any[] = [
-        { label: $localize`:@@PanelModeSelectorEDA:Modo EDA`, value: 'EDA' },
-        { label: $localize`:@@PanelModeSelectorSQL:Modo SQL`, value: 'SQL' },
-        { label: $localize`:@@PanelModeSelectorTree:Modo Árbol`, value: 'EDA2' }
-    ];
-    public selectedQueryMode: string = 'EDA';
+    public queryModes: any[] = ALLOWED_QUERY_MODES.map(v => QUERY_MODE_LABELS.find(l => l.value === v));
+
+    public selectedQueryMode: string = ALLOWED_QUERY_MODES[0];
+
+    /** Keeps PrimeNG's keyboard focus on the selected mode so it doesn't look like two modes are selected. */
+    public syncQueryModeFocus(dropdown: Dropdown): void {
+        dropdown.focusedOptionIndex.set(dropdown.findSelectedOptionIndex());
+    }
 
     // Depreacted use selectedQueryMode instead of
     // public modeSQL: boolean;
@@ -286,9 +309,9 @@ export class EdaBlankPanelComponent implements OnInit {
         { icon: 'pi pi-align-left', label: 'Left', joinType: 'left' },
         { icon: 'pi pi-align-center', label: 'Inner', joinType: 'inner' },
         { icon: 'pi pi-align-right', label: 'Right', joinType: 'right' }
-    ];
+    ].filter(option => ALLOWED_JOIN_TYPES.includes(option.joinType));
 
-    public joinType = this.joinTypeOptions[1].joinType; // default init in Inner
+    public joinType = (this.joinTypeOptions.find(o => o.joinType === 'inner') ?? this.joinTypeOptions[0])?.joinType; // default init in Inner, or first allowed type
 
     
     /**panel chart component configuration */
@@ -346,6 +369,7 @@ export class EdaBlankPanelComponent implements OnInit {
         public dashboardService: DashboardService,
         public queryService: QueryService,
         public chartUtils: ChartUtilsService,
+        public styleProviderService: StyleProviderService,
         public alertService: AlertService,
         public spinnerService: SpinnerService,
         public groupService: GroupService,
@@ -387,7 +411,9 @@ export class EdaBlankPanelComponent implements OnInit {
     async ngOnInit() {
         this.index = 0;
         this.readonly = this.panel.readonly;
+        this.dynamicFiltersAvailable = this.dashboard.dynamicFiltersAvailable();
         if (this.panel.description === undefined) this.panel.description = '';
+        this.recomputeEffectiveStyles();
 
         await this.setTablesData();
 
@@ -396,17 +422,12 @@ export class EdaBlankPanelComponent implements OnInit {
             try {
                 const contentQuery = this.panel.content.query;
 
-                // Ensure compatibility with legacy dashboards where queryMode is not provided.
+                // resolveQueryMode ensures compatibility with legacy dashboards where queryMode is not provided.
                 const modeSQL = contentQuery.query.modeSQL;
-                let queryMode = contentQuery.query.queryMode;
+                const queryMode = contentQuery.query.queryMode;
+                this.selectedQueryMode = resolveQueryMode(queryMode, modeSQL);
 
-                if (!queryMode) {
-                    queryMode = modeSQL ? 'SQL' : 'EDA';
-                }
-
-                this.selectedQueryMode = queryMode;
-
-                if (queryMode == 'EDA2') {
+                if (this.selectedQueryMode == 'TREE') {
                     this.rootTable = contentQuery.query.rootTable;
                 }
 
@@ -414,7 +435,10 @@ export class EdaBlankPanelComponent implements OnInit {
 
             if (modeSQL || queryMode == 'SQL') {
                 this.currentSQLQuery = contentQuery.query.SQLexpression;
-                this.sqlOriginTable = this.sqlOriginTables.find(t => t.value === contentQuery.query.fields[0].table_id);
+                // Fields may arrive empty (saved that way, or stripped by the server for tables
+                // forbidden to the user); only resolve the origin table when a first field exists.
+                const firstField = contentQuery.query.fields?.[0];
+                this.sqlOriginTable = firstField ? this.sqlOriginTables.find(t => t.value === firstField.table_id) : undefined;
                 this.cdr.detectChanges();
             }
             this.loadChartsData(this.panel.content);
@@ -444,6 +468,46 @@ export class EdaBlankPanelComponent implements OnInit {
     public openContextMenu(event: MouseEvent): void {
         this.contextMenu.contextMenuItems = PanelOptions.generateMenu(this);
         this.contextMenu.showContextMenu(event);
+    }
+
+    ngOnChanges(changes: SimpleChanges): void {
+        // panelContent/panelText are the shared global style objects (dashboard.page.ts assignStyles());
+        // re-merge with this panel's own override whenever the global style changes.
+        if ((changes.panelContent || changes.panelText) && this.panel) {
+            this.recomputeEffectiveStyles();
+        }
+    }
+
+    /** Merges panelContent/panelText (global, shared by reference across every panel) with
+     * panel.styleOverride, without mutating the shared objects. */
+    public recomputeEffectiveStyles(): void {
+        const override = this.panel?.styleOverride;
+
+        this.effectivePanelContent = {
+            ...this.panelContent,
+            background: this.styleProviderService.resolvePanelColor(override),
+        };
+
+        const align = this.styleProviderService.resolvePanelTitleAlign(override);
+        this.effectivePanelText = {
+            ...this.panelText,
+            color: this.styleProviderService.resolvePanelTitleFontColor(override),
+            'font-family': this.styleProviderService.resolvePanelTitleFontFamily(override),
+            'font-size': (20 + this.styleProviderService.resolvePanelTitleFontSize(override) * 3) + 'px',
+            'justify-content': align === 'center' ? 'center' : align === 'flex-end' ? 'right' : 'flex-start',
+        };
+    }
+
+    public onClosePanelStyleProperties(event: EdaDialogCloseEvent, response: PanelStyleOverride | null): void {
+        if (event !== EdaDialogCloseEvent.NONE) {
+            this.panel.styleOverride = response || undefined;
+            this.recomputeEffectiveStyles();
+            // Rebuilds panelChartConfig (new PanelChart reference) so PanelChartComponent picks up
+            // the fresh panelStyleOverride and re-creates the underlying chart/table/KPI component.
+            if (this.panel.content) this.reloadContent();
+            this.dashboardService.setNotSaved(true);
+        }
+        this.panelStyleController = undefined;
     }
 
     /**
@@ -548,8 +612,19 @@ public tableNodeExpand(event: any): void {
     public async changeHiddenMode(): Promise<void> {
         this.showHiddenColumn = !this.showHiddenColumn;
         const selectedTable = this.getUserSelectedTable();
-        this.loadColumns(selectedTable);
+        // Reload without clearing the attribute search, then re-apply the typed text
+        PanelInteractionUtils.loadColumns(this, selectedTable);
+        this.applyColumnSearch(this.columnInput);
     }
+
+    /** Filters the attribute list by the search text, ignoring case and accents (e.g. "pub" matches "Público"). */
+    private applyColumnSearch(search: string): void {
+        if (!search) return;
+        const normalize = (text: string) => text.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+        const term = normalize(search);
+        this.columns = this.columns.filter(col => normalize(col.display_name.default).includes(term));
+    }
+    readonly showWhatIf = SHOW_WHAT_IF;
 
     isPanelLocked(): boolean {
         return (this.panel as any).dragEnabled === false;
@@ -562,6 +637,27 @@ public tableNodeExpand(event: any): void {
         panel.resizeEnabled = locked;
         this.dashboard.gridsterOptions.api?.optionsChanged();
         this.dashboardService.setNotSaved(true);
+        this.refreshKpiResizeControls();
+    }
+
+    ngAfterViewChecked(): void {
+        this.refreshKpiResizeControls();
+    }
+
+    /**
+     * forks mode only (KPI_CONFIG.USE_EDALITICS_SIZE_LOGIC === false): keeps the KPI's hover +/- resize
+     * buttons visible only while the panel is editable and unlocked.
+     */
+    private refreshKpiResizeControls(): void {
+        if (KPI_CONFIG.USE_EDALITICS_SIZE_LOGIC) return;
+        const chartType = this.panelChartConfig?.chartType;
+        if (!chartType?.startsWith('kpi')) return;
+        const instance = this.panelChart?.componentRef?.instance;
+        if (!instance?.inject) return;
+        const desired = this.isEditable() && !this.isPanelLocked();
+        if (instance.inject.showResizeControls !== desired) {
+            instance.inject.showResizeControls = desired;
+        }
     }
 
     isClickFiltersEnabled(): boolean {
@@ -703,6 +799,20 @@ public tableNodeExpand(event: any): void {
             }
             PanelInteractionUtils.handleFilters(this, panelContent.query.query); // 3. populate selectedFilters (reads dateNavState)
 
+            // panelContent.query.query.filters is the persisted snapshot — when there are no nav
+            // children, it's sent to the backend as-is (see queryToRun below), bypassing the live
+            // global filter bar entirely. Heal its joins so a filter whose join path was never
+            // resolved at save time doesn't silently drop its table from the query.
+            QueryUtils.healGlobalFilterJoins(this, panelContent.query.query.filters);
+            // Duplicated panel: skip this initial query run (the inherited global filters are
+            // still being attached asynchronously by the dashboard) — buildGlobalconfiguration
+            // triggers the real, filter-aware query run once that's done. Everything above this
+            // point still needs to run, since it builds currentQuery/navState/selectedFilters.
+            if (this.panel._isDuplicate) {
+                this.buildGlobalconfiguration(panelContent);
+                return;
+            }
+
             const hasNavChildren = this.currentQuery.some((col: any) => col.downChild);
             const baseQuery = panelContent.query;
             const queryToRun = hasNavChildren
@@ -720,7 +830,7 @@ public tableNodeExpand(event: any): void {
             const [labels, values] = response;
             
             this.chartLabels = this.chartUtils.uniqueLabels(labels);
-                this.chartData = response[1].map(item => item.map(a => {
+                this.chartData = this.chartUtils.sortByRangeOrder(response[1].map(item => item.map(a => {
                 
                         if(a === null  && NULL_VALUE != 'LEAVE_THE_NULL'){
                           return NULL_VALUE;
@@ -731,7 +841,7 @@ public tableNodeExpand(event: any): void {
                 
                         return a;
                 
-                })); // We replace nulls and empty strings with a customizable value.
+                })), this.currentQuery); // We replace nulls and empty strings with a customizable value.
             
             await this.buildGlobalconfiguration(panelContent);
             this.cdr.markForCheck();
@@ -756,7 +866,7 @@ public tableNodeExpand(event: any): void {
 
         // Only process if we are not in SQL mode or read-only mode!
         if (isEdaMode || isModeSqlDisabled) {
-            if (queryMode === 'EDA2') {
+            if (queryMode === 'TREE') {
             this.rootTable = this.tables.find(t => t.table_name === this.rootTable);
 
             for (const column of fields) {
@@ -822,6 +932,14 @@ public tableNodeExpand(event: any): void {
         const crossTableChart = this.chartTypes.find(g => g.subValue === 'crosstable');
         this.dragAndDropAvailable = !crossTableChart?.ngIf;
         this.cdr.markForCheck();
+
+        if (this.panel._isDuplicate) {
+            delete this.panel._isDuplicate;
+            // runQuery touches the panelChart ViewChild (static: false), which only
+            // resolves after ngAfterViewInit. We're still inside ngOnInit here, so defer
+            // to the next macrotask instead of failing with a silent unhandled rejection.
+            setTimeout(() => QueryUtils.runQuery(this, true));
+        }
     }
 
 
@@ -943,6 +1061,7 @@ public tableNodeExpand(event: any): void {
             } : undefined,
             groupedSubtotalsPreview: type === 'table' ? this.pendingGroupedSubtotalsPreview : undefined,
             groupedSubtotalsPreloadedLevels: type === 'table' ? this.pendingGroupedSubtotalsPreloadedLevels : undefined,
+            panelStyleOverride: this.panel.styleOverride,
         });
         this.pendingGroupedSubtotalsPreview = undefined;
         this.pendingGroupedSubtotalsPreloadedLevels = undefined;
@@ -998,6 +1117,7 @@ public tableNodeExpand(event: any): void {
                 if(borrado.value){
                     try {
                         this.changeChartType(type, subType, config);
+                        this.dashboardService.setNotSaved(true);
                         if (hadChildNav) { QueryUtils.runQuery(this, false); }
                         this.cdr.markForCheck();
                     } catch (err) {
@@ -1010,6 +1130,7 @@ public tableNodeExpand(event: any): void {
             this.closeEditarConsulta();
         } else {
             this.changeChartType(type, subType, config);
+            this.dashboardService.setNotSaved(true);
             if (hadChildNav) { QueryUtils.runQuery(this, false); }
         }
     }
@@ -1159,7 +1280,7 @@ public tableNodeExpand(event: any): void {
 
     public getUserSelectedTable(): any {
         let selectedTable: any;
-        if (this.selectedQueryMode !== 'EDA2') {
+        if (this.selectedQueryMode !== 'TREE') {
           selectedTable = this.tablesToShow.filter(table => table.table_name === this.userSelectedTable)[0];
           if (!selectedTable) selectedTable = this.tablesToShow.filter(table => table.table_name === this.userSelectedTable.split('.')[0])[0];
         } else {
@@ -1171,9 +1292,9 @@ public tableNodeExpand(event: any): void {
 
     // Filter the entity searcher based on the active query mode.
     // EDA mode (standard): filters the flat tablesToShow list.
-    // EDA2 mode (tree) with active query: recursively filters displayedTableNodes.
+    // TREE mode with active query: recursively filters displayedTableNodes.
     public onTableInputKey(event: any) {
-        if (this.selectedQueryMode === 'EDA2' && this.currentQuery.length > 0) {
+        if (this.selectedQueryMode === 'TREE' && this.currentQuery.length > 0) {
             const term = event.target.value?.toLowerCase();
             this.displayedTableNodes = term
                 ? this.filterTreeNodes(this.tableNodes, term)
@@ -1234,10 +1355,7 @@ public tableNodeExpand(event: any): void {
         if (!_.isNil(this.userSelectedTable)) {
             const selectedTable = this.getUserSelectedTable();
             PanelInteractionUtils.loadColumns(this, selectedTable) ;
-            if (event.target.value) {
-                this.columns = this.columns
-                    .filter(col => col.display_name.default.toLowerCase().includes(event.target.value.toLowerCase()));
-            }
+            this.applyColumnSearch(event.target.value);
         }
     }
 
@@ -1276,15 +1394,22 @@ public tableNodeExpand(event: any): void {
 
     public dropToResultSorting(event: CdkDragDrop<any[]>) {
 
-        console.log('event ==> ', event);
-
         if (event.previousContainer === event.container) {
             moveItemInArray(event.container.data, event.previousIndex, event.currentIndex);
         } else {
             const draggedColumn = event.previousContainer.data[event.previousIndex];
 
-            // Si no tenemos ordenation_type, añadimos 
+            // Si no tenemos ordenation_type, añadimos
             draggedColumn.ordenation_type ??= 'No';
+
+            // A column of a related table keeps its join path (same as moveItem does).
+            // Without it the API cannot join that table to sort by it, and the ORDER BY
+            // would reference a table that is not part of the query.
+            if (draggedColumn.table_id !== this.rootTable?.table_name
+                && (!draggedColumn.joins || draggedColumn.joins.length === 0)
+                && this.nodeJoins?.length) {
+                draggedColumn.joins = this.nodeJoins[this.nodeJoins.length - 1];
+            }
 
             const alreadyAdded = this.resultSortingColumns
                 .some(col => col.column_name === draggedColumn.column_name);
@@ -1297,8 +1422,6 @@ public tableNodeExpand(event: any): void {
                 );
             }
         }
-
-        console.log('resultSortingColumns: ', this.resultSortingColumns);
 
     }
 
@@ -1510,9 +1633,10 @@ public tableNodeExpand(event: any): void {
             }
 
             this.sortedFilters.push(newSortedFilter);
-            this.savePanel()
+            this.savePanel();
+            this.dashboardService.setNotSaved(true);
         }
-    }    
+    }
 
     public rebootGlobalFilter(_filter: any){
 
@@ -1540,9 +1664,10 @@ public tableNodeExpand(event: any): void {
         }
 
         this.savePanel(); // Panel setting saved
+        this.dashboardService.setNotSaved(true);
 
     }
-    
+
     /* General page functions */
     public disableBtnSave = () => this.display_v.btnSave = true;
 
@@ -1586,12 +1711,9 @@ public tableNodeExpand(event: any): void {
 
             this.currentSQLQuery = this.panelDeepCopy.query.query.SQLexpression;
 
-            const queryMode = this.panelDeepCopy.query.query.queryMode;
-            const modeSQL = this.panelDeepCopy.query.query.modeSQL;
+            this.selectedQueryMode = resolveQueryMode(this.panelDeepCopy.query.query.queryMode, this.panelDeepCopy.query.query.modeSQL);
 
-            this.selectedQueryMode = _.isNil(queryMode) ? (modeSQL ? 'SQL' : 'EDA') : queryMode;
-            
-            if(this.selectedQueryMode == 'EDA2'){
+            if(this.selectedQueryMode == 'TREE'){
                 this.rootTable = this.panelDeepCopy.rootTable;
             }
             
@@ -1621,6 +1743,9 @@ public tableNodeExpand(event: any): void {
         if (response?.family === 'live') {
             this.onCloseLiveChartProperties(event, response);
             return;
+        }
+        if (!_.isEqual(event, EdaDialogCloseEvent.NONE) && response?.panelTitle !== undefined) {
+            this.panel.title = response.panelTitle;
         }
         this.applyDialogChartConfig(event, readCustomFields(response, CUSTOM_CHART_CONFIG_FIELDS), 'chartController');
 }
@@ -1738,7 +1863,8 @@ public tableNodeExpand(event: any): void {
     public onCloseLiveChartProperties(event, response): void {
         if (_.isEqual(event, EdaDialogCloseEvent.NONE)) { this.chartController = undefined; this.cdr.markForCheck(); return; }
 
-        const { family, chartType, ...patch } = response ?? {};
+        const { family, chartType, panelTitle, ...patch } = response ?? {};
+        if (panelTitle !== undefined) this.panel.title = panelTitle;
         if (EdaBlankPanelComponent.RECOLOR_CHART_TYPES.includes(chartType)) {
             const chartValues = getChartCategoryValues(chartType, this.panelChart.componentRef.instance);
             patch.assignedColors = this.recolorLegacyAssignedColors(chartValues, response);
@@ -1787,15 +1913,27 @@ public tableNodeExpand(event: any): void {
                 backgroundColor: response.backgroundColor || '',
                 kpiColor: response.kpiColor || '',
                 prefixImage: response.prefixImage || '',
-                modifiedFontPoints: response.modifiedFontPoints || 0,
+                sufix: response.sufix || '',
+                valueFontScale: response.valueFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE,
                 alertLimits: response.alerts || [],
+                roundedBars: response.roundedBars ?? true,
+                imageScale: response.imageScale,
+                sufixFontScale: response.sufixFontScale,
+                auxFontScale: response.auxFontScale,
+                deltaFontScale: response.deltaFontScale,
             };
-            const config = new ChartConfig(new KpiDeviationConfig({
+            const config = new ChartConfig(new KpiConfig({
                 backgroundColor: response.backgroundColor || '',
                 kpiColor: response.kpiColor || '',
                 prefixImage: response.prefixImage || '',
-                modifiedFontPoints: response.modifiedFontPoints || 0,
+                sufix: response.sufix || '',
+                valueFontScale: response.valueFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE,
                 alertLimits: response.alerts || [],
+                roundedBars: response.roundedBars ?? true,
+                imageScale: response.imageScale,
+                sufixFontScale: response.sufixFontScale,
+                auxFontScale: response.auxFontScale,
+                deltaFontScale: response.deltaFontScale,
             }));
             this.renderChart(this.currentQuery, this.chartLabels, this.chartData, 'kpideviation', 'kpideviation', config);
             this.dashboardService.setNotSaved(true);
@@ -1815,6 +1953,12 @@ public tableNodeExpand(event: any): void {
             backgroundColor: response.backgroundColor || '',
             kpiColor: response.kpiColor || '',
             prefixImage: response.prefixImage || '',
+            imageScale: response.imageScale,
+            valueFontScale: response.valueFontScale,
+            sufixFontScale: response.sufixFontScale,
+            // kpitrend only (harmless/unused for kpibar/kpiline/kpiarea): auxiliary/delta text scales.
+            auxFontScale: response.auxFontScale,
+            deltaFontScale: response.deltaFontScale,
         };
 
         if (response.edaChart) {
@@ -1822,8 +1966,9 @@ public tableNodeExpand(event: any): void {
             this.panel.content.query.output.config.chartSubType = response.chartSubType;
         }
 
-        // graphOptions is only present for kpibar/kpiline/kpiarea (see kpi-dialog.component.ts's
-        // showGraphTab) - the compact mini-chart's own bar/line/area options tab.
+        // graphOptions is present for kpibar/kpiline/kpiarea/kpitrend (see kpi-dialog.component.ts's
+        // showGraphTab) - the compact mini-chart's own bar/line/area/axis options tab, same one for
+        // all four.
         const graphOptions = response.graphOptions;
         const layout: any = graphOptions ? {
             chartType: response.chartSubType,
@@ -1841,6 +1986,11 @@ public tableNodeExpand(event: any): void {
                 backgroundColor: response.backgroundColor || '',
                 kpiColor: response.kpiColor || '',
                 prefixImage: response.prefixImage || '',
+                imageScale: response.imageScale,
+                valueFontScale: response.valueFontScale,
+                sufixFontScale: response.sufixFontScale,
+                auxFontScale: response.auxFontScale,
+                deltaFontScale: response.deltaFontScale,
             })
         );
 
@@ -2037,6 +2187,12 @@ public tableNodeExpand(event: any): void {
     public moveItem = (column: any) => {
         PanelInteractionUtils.moveItem(this, column);
 
+        // First column of a new panel (query never executed): let the dashboard try to
+        // inherit an existing TREE global filter's path for this rootTable.
+        if (this.selectedQueryMode === 'TREE' && this.currentQuery.length === 1 && _.isNil(this.panel.content) && this.rootTable) {
+            this.rootTableFirstSet.emit(this.rootTable.table_name);
+        }
+
         const sortingMatch = this.resultSortingColumns.find(
             c => c.column_name === column.column_name && c.table_id === column.table_id
         );
@@ -2047,9 +2203,10 @@ public tableNodeExpand(event: any): void {
             if (queryMatch) queryMatch.ordenation_type = sortingMatch.ordenation_type;
         }
 
-        if (this.selectedQueryMode == 'EDA2' && this.currentQuery.length === 1) {
+        if (this.selectedQueryMode == 'TREE' && this.currentQuery.length === 1) {
             PanelInteractionUtils.loadTableNodes(this);
             this.displayedTableNodes = this.tableNodes;
+            this.rootTableFirstSet.emit(this.rootTable?.table_name);
        }
     }
 
@@ -2058,8 +2215,8 @@ public tableNodeExpand(event: any): void {
     public loadColumns = (table: any) => PanelInteractionUtils.loadColumns(this, table, true);
 
     public removeColumn = (c: Column, list?: string) => {
-        // The root table restriction only applies in tree mode (EDA2).
-        const isTreeMode = this.selectedQueryMode === 'EDA2';
+        // The root table restriction only applies in TREE mode.
+        const isTreeMode = this.selectedQueryMode === 'TREE';
 
         const rootTableName = this.rootTable?.table_name;
         const isNotRootColumn = !!c?.joins?.length || (!!rootTableName && c?.table_id !== rootTableName);
@@ -2068,6 +2225,14 @@ public tableNodeExpand(event: any): void {
 
         if (!isTreeMode || isNotRootColumn || rootColumnElements > 1 || currentQueryLength === 1) {
             const columnHadFilter = this.selectedFilters.some((sf: any) => sf.filter_column === c.column_name);
+
+            // Last column of a new panel (query never executed): reset global filter config before utils runs.
+
+            if (currentQueryLength === 1 && _.isNil(this.panel.content)) {
+                this.rootTableCleared.emit();
+                this.globalFilters = [];
+            }
+
             const removed = PanelInteractionUtils.removeColumn(this, c, list);
             if (removed !== false) {
                 // We check whether a field being removed had a filter in selectedFilters (this is verified before removeColumn deletes it).
@@ -2113,10 +2278,12 @@ public tableNodeExpand(event: any): void {
 
     /** It duplicates a dashboard panel and positions it one step below the original.*/
     public duplicatePanel(): void {
-        let duplicatedPanel =   _.cloneDeep(this.panel, true);
+        const sourcePanelId = this.panel.id;
+        let duplicatedPanel = _.cloneDeep(this.panel, true);
         duplicatedPanel.id = this.fileUtiles.generateUUID();
-        duplicatedPanel.y = duplicatedPanel.y+1;
-        this.duplicate.emit({ panel: duplicatedPanel, sourcePanelId: this.panel.id });
+        duplicatedPanel.y = duplicatedPanel.y + 1;
+        duplicatedPanel._isDuplicate = true;
+        this.duplicate.emit({ panel: duplicatedPanel, sourcePanelId });
     }
 
     
@@ -2281,11 +2448,16 @@ public tableNodeExpand(event: any): void {
             const aggregation = filter.aggregation_type;
             let valueStr = '';
 
-            if (values) {
+            if (filter.selectedRange) {
+                // Dynamic date range (e.g. "Aquesta setmana") — show its label instead of the
+                // literal dates it currently resolves to, which change every time the query runs.
+                valueStr = `"${rangeDateFormats.find(r => r.value === filter.selectedRange)?.label || filter.selectedRange}"`;
+            } else if (values) {
                 if (values.length == 1 && !['in', 'not_in'].includes(filter.filter_type)) {
                     valueStr = `"${values[0]}"`;
                 }  else if (values.length > 1 || ['in', 'not_in'].includes(filter.filter_type)) {
                     valueStr = `[${values.map((v: string) => (`"${v}"`) ).join(', ')}]`;
+                    valueStr = valueStr.replace('emptyString', this.emptyStringString); // This is done in case nulls are filtered out from the dashboard that can be internationalised.
                 }
 
                 if (values2) {
@@ -2302,9 +2474,15 @@ public tableNodeExpand(event: any): void {
             let aggregationLabel = '';
             if(AGG_TYPES.filter(agg => agg.value === aggregation).length !== 0) aggregationLabel = AGG_TYPES.filter(agg => agg.value === aggregation)[0].label;
 
-            // Added internationalization for the “between” operator.
-            let filterType = filter.filter_type
-            if(filterType === 'between') filterType = this.textBetween;
+            // display_filter_type carries the operator the user actually picked (e.g. 'in' -> "Dentro de"),
+            // already resolved to its label — filter_type may have been remapped for the backend's sake
+            // (e.g. a dynamic 'in' range becomes 'between' since the backend can't range over 'in').
+            // Fall back to resolving filter_type's own label (not just the raw value) for filters
+            // persisted before display_filter_type existed — e.g. a static 'in' still reads 'in' as
+            // its wire type (only a dynamic range gets remapped to 'between'), so the lookup still works.
+            let filterType = filter.display_filter_type
+                || this.chartUtils.filterTypesLabels.find(f => f.value === filter.filter_type)?.label
+                || filter.filter_type;
 
             str = `<strong>${tableName}</strong>&nbsp[${columnName}]&nbsp<strong>${filterType}</strong>&nbsp${valueStr}  &nbsp<strong>${filterBeforeGroupingText}</strong>&nbsp${aggregationLabel ? ` - ${this.aggregationText}: &nbsp<strong>${aggregationLabel}</strong>` : ''}&nbsp`;
         }
@@ -2312,6 +2490,21 @@ public tableNodeExpand(event: any): void {
         return str;
     }
 
+    /** False for a filter that's been cleared (no value, no dynamic range) — it applies no real
+     * constraint and shouldn't be listed as an active filter in the summary overlay/dialog. */
+    public isFilterActive(filter: any): boolean {
+        const noValueTypes = ['not_null', 'not_null_nor_empty', 'null_or_empty'];
+        if (noValueTypes.includes(filter.filter_type)) return true;
+        if (filter.selectedRange) return true;
+
+        const value1 = filter.filter_elements?.[0]?.value1;
+        const value2 = filter.filter_elements?.[1]?.value2;
+        return (Array.isArray(value1) && value1.length > 0) || (Array.isArray(value2) && value2.length > 0);
+    }
+
+    public hasActiveFilters(filters: any[]): boolean {
+        return (filters || []).some(f => this.isFilterActive(f));
+    }
 
     public onCloseWhatIfDialog(): void {
         this.display_v.whatIf_dialog = false;
@@ -2328,6 +2521,7 @@ public tableNodeExpand(event: any): void {
     public onCloseFilterMapperDialog(response?: any): void {
         if (response) {
             this.panel.globalFilterMap = response.connections || [];
+            this.dashboardService.setNotSaved(true);
         }
 
         this.display_v.filterMapperDialog = false;
@@ -2489,6 +2683,9 @@ public tableNodeExpand(event: any): void {
         this.groupByEnabled = !this.groupByEnabled;
     }
 
+    dynamicFiltersInteraction(): void {
+        this.dynamicFilters = !this.dynamicFilters;
+    }
 
     newCurrentQueryUpdate(event: any) {
         this.currentQuery = event;
@@ -2559,6 +2756,7 @@ public tableNodeExpand(event: any): void {
     public newSortedFiltersFunction(event: any[]): void {
         this.sortedFilters = event;
         this.display_v.btnSave = true;
+        this.dashboardService.setNotSaved(true);
     }
 
     public updateSortedFiltersColumnDialogFunction(e: any): void {
@@ -2578,12 +2776,14 @@ public tableNodeExpand(event: any): void {
                     value: 'and',
                 };
                 this.sortedFilters.push(newSortedFilter);
+                this.dashboardService.setNotSaved(true);
             }
         } else {
             if (this.sortedFilters.length !== 0) {
                 this.alertService.addWarning($localize`:@@filterSettingsReboot:La configuración de filtros se ha reiniciado`);
             }
             this.sortedFilters = [];
+            this.dashboardService.setNotSaved(true);
         }
     }
 
@@ -2604,12 +2804,14 @@ public tableNodeExpand(event: any): void {
                     value: 'and',
                 };
                 this.sortedFilters.push(newSortedFilter);
+                this.dashboardService.setNotSaved(true);
             }
         } else {
             if (this.sortedFilters.length !== 0) {
                 this.alertService.addWarning($localize`:@@filterSettingsReboot:La configuración de filtros se ha reiniciado`);
             }
             this.sortedFilters = [];
+            this.dashboardService.setNotSaved(true);
         }
     }
 
@@ -2645,7 +2847,7 @@ public tableNodeExpand(event: any): void {
         const queryMode = this.selectedQueryMode;
         const isEdaMode = queryMode && queryMode !== 'SQL';
         if (isEdaMode || modeSQL === false) {
-            if (queryMode === 'EDA2') {
+            if (queryMode === 'TREE') {
                 this.rootTable = this.tables.find((t: any) => t.table_name === this.rootTable);
                 for (const column of panelContent.query.query.fields) {
                     PanelInteractionUtils.assertTable(this, column);

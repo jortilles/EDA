@@ -7,8 +7,6 @@ import { DynamicTextConfig } from '../panel-charts/chart-configuration-models/dy
 import { MapConfig } from '../panel-charts/chart-configuration-models/map-config';
 import { SankeyConfig } from '../panel-charts/chart-configuration-models/sankey-config';
 import { FunnelConfig } from '../panel-charts/chart-configuration-models/funnel.config';
-import { KpiTrendConfig } from '../panel-charts/chart-configuration-models/kpi-trend-config';
-import { KpiDeviationConfig } from '../panel-charts/chart-configuration-models/kpi-deviation-config';
 
 import { TableConfig } from '../panel-charts/chart-configuration-models/table-config';
 import { ScatterConfig } from '../panel-charts/chart-configuration-models/scatter-config';
@@ -107,6 +105,7 @@ export const ChartsConfigUtils = {
         sortedColumn: ebp.panelChart.componentRef.instance.inject.sortedColumn,
         styles: ebp.panelChart.componentRef.instance.inject.styles,
         noRepetitions: ebp.panelChart.componentRef.instance.inject.noRepetitions,
+        hidePaginator: ebp.panelChart.componentRef.instance.inject.hidePaginator || false,
         negativeNumbers: ebp.panelChart.componentRef.instance.inject.negativeNumbers,
         ordering: ebp.panelChart.componentRef.instance.inject.ordering,
         headerColor: ebp.panelChart.componentRef.instance.inject.headerColor || '',
@@ -125,8 +124,14 @@ export const ChartsConfigUtils = {
         positiveColor: inst?.inject?.positiveColor || '',
         negativeColor: inst?.inject?.negativeColor || '',
         prefixImage: inst?.inject?.prefixImage || '',
-        modifiedFontPoints: inst?.inject?.modifiedFontPoints || 0,
+        sufix: inst?.inject?.sufix || '',
+        valueFontScale: inst?.inject?.valueFontScale,
         alertLimits: inst?.inject?.alertLimits || [],
+        roundedBars: inst?.inject?.roundedBars ?? true,
+        imageScale: inst?.inject?.imageScale,
+        sufixFontScale: inst?.inject?.sufixFontScale,
+        auxFontScale: inst?.inject?.auxFontScale,
+        deltaFontScale: inst?.inject?.deltaFontScale,
       };
     } else if (ebp.panelChart.componentRef && ebp.panelChart.props.chartType.includes('kpi')) {
       const kpiChart = ebp.panelChart.componentRef.instance.inject?.edaChart;
@@ -139,6 +144,9 @@ export const ChartsConfigUtils = {
         backgroundColor: ebp.panelChart.componentRef.instance.inject.backgroundColor || '',
         kpiColor: ebp.panelChart.componentRef.instance.inject.kpiColor || '',
         prefixImage: ebp.panelChart.componentRef.instance.inject.prefixImage || '',
+        imageScale: ebp.panelChart.componentRef.instance.inject.imageScale || '',
+        valueFontScale: ebp.panelChart.componentRef.instance.inject.valueFontScale || '',
+        sufixFontScale: ebp.panelChart.componentRef.instance.inject.sufixFontScale || '',
         edaChart: {}
       }
 
@@ -188,13 +196,24 @@ export const ChartsConfigUtils = {
       }
     } else if (ebp.panelChart.props.chartType === 'kpitrend') {
       const inst = ebp.panelChart.componentRef?.instance;
+      const kpiChart = inst?.inject?.edaChart;
       config = {
         sufix: inst?.inject?.sufix || '',
         backgroundColor: inst?.inject?.backgroundColor || '',
         kpiColor: inst?.inject?.kpiColor || '',
         assignedColors: ebp.panelChart.props.config?.getConfig()?.['assignedColors'] || [],
         modifiedFontPoints: inst?.inject?.modifiedFontPoints || 0,
+        prefixImage: inst?.inject?.prefixImage || '',
+        alertLimits: inst?.inject?.alertLimits || [],
+        auxFontScale: inst?.inject?.auxFontScale,
+        deltaFontScale: inst?.inject?.deltaFontScale,
+        edaChart: {},
       };
+      if (kpiChart) {
+        Object.assign(config.edaChart, readCustomFields(kpiChart, CUSTOM_CHART_CONFIG_FIELDS));
+        config.edaChart.chartType = 'kpitrend';
+        config.edaChart.assignedColors = ebp.panelChart.props.config?.getConfig()?.['assignedColors'] || null;
+      }
     } else if (["parallelSets", "treeMap", "scatterPlot", "funnel", "bubblechart", "sunburst", "raceBar"].includes(ebp.panelChart.props.chartType)) {
       const inst = ebp.panelChart.componentRef?.instance;
       const savedConfig = ebp.panelChart.props.config?.getConfig();
@@ -281,13 +300,21 @@ export const ChartsConfigUtils = {
         } else if (type === 'dynamicText') {
             return new DynamicTextConfig(null);
         } else if (type === 'kpitrend') {
-            return new KpiTrendConfig();
+            // Same "mini chart starts compact" default as kpibar/kpiline/kpiarea above - the
+            // Gráfico tab exposes the exact same options to turn legend/gridlines/axes back on.
+            // lineStyle defaults to 'dashed' here (not 'solid' like kpiline/kpiarea) so the dialog's
+            // own reading of it (kpi-dialog.component.ts's ngOnInit) agrees with the comparison
+            // line's actual default look from the very first save, instead of only matching once
+            // the user happens to touch the style buttons.
+            return new KpiConfig({
+                edaChart: { chartType: 'kpitrend', ...readCustomFields(null, CUSTOM_CHART_CONFIG_FIELDS), chartLegend: false, showGridLines: false, lineStyle: 'dashed' }
+            });
         } else if (type === 'kpideviation') {
-            return new KpiDeviationConfig();
+            return new KpiConfig();
         }
     },
 
-  recoverConfig: (type: string, config: TableConfig | KpiConfig | DynamicTextConfig | any | MapConfig | SankeyConfig | TreeMapConfig | TreeTableConfig | KnobConfig | FunnelConfig | BubblechartConfig | SunburstConfig | KpiTrendConfig) => {
+  recoverConfig: (type: string, config: TableConfig | KpiConfig | DynamicTextConfig | any | MapConfig | SankeyConfig | TreeMapConfig | TreeTableConfig | KnobConfig | FunnelConfig | BubblechartConfig | SunburstConfig) => {
 
     return new ChartConfig(config ?? undefined);
 

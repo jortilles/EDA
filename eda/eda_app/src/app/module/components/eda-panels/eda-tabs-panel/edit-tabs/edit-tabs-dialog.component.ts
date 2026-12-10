@@ -1,6 +1,6 @@
 import { Component, Input, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { CommonModule } from '@angular/common';
+
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputTextModule } from 'primeng/inputtext';
@@ -21,14 +21,13 @@ interface DashboardOption {
     templateUrl: './edit-tabs-dialog.component.html',
     styleUrls: ['./edit-tabs-dialog.component.css'],
     imports: [
-        FormsModule,
-        CommonModule,
-        DialogModule,
-        EdaDialog2Component,
-        DropdownModule,
-        InputTextModule,
-        DragDropModule
-    ]
+    FormsModule,
+    DialogModule,
+    EdaDialog2Component,
+    DropdownModule,
+    InputTextModule,
+    DragDropModule
+]
 })
 export class EditTabsDialogComponent implements OnInit {
     @Input() controller: any;
@@ -39,17 +38,17 @@ export class EditTabsDialogComponent implements OnInit {
     public availableTags: any[] = [];
 
     public filterTag: string = null;
-    public filterPrivacy: DashboardPrivacy | 'all' = 'public';
+    public filterPrivacy: DashboardPrivacy | 'all' = 'open';
     public selectedDashboardIds: string[] = [];
 
     public isOpeningNewTab: boolean = false;
 
     public privacyOptions = [
-        { label: 'Todos', value: 'all' as const },
-        { label: 'Público', value: 'public' as DashboardPrivacy },
-        { label: 'Compartido', value: 'shared' as DashboardPrivacy },
-        { label: 'Privado', value: 'private' as DashboardPrivacy },
-        { label: 'Grupo', value: 'group' as DashboardPrivacy }
+        { label: $localize`:@@privacyOptionAll:Todos`, value: 'all' as const },
+        { label: $localize`:@@privacyOptionOpen:Público`, value: 'open' as DashboardPrivacy },
+        { label: $localize`:@@privacyOptionCommon:Común`, value: 'common' as DashboardPrivacy },
+        { label: $localize`:@@privacyOptionPrivate:Privado`, value: 'private' as DashboardPrivacy },
+        { label: $localize`:@@privacyOptionGroup:Grupo`, value: 'group' as DashboardPrivacy }
     ];
 
     public get availableDashboards(): DashboardOption[] {
@@ -81,7 +80,7 @@ export class EditTabsDialogComponent implements OnInit {
             label: tag,
             value: tag
         }));
-        this.availableTags = [{ label: 'Todos', value: 'all' }, ...tags];
+        this.availableTags = [{ label: $localize`:@@privacyOptionAll:Todos`, value: 'all' }, ...tags];
         this.selectedDashboardIds = [...(this.controller.params.selectedDashboardIds || [])];
         this.isOpeningNewTab = this.controller.params.isOpeningNewTab || false;
     }

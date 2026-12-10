@@ -5,7 +5,7 @@ import { TreeNode } from 'primeng/api';
 import { ApiService } from './api.service';
 import { EditModelPanel, EditColumnPanel, EditTablePanel, Relation, ValueListSource } from '@eda/models/data-source-model/data-source-models';
 import { AlertService } from '../alerts/alert.service';
-import { AGG_TYPES } from '../../config/customizable/customizable_default';
+import { AGG_TYPES } from '../../config/customizable/customizable_merged';
 import { map } from 'rxjs/internal/operators/map';
 import { catchError } from 'rxjs/internal/operators/catchError';
 import { SweetAlertOptions } from 'sweetalert2';
@@ -322,6 +322,31 @@ export class DataSourceService extends ApiService implements OnDestroy {
         this._databaseModel.next(tmp_model);
     }
 
+    /**
+     * Hides a relation in both tables of the data model (it is stored as source and as its mirror)
+     * and marks the model as unsaved. Unlike deleteRelation it does not depend on the table panel
+     * being edited, so it can be used from the model map.
+     */
+    hideRelation(rel: Relation) {
+        const tmp_model = this._databaseModel.getValue();
+        const mirror = {
+            source_table: rel.target_table,
+            source_column: rel.target_column,
+            target_table: rel.source_table,
+            target_column: rel.source_column
+        } as Relation;
+        [rel, mirror].forEach(r => {
+            const tableIndex = tmp_model.findIndex((table: { table_name: string; }) => table.table_name === r.source_table);
+            if (tableIndex < 0 || !tmp_model[tableIndex].relations) return;
+            const relIndex = this.getRelationIndex(r, tableIndex);
+            if (relIndex >= 0) tmp_model[tableIndex].relations[relIndex].visible = false;
+        });
+        // The table panel shares the relations array with the model: notify it so the relations list refreshes
+        this._tablePanel.next(this._tablePanel.getValue());
+        this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
+    }
+
     addRelation(rel: Relation) {
         // Update tablePanel
         const tmp_panel = this._tablePanel.getValue();
@@ -368,6 +393,14 @@ export class DataSourceService extends ApiService implements OnDestroy {
     }
 
     updateRelation(rel: Relation, newRelation: Relation) {
+        const tmp_model = this._databaseModel.getValue();
+        // Relations are stored in both tables: find the mirror of the old relation before changing it
+        const oldMirror: Relation = {
+            source_table: rel.target_table, source_column: rel.target_column,
+            target_table: rel.source_table, target_column: rel.source_column
+        } as Relation;
+        const oldTargetIndex = tmp_model.findIndex((table: { table_name: string; }) => table.table_name === rel.target_table);
+
         // Set new values
         rel.display_name = newRelation.display_name;
         rel.source_column = newRelation.source_column;
@@ -387,6 +420,28 @@ export class DataSourceService extends ApiService implements OnDestroy {
             tmp_panel.relations.push(rel);
         }
         this._tablePanel.next(tmp_panel);
+
+        // Replace the mirror relation in the target table with the new one
+        if (oldTargetIndex >= 0) {
+            const mirrorIndex = this.getRelationIndex(oldMirror, oldTargetIndex);
+            if (mirrorIndex >= 0) tmp_model[oldTargetIndex].relations.splice(mirrorIndex, 1);
+        }
+        const newTargetIndex = tmp_model.findIndex((table: { table_name: string; }) => table.table_name === rel.target_table);
+        if (newTargetIndex >= 0) {
+            const newMirror: Relation = {
+                source_table: rel.target_table, source_column: rel.target_column,
+                target_table: rel.source_table, target_column: rel.source_column,
+                display_name: rel.display_name,
+                visible: true
+            };
+            const existing = this.getRelationIndex(newMirror, newTargetIndex);
+            if (existing >= 0) tmp_model[newTargetIndex].relations[existing].visible = true;
+            else tmp_model[newTargetIndex].relations.push(newMirror);
+        }
+
+        // Notify the change (e.g. the model map redraws the relation)
+        this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
     }
 
     /** add a value list as the source of a column */
@@ -792,7 +847,7 @@ export class DataSourceService extends ApiService implements OnDestroy {
         return this.get(`${apiBasePath}${endpoint}`);
     }
 
-    deleteDuckDbCsv(datasourceId: string, tableName: string): Observable<any> {
+deleteDuckDbCsv(datasourceId: string, tableName: string): Observable<any> {
         return this.delete(`${this.globalDSRoute}/duckdb-table/${datasourceId}/${tableName}`);
     }
 

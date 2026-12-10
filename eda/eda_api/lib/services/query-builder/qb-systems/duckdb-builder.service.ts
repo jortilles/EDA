@@ -577,9 +577,17 @@ export class DuckDBBuilderService extends QueryBuilderService {
                     filterObject.filter_type = 'not like';
                     return `${colname}  ${filterObject.filter_type} '%${filterObject.filter_elements[0].value1}%' `;
                 }
+                if (colType === 'date') {
+                  const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+                  if (dateFilter !== undefined) return dateFilter;
+                }
                 return `${colname}  ${filterObject.filter_type} ${this.processFilter(filterObject.filter_elements[0].value1, colType)} `;
             case 1:
                 if (filterObject.filter_type === 'not_in') { filterObject.filter_type = 'not in'; }
+                if (colType === 'date') {
+                  const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+                  if (dateFilter !== undefined) return dateFilter;
+                }
                 return `${colname}  ${filterObject.filter_type} (${this.processFilter(filterObject.filter_elements[0].value1, colType)}) `;
             case 2:
                 return `${colname}  ${filterObject.filter_type}
@@ -629,9 +637,17 @@ export class DuckDBBuilderService extends QueryBuilderService {
                     filterObject.filter_type = 'not like';
                     return `${colname}  ${filterObject.filter_type} '%${filterObject.filter_elements[0].value1}%' `;
                 }
+                if (colType === 'date') {
+                  const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+                  if (dateFilter !== undefined) return dateFilter;
+                }
                 return `${colname}  ${filterObject.filter_type} ${this.processFilter(filterObject.filter_elements[0].value1, colType)} `;
             case 1:
                 if (filterObject.filter_type === 'not_in') { filterObject.filter_type = 'not in'; }
+                if (colType === 'date') {
+                  const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+                  if (dateFilter !== undefined) return dateFilter;
+                }
                 return `${colname}  ${filterObject.filter_type} (${this.processFilter(filterObject.filter_elements[0].value1, colType)}) `;
             case 2:
                 return `${colname}  ${filterObject.filter_type}
@@ -689,10 +705,16 @@ export class DuckDBBuilderService extends QueryBuilderService {
     public getHavingColname(column: any) {
         let colname: string;
         if (column.computed_column === 'no' || !column.hasOwnProperty('computed_column')) {
-            const colExpr = column.aggregation_type === 'count'
-                ? `"${column.table_id}"."${column.column_name}"`
-                : `"${column.table_id}"."${column.column_name}"::numeric`;
-            colname = `ROUND(${column.aggregation_type}(${colExpr}), ${column.minimumFractionDigits})`;
+            // A HAVING filter on a column outside the query's own aggregated fields carries no
+            // aggregation_type; wrapping it in an aggregate ROUND would emit "ROUND(undefined(...))".
+            if (!column.aggregation_type || column.aggregation_type === 'none') {
+                colname = `"${column.table_id}"."${column.column_name}"`;
+            } else {
+                const colExpr = column.aggregation_type === 'count'
+                    ? `"${column.table_id}"."${column.column_name}"`
+                    : `"${column.table_id}"."${column.column_name}"::numeric`;
+                colname = `ROUND(${column.aggregation_type}(${colExpr}), ${column.minimumFractionDigits})`;
+            }
         } else {
             if (column.column_type === 'numeric') {
                 colname = `cast(${column.SQLexpression} as numeric(32, ${column.minimumFractionDigits}))`;
@@ -1078,9 +1100,9 @@ export class DuckDBBuilderService extends QueryBuilderService {
 
     // ── Helpers ──────────────────────────────────────────────────────────────
 
+    /** Quotes the alias of a model view "(SELECT ...) as name" (double quotes). Unrecognized text is returned unchanged. */
     private cleanViewString(query: string) {
-        const index = query.lastIndexOf('as');
-        query = query.slice(0, index) + `as "${query.slice(index + 3)}" `;
-        return query;
+      const view = this.parseViewQuery(query);
+      return view ? `${view.body} as "${view.alias}" ` : query;
     }
 }

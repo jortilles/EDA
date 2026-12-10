@@ -8,7 +8,7 @@ import {
   Output,
   EventEmitter,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { TooltipModule } from 'primeng/tooltip';
 import { SelectButtonModule } from 'primeng/selectbutton';
@@ -24,10 +24,12 @@ import {
   GridType,
 } from 'angular-gridster2';
 import * as _ from 'lodash';
+import { ChartUtilsService } from '@eda/services/service.index';
+import { getDateFilterOperatorLabel, getDynamicRangeLabel } from '@eda/shared/components/date-picker/date-filter-display.util';
 
 @Component({
   standalone: true,
-  imports: [CommonModule, FormsModule, TooltipModule, SelectButtonModule, GridsterModule, ScrollPanelModule],
+  imports: [FormsModule, TooltipModule, SelectButtonModule, GridsterModule, ScrollPanelModule],
   selector: 'eda-filter-and-or',
   templateUrl: './eda-filter-and-or.component.html',
   styleUrls: ['./eda-filter-and-or.component.css'],
@@ -60,9 +62,8 @@ export class EdaFilterAndOrComponent implements OnInit {
   selectedButtonInitialValue: string;
   stringQuery: string = '';
   existeIntercambioItems: boolean = false;
-  public textBetween: string = $localize`:@@textBetween:Entre`;
 
-  constructor(private cdr: ChangeDetectorRef) {
+  constructor(private cdr: ChangeDetectorRef, private chartUtils: ChartUtilsService) {
     let rowHeight = 0;
     let colWidth = 0;
     const widthScreen = window.innerWidth;
@@ -103,6 +104,11 @@ export class EdaFilterAndOrComponent implements OnInit {
     const previousDashboard = EdaFilterAndOrComponent.previousDashboard;
 
     if (this.sortedFilters === undefined) this.sortedFilters = [];
+
+    // Cada filtro lleva siempre AND u OR (por defecto AND); corrige los guardados sin valor
+    this.sortedFilters.forEach((f: any) => {
+      if (f.value !== 'and' && f.value !== 'or') f.value = 'and';
+    });
 
     if(this.sortedFilters.length===0){
       this.initAndOrFilters();
@@ -445,11 +451,18 @@ export class EdaFilterAndOrComponent implements OnInit {
     const tableName = table?.display_name?.default || item.filter_table;
     const columnName = table?.columns.find((c: any) => c.column_name === item.filter_column)?.display_name?.default || item.filter_column;
 
+    // sortedFilters entries don't carry selectedRange/display_filter_type — look up the live
+    // filter definition by id, same reason getFilterJoins() below looks up .joins from here.
+    const liveFilter = (item.isGlobal ? this.globalFilters : this.selectedFilters)
+      .find((f: any) => f.filter_id === item.filter_id);
+
     const values = item.filter_elements[0]?.value1;
     const values2 = item.filter_elements[1]?.value2;
 
     let valueStr = '';
-    if (values) {
+    if (liveFilter?.selectedRange) {
+      valueStr = `"${getDynamicRangeLabel(liveFilter.selectedRange)}"`;
+    } else if (values) {
       if (values.length === 1 && !['in', 'not_in'].includes(item.filter_type)) {
         valueStr = `"${values[0]}"`;
       } else if (values.length > 1 || ['in', 'not_in'].includes(item.filter_type)) {
@@ -461,10 +474,12 @@ export class EdaFilterAndOrComponent implements OnInit {
       }
     }
 
-    let filterType = item.filter_type;
-    if (filterType === 'between') filterType = this.textBetween;
+    const filterType = liveFilter?.display_filter_type
+      || getDateFilterOperatorLabel(item.filter_type, this.chartUtils.filterTypesLabels);
 
-    const filterDescription = item.isGlobal ? 'Filtro Global' : 'Filtro Panel';
+    const filterDescription = item.isGlobal
+      ? $localize`:@@globalFilterTooltipLabel:Filtro Global`
+      : $localize`:@@panelFilterTooltipLabel:Filtro Panel`;
     str = `${tableName} [${columnName}] ${filterType} ${valueStr} > ${filterDescription}`;
     return str;
   }

@@ -6,14 +6,14 @@ import { EdaMap } from "./eda-map";
 import { LatLngExpression } from "leaflet";
 
 import { FormsModule } from '@angular/forms'; 
-import { CommonModule } from '@angular/common';
+
 
 @Component({
   standalone: true,
   selector: 'eda-map',
   templateUrl: './eda-map.component.html',
   styleUrls: ['./eda-map.component.css'],
-  imports: [FormsModule, CommonModule]
+  imports: [FormsModule]
 })
 export class EdaMapComponent implements OnInit, AfterViewInit, AfterViewChecked {
 
@@ -82,15 +82,7 @@ export class EdaMapComponent implements OnInit, AfterViewInit, AfterViewChecked 
         scrollWheelZoom: this.draggable,
       });
 
-      const tiles = L.tileLayer(
-        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Light_Gray_Base/MapServer/tile/{z}/{y}/{x}",
-        {
-          maxZoom: 19,
-          maxNativeZoom: 16,
-          attribution: 'Tiles &copy; <a href="https://www.esri.com" target="_blank">Esri</a> &mdash; Esri, DeLorme, NAVTEQ',
-          crossOrigin: true,
-        }
-      );
+      const tiles = this.mapUtilsService.getBaseLayer();
 
       tiles.addTo(this.map);
 

@@ -20,6 +20,7 @@ export interface QueryParams {
     rootTable?: string;
     sortedFilters?: any[];
     resultSortingColumns?: any[];
+    liveFilters?: { id: string; isMandatory: boolean; panelList: string[] }[];
 }
 
 @Injectable()
@@ -123,8 +124,8 @@ export class QueryBuilderService extends ApiService {
         }
 
 
-        const filters = params.filters.filter((f) => 
-            (f.filter_elements[0]?.value1 && f.filter_elements[0].value1.length !== 0) 
+        const filters = params.filters.filter((f) =>
+            (f.filter_elements[0]?.value1 && f.filter_elements[0].value1.length !== 0)
             || ['not_null', 'not_null_nor_empty', 'null_or_empty'].includes(f.filter_type)
         );
 
@@ -138,7 +139,8 @@ export class QueryBuilderService extends ApiService {
             dashboard: {
                 dashboard_id: params.dashboard,
                 panel_id: params.panel,
-                connectionProperties: params.connectionProperties
+                connectionProperties: params.connectionProperties,
+                liveFilters: params.liveFilters
             },
             query: {
                 fields: queryColumns,

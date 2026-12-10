@@ -9,12 +9,13 @@ import { TreeMap } from './../../../eda-treemap/eda-treeMap';
 import { EdaD3Component } from './../../../eda-d3-sankey/eda-d3-sankey.component';
 import { TableConfig } from './chart-configuration-models/table-config';
 import { Component, OnInit, Input, SimpleChanges, OnChanges, ViewChild, ViewContainerRef, ComponentFactoryResolver,
-    OnDestroy, Output, EventEmitter, Self, ElementRef, Inject, LOCALE_ID, Type, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
-import { EdadynamicTextComponent } from '../../../eda-dynamicText/eda-dynamicText.component';
-import { EdaTableComponent } from '../../../eda-tables/eda-table/eda-table.component';
-import { EdaCrosstableComponent } from '../../../eda-tables/eda-crosstable/eda-crosstable.component';
+    OnDestroy, Output, EventEmitter, Self, ElementRef, Type, ChangeDetectorRef, ChangeDetectionStrategy } from '@angular/core';
+import { currentAppLocale } from '@eda/plugins/datasource-plugins/plugin-form.service';
+import { EdadynamicTextComponent } from '@eda/components/eda-dynamicText/eda-dynamicText.component';
+import { EdaTableComponent } from '@eda/components/eda-tables/eda-table/eda-table.component';
+import { EdaCrosstableComponent } from '@eda/components/eda-tables/eda-crosstable/eda-crosstable.component';
 import { PanelChart } from './panel-chart';
-import { ChartUtilsService, StyleConfig, StyleProviderService } from '@eda/services/service.index';
+import { ChartUtilsService, DashboardService, StyleConfig, StyleProviderService, PanelStyleOverride } from '@eda/services/service.index';
 import { EdaKpiComponent } from '@eda/components/eda-kpi/eda-kpi.component';
 import { Column } from '@eda/models/model.index';
 import { EdaColumnDate } from '@eda/components/eda-tables/eda-table/eda-columns/eda-column-date';
@@ -47,15 +48,13 @@ import { SankeyConfig } from './chart-configuration-models/sankey-config';
 import { ScatterConfig } from './chart-configuration-models/scatter-config';
 import { BubblechartConfig } from './chart-configuration-models/bubblechart.config';
 import { FormsModule } from '@angular/forms';
-import { CommonModule, getLocaleMonthNames, FormStyle, TranslationWidth } from '@angular/common';
+import { getLocaleMonthNames, FormStyle, TranslationWidth } from '@angular/common';
 import { FunnelConfig } from './chart-configuration-models/funnel.config';
 import { KnobConfig } from './chart-configuration-models/knob-config';
 import { MapConfig } from './chart-configuration-models/map-config';
 import { Subscription } from 'rxjs';
 import { EdaKpiTrendComponent } from '@eda/components/eda-kpi-trend/eda-kpi-trend.component';
-import { KpiTrendConfig } from './chart-configuration-models/kpi-trend-config';
 import { EdaKpiDeviationComponent } from '@eda/components/eda-kpi-deviation/eda-kpi-deviation.component';
-import { KpiDeviationConfig } from './chart-configuration-models/kpi-deviation-config';
 import { EdaDoughnut } from '@eda/components/eda-doughnut-d3/eda-doughnut.component';
 import { EdaDoughnutD3 } from '@eda/components/eda-doughnut-d3/eda-doughnut';
 import { EdaPolarAreaComponent } from '@eda/components/eda-polar-area-d3/eda-polar-area.component';
@@ -71,15 +70,15 @@ import { EdaAreaD3 } from '@eda/components/eda-area-d3/eda-area';
 import { EdaBarlineComponent } from '@eda/components/eda-barline-d3/eda-barline.component';
 import { EdaBarlineD3 } from '@eda/components/eda-barline-d3/eda-barline';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
-import { CHART_RENDER_LIMITS } from '@eda/configs/customizable/customizable_default';
-import { resultColumnKey } from '@eda/services/utils/result-column-key';
+import { CHART_RENDER_LIMITS, KPI_CONFIG } from '@eda/configs/customizable/customizable_merged';
 
 @Component({
     standalone: true,
     selector: 'panel-chart',
     templateUrl: './panel-chart.component.html',
-    imports: [FormsModule, CommonModule, ProgressSpinnerModule],
+    imports: [FormsModule, ProgressSpinnerModule],
     changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrl: './panel-chart.component.css',
     // Custom elements default to display:inline, which ignores the parent's h-full/w-full
     // (height/width 100%) classes entirely - without this, the dynamically-created chart inside
     // (treemap/bubblechart/sunburst/etc.) never gets a definite, live-resizing containing block,
@@ -110,6 +109,8 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
     public TOO_MANY_DATA: boolean = false;
     /** TOO_MANY_DATA was caused by a cross table with too many generated columns (shows its own message) */
     public TOO_MANY_CROSSTABLE_COLUMNS: boolean = false;
+    /** The panel's query was blocked because a mandatory global filter has no value (see dashboard.controller.ts's isMandatoryFilterMissing). */
+    public MANDATORY_FILTER_MISSING: boolean = false;
 
     /**Styles */
     public fontColor: string;
@@ -123,27 +124,31 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
     public histoGramDescTxt: string = $localize`:@@histoGramDescTxt:Número de`;
     public histoGramDescTxt2: string = $localize`:@@histoGramDescTxt2:en este rango`;
 
+    // LOCALE_ID no es fiable en un build localizado (main.ts reimporta
+    // @angular/localize/init, que lo deja siempre en 'en-US'); ver el comentario de
+    // currentAppLocale() en plugin-form.service.ts.
+    private locale = currentAppLocale();
 
     constructor(
         private chartUtils: ChartUtilsService,
         @Self() private ownRef: ElementRef,
         public styleProviderService: StyleProviderService,
         private cdr: ChangeDetectorRef,
-        @Inject(LOCALE_ID) private locale: string) {
+        private dashboardService: DashboardService) {
 
-        this.fontColor = this.styleProviderService.panelFontColor.source['value'];
+        this.fontColor = this.styleProviderService.resolveContentFontColor(this.props?.panelStyleOverride);
         this.paletaActual = this.styleProviderService.ActualChartPalette !== undefined ?
             this.styleProviderService.ActualChartPalette['paleta'] : this.styleProviderService.DEFAULT_PALETTE_COLOR['paleta'];
 
 
-        this.styleProviderService.panelFontFamily.subscribe(family => {
-            this.fontFamily = family;
+        this.styleProviderService.panelFontFamily.subscribe(() => {
+            this.fontFamily = this.styleProviderService.resolveContentFontFamily(this.props?.panelStyleOverride);
             if(this.props && ['doughnut', 'polarArea', 'bar', 'horizontalBar', 'line', 'area', 'barline', 'histogram', 'bubblechart','pyramid', 'radar'].includes(this.props.chartType)) this.ngOnChanges(null);
             this.cdr.markForCheck();
         });
 
-        this.styleProviderService.panelFontSize.subscribe(size => {
-            this.fontSize = size;
+        this.styleProviderService.panelFontSize.subscribe(() => {
+            this.fontSize = this.styleProviderService.resolveContentFontSize(this.props?.panelStyleOverride);
             if(this.props && ['doughnut', 'polarArea', 'bar', 'horizontalBar', 'line','area', 'barline', 'histogram', 'bubblechart','pyramid', 'radar'].includes(this.props.chartType)) this.ngOnChanges(null);
             this.cdr.markForCheck();
         });
@@ -161,6 +166,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         this.NO_DATA = false;
         this.NO_DATA_ALLOWED = false;
         this.NO_FILTER_ALLOWED = false;
+        this.MANDATORY_FILTER_MISSING = false;
     }
 
     ngAfterContentInit(): void {
@@ -197,10 +203,17 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
                     this.NO_DATA = false;
                     this.NO_DATA_ALLOWED = true;
                     this.NO_FILTER_ALLOWED = false;
+                    this.MANDATORY_FILTER_MISSING = false;
                 }else if( this.props.data?.labels[0]== "noFilterAllowed") {
                     this.NO_DATA = false;
                     this.NO_DATA_ALLOWED = false;
                     this.NO_FILTER_ALLOWED = true;
+                    this.MANDATORY_FILTER_MISSING = false;
+                }else if( this.props.data?.labels[0]== "mandatoryFilterMissing") {
+                    this.NO_DATA = false;
+                    this.NO_DATA_ALLOWED = false;
+                    this.NO_FILTER_ALLOWED = false;
+                    this.MANDATORY_FILTER_MISSING = true;
                 }
                 this.cdr.markForCheck();
             })
@@ -396,6 +409,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         } else {
             this.componentRef = this.entry.createComponent(EdaTableComponent);
         }
+        this.componentRef.instance.panelStyleOverride = this.props.panelStyleOverride;
         this.componentRef.instance.inject = inject;
         this.componentRef.instance.inject.value = tableRows;
         this.componentRef.instance.onClick.subscribe((event) => this.onChartClick.emit({...event, query: this.props.query}));
@@ -450,6 +464,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         this.componentRef.instance.inject.sortedSerie = config.sortedSerie;
         this.componentRef.instance.inject.sortedColumn = config.sortedColumn;
         this.componentRef.instance.inject.noRepetitions = config.noRepetitions;
+        this.componentRef.instance.inject.hidePaginator = config.hidePaginator || false;
         if (this.componentRef.instance.inject instanceof EdaCrosstableModel) {
             this.componentRef.instance.inject.ordering = config.ordering;
             this.componentRef.instance.inject.crossSortOrder = config.crossSortOrder || 'alphabetical';
@@ -596,7 +611,14 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         chartConfig.data = this.chartUtils.transformData4Knob(this.props.data, dataTypes);
         
         chartConfig.dataDescription = this.chartUtils.describeData4Knob(this.props.query, this.chartUtils.transformData4Knob(this.props.data, dataTypes));
-        chartConfig.assignedColors = this.props.config['config']['assignedColors'] ? this.props.config['config']['assignedColors'] : null;
+        // 2.x stored the knob colour in config.color: map it to assignedColors
+        const knobCfg = this.props.config['config'] || {};
+        let knobColors = this.chartUtils.filterValidAssignedColors(knobCfg['assignedColors']);
+        if (knobColors.length === 0 && this.chartUtils.isValidCssColor(knobCfg['color'])) {
+            knobColors = [{ value: 'color', color: knobCfg['color'] }];
+            knobCfg['assignedColors'] = knobColors;
+        }
+        chartConfig.assignedColors = knobColors.length > 0 ? knobColors : null;
         chartConfig.limits = this.props.config['config']['limits'] ? this.props.config['config']['limits'] : null;
         chartConfig.semaphoreColor = !!this.props.config['config']['semaphoreColor'];
         chartConfig.chartAnimation = this.props.config.getConfig()['chartAnimation'] ?? true;
@@ -606,6 +628,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
     private createEdaKnobComponent(inject) {
         this.entry.clear();
         this.componentRef = this.entry.createComponent(EdaKnobComponent);
+        this.componentRef.instance.panelStyleOverride = this.props.panelStyleOverride;
         this.componentRef.instance.inject = inject;
     }
 
@@ -626,14 +649,23 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
             chartConfig.sufix = kpiCfg?.sufix || '';
             chartConfig.alertLimits = alertLimits;
             chartConfig.modifiedFontPoints = kpiCfg?.modifiedFontPoints || 0;
+            chartConfig.fontScale = kpiCfg?.fontScale || 1;
+            chartConfig.valueFontScale = kpiCfg?.valueFontScale;
+            chartConfig.sufixFontScale = kpiCfg?.sufixFontScale;
+            chartConfig.imageScale = kpiCfg?.imageScale;
             chartConfig.edaChart = kpiCfg?.edaChart;
             chartConfig.backgroundColor = kpiCfg?.backgroundColor || '';
-            chartConfig.kpiColor = kpiCfg?.kpiColor || '';
+            // 2.x stored the KPI text color in config.color; 3.x reads kpiColor
+            chartConfig.kpiColor = kpiCfg?.kpiColor || (this.chartUtils.isValidCssColor((kpiCfg as any)?.color) ? (kpiCfg as any).color : '') || '';
             chartConfig.prefixImage = kpiCfg?.prefixImage || '';
         } else {
             chartConfig.sufix = '';
             chartConfig.alertLimits = [];
             chartConfig.modifiedFontPoints = 0;
+            chartConfig.fontScale = 1;
+            chartConfig.valueFontScale = undefined;
+            chartConfig.sufixFontScale = undefined;
+            chartConfig.imageScale = undefined;
             chartConfig.backgroundColor = '';
             chartConfig.kpiColor = '';
             chartConfig.prefixImage = '';
@@ -644,23 +676,43 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
 
     /**
      * creates a kpiComponent
-     * @param inject 
+     * @param inject
     */
     private createEdaKpiComponent(inject: any) {
         this.entry.clear();
         this.componentRef = this.entry.createComponent(EdaKpiComponent);
+        this.componentRef.instance.panelStyleOverride = this.props.panelStyleOverride;
         this.componentRef.instance.inject = inject;
         this.componentRef.instance.onNotify.subscribe(data => {
+            const previous = this.props.config.getConfig() as KpiConfig;
             const kpiConfig = new KpiConfig({
                 sufix: data.sufix,
                 alertLimits: inject.alertLimits,
                 modifiedFontPoints: inject.modifiedFontPoints || 0,
+                fontScale: inject.fontScale || 1,
+                valueFontScale: inject.valueFontScale,
+                sufixFontScale: inject.sufixFontScale,
+                imageScale: inject.imageScale,
                 backgroundColor: inject.backgroundColor || '',
                 kpiColor: inject.kpiColor || '',
                 prefixImage: inject.prefixImage || '',
             });
             (<KpiConfig><unknown>this.props.config.setConfig(kpiConfig));
+            this.markKpiConfigChanged(previous, kpiConfig);
         })
+    }
+
+    /**
+     * The hover +/- buttons and the inline suffix edit of a KPI change its configuration without
+     * going through any dialog, so the report is marked as modified here. It is only marked when a
+     * value really changed (opening the suffix editor also emits the event).
+     */
+    private markKpiConfigChanged(previous: KpiConfig, next: KpiConfig): void {
+        const previousScale = previous?.fontScale ?? 1;
+        const previousSufix = previous?.sufix ?? '';
+        if (next.fontScale !== previousScale || next.sufix !== previousSufix) {
+            this.dashboardService.setNotSaved(true);
+        }
     }
 
     /**
@@ -753,6 +805,14 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
     chartConfig.edaChart.showLabelsPercent = edaCfg.showLabelsPercent ?? false;
     chartConfig.edaChart.labelColorMode = edaCfg.labelColorMode ?? 'series';
     chartConfig.edaChart.labelCustomColor = edaCfg.labelCustomColor;
+    chartConfig.edaChart.showXAxis = edaCfg.showXAxis ?? true;
+    chartConfig.edaChart.showXAxisLabels = edaCfg.showXAxisLabels ?? true;
+    chartConfig.edaChart.xAxisLabelCount = edaCfg.xAxisLabelCount || 0;
+    chartConfig.edaChart.labelBackgroundColor = edaCfg.labelBackgroundColor || '';
+    chartConfig.edaChart.lineWidth = edaCfg.lineWidth ?? 2;
+    chartConfig.edaChart.lineStyle = edaCfg.lineStyle || 'solid';
+    chartConfig.edaChart.chartLineColor = edaCfg.chartLineColor || '';
+    chartConfig.edaChart.chartFillColor = edaCfg.chartFillColor || '';
     chartConfig.edaChart.linkedDashboard = this.props.linkedDashboardProps;
     if (supportsTrendCompare) {
         chartConfig.edaChart.showPointLines = edaCfg.showPointLines ?? false;
@@ -775,21 +835,28 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
     chartConfig.edaChart.chartDataset = chartData[1];
 
     // Load assignedColors or use default colors
-    const existingColors = cfg['assignedColors'] || [];
+    // Load assignedColors or use default colors (legacy values are validated)
+    const existingColors = this.chartUtils.filterValidAssignedColors(cfg['assignedColors']);
     let assignedColors = [];
 
     if (existingColors.length > 0) {
         // Use saved colors
         assignedColors = existingColors;
     } else {
-        // Create default colors from dataset
-        const paletteColor = this.styleProviderService?.ActualChartPalette?.['paleta']?.[0] ||
-                            this.styleProviderService?.DEFAULT_PALETTE_COLOR?.['paleta']?.[0];
+        // 2.x kept these series colours in the KPI's nested edaChart.colors
+        const seriesLabels = chartData[1].map((dataset: any, index: number) => dataset?.label || `Series ${index + 1}`);
+        assignedColors = this.chartUtils.assignedColorsFromLegacyColors({ colors: cfg?.edaChart?.colors }, seriesLabels, this.props.chartType);
 
-        assignedColors = chartData[1].filter((d: any) => !d.isTrend).map((dataset, index) => ({
-            value: dataset.label || `Series ${index + 1}`,
-            color: this.paletaActual[index % this.paletaActual.length] || paletteColor
-        }));
+        if (assignedColors.length === 0) {
+            // Create default colors from dataset
+            const paletteColor = this.styleProviderService?.ActualChartPalette?.['paleta']?.[0] ||
+                                this.styleProviderService?.DEFAULT_PALETTE_COLOR?.['paleta']?.[0];
+
+            assignedColors = chartData[1].filter((d: any) => !d.isTrend).map((dataset, index) => ({
+                value: dataset.label || `Series ${index + 1}`,
+                color: this.paletaActual[index % this.paletaActual.length] || paletteColor
+            }));
+        }
 
         // Save default assignedColors
         cfg['assignedColors'] = assignedColors;
@@ -841,13 +908,22 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         chartConfig.sufix = kpiCfgChart?.sufix || '';
         chartConfig.alertLimits = alertLimits;
         chartConfig.modifiedFontPoints = kpiCfgChart?.modifiedFontPoints || 0;
+        chartConfig.fontScale = kpiCfgChart?.fontScale || 1;
+        chartConfig.valueFontScale = kpiCfgChart?.valueFontScale;
+        chartConfig.sufixFontScale = kpiCfgChart?.sufixFontScale;
+        chartConfig.imageScale = kpiCfgChart?.imageScale;
         chartConfig.backgroundColor = kpiCfgChart?.backgroundColor || '';
-        chartConfig.kpiColor = kpiCfgChart?.kpiColor || '';
+        // 2.x stored the KPI text color in config.color; 3.x reads kpiColor
+        chartConfig.kpiColor = kpiCfgChart?.kpiColor || (this.chartUtils.isValidCssColor((kpiCfgChart as any)?.color) ? (kpiCfgChart as any).color : '') || '';
         chartConfig.prefixImage = kpiCfgChart?.prefixImage || '';
     } else {
         chartConfig.sufix = '';
         chartConfig.alertLimits = [];
         chartConfig.modifiedFontPoints = 0;
+        chartConfig.fontScale = 1;
+        chartConfig.valueFontScale = undefined;
+        chartConfig.sufixFontScale = undefined;
+        chartConfig.imageScale = undefined;
         chartConfig.backgroundColor = '';
         chartConfig.kpiColor = '';
         chartConfig.prefixImage = '';
@@ -871,6 +947,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
     private createEdaKpiChartComponent(inject: any) {
         this.entry.clear();
         this.componentRef = this.entry.createComponent(EdaKpiComponent);
+        this.componentRef.instance.panelStyleOverride = this.props.panelStyleOverride;
         this.componentRef.instance.inject = inject;
         // Clicks on the embedded bar/line/area chart filter the dashboard like the standalone chart
         this.chartClickSubscription = this.componentRef.instance.onClick.subscribe(
@@ -878,16 +955,22 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         );
 
         this.componentRef.instance.onNotify.subscribe(data => {
+            const previous = this.props.config.getConfig() as KpiConfig;
             const kpiConfig = new KpiConfig({
                 sufix: data.sufix,
                 alertLimits: inject.alertLimits || [],
                 edaChart: inject.edaChart,
                 modifiedFontPoints: inject.modifiedFontPoints || 0,
+                fontScale: inject.fontScale || 1,
+                valueFontScale: inject.valueFontScale,
+                sufixFontScale: inject.sufixFontScale,
+                imageScale: inject.imageScale,
                 backgroundColor: inject.backgroundColor || '',
                 kpiColor: inject.kpiColor || '',
                 prefixImage: inject.prefixImage || '',
             });
             (<KpiConfig><unknown>this.props.config.setConfig(kpiConfig));
+            this.markKpiConfigChanged(previous, kpiConfig);
         })
         this.configUpdated.emit(this.currentConfig);
     }
@@ -899,6 +982,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         const query = this.props.query;
         const data = this.props.data;
         const cfg: any = this.props.config.getConfig();
+        const edaCfg: any = cfg.edaChart || {};
 
         const dateIndex = query.findIndex((c: any) => c.column_type === 'date');
         const numericIndex = query.findIndex((c: any) => c.column_type === 'numeric');
@@ -962,11 +1046,12 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
 
         // --- Build datasets (label = column name for bars, comparison label for line) - color
         // resolved natively by eda-barline-d3 from assignedColors, these are just data/style fields. ---
+        const showLabels = edaCfg.showLabels ?? false;
+        const showLabelsPercent = edaCfg.showLabelsPercent ?? false;
         const rawDatasets: any[] = [{
             label: header,
             data: currentSeries,
             type: 'bar',
-            borderRadius: 2,
             order: 2,
             datalabels: { display: false }
         }];
@@ -993,15 +1078,19 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         dimensions.width = !dimensions.width ? 1300 : dimensions.width;
 
         const ticksOptions = { xTicksLimit: 3, yTicksLimit: 0, maxRotation: 1, minRotation: 1, labelOffset: 40, padding: -2 };
+        // chartOptions is a vestigial Chart.js-shaped structure - the D3 mini-chart never reads it,
+        // initChartOptions() is only called for its other required-shape side effects (same as
+        // renderEdaKpiChart).
         const chartOptions = this.chartUtils.initChartOptions(
             'bar', dataDescription.numericColumns[0]?.name,
             dataDescription.otherColumns, false, false, dimensions, null,
-            { min: null, max: null }, styles, false, false, false, false,
-            cfg.numberOfColumns, 'barline', ticksOptions, false, cfg.showGridLines ?? true,
+            { min: null, max: null }, styles, showLabels, showLabelsPercent, false, false,
+            edaCfg.numberOfColumns, 'barline', ticksOptions, false, edaCfg.showGridLines ?? true,
             this.styleProviderService
         );
 
-        // --- Build chartConfig – same pattern as renderEdaKpiChart ---
+        // --- Build chartConfig – same pattern as renderEdaKpiChart, now with the same
+        // axis/label/style options the "Gráfico" tab exposes for kpibar/kpiline/kpiarea. ---
         const chartConfig: any = {};
         chartConfig.showChart = true;
         chartConfig.edaChart = {
@@ -1014,13 +1103,31 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
             // eda-barline-d3 resolves each series' color directly from this - no more Chart.js-shaped
             // chartColors/backgroundColor baking needed.
             assignedColors: assignedColors,
-            chartLegend: false,
-            // eda-barline-d3 mini-chart mode (see eda-kpi-trend.component.html): no axes, no grid,
-            // shorter entrance - the current/comparison legend chips above it already cover what a
-            // full legend would show.
+            // The current/comparison legend chips above the mini-chart already cover what a full
+            // legend would show, so this stays off by default (but is still user-configurable from
+            // the "Gráfico" tab, same field as kpibar/kpiline/kpiarea).
+            chartLegend: edaCfg.chartLegend ?? false,
+            // eda-barline-d3 mini-chart mode: tight margins by default, but every show*/axis option
+            // below still applies within them (see eda-barline.component.ts's compact-aware margins).
             compact: true,
-            useGradient: true,
-            useRoundedBars: true
+            useGradient: edaCfg.useGradient ?? true,
+            useRoundedBars: edaCfg.useRoundedBars ?? true,
+            chartAnimation: edaCfg.chartAnimation ?? true,
+            showGridLines: edaCfg.showGridLines ?? false,
+            showLabels,
+            showLabelsPercent,
+            labelColorMode: edaCfg.labelColorMode ?? 'series',
+            labelCustomColor: edaCfg.labelCustomColor,
+            labelBackgroundColor: edaCfg.labelBackgroundColor || '',
+            showXAxis: edaCfg.showXAxis ?? false,
+            showXAxisLabels: edaCfg.showXAxisLabels ?? false,
+            xAxisLabelCount: edaCfg.xAxisLabelCount || 0,
+            showPointLines: edaCfg.showPointLines ?? false,
+            lineWidth: edaCfg.lineWidth ?? 2,
+            // Defaults to 'dashed' (not 'solid' like kpiline/kpiarea's own line) - the comparison
+            // line's whole purpose is to read as visually distinct from the current-period bars.
+            lineStyle: edaCfg.lineStyle || 'dashed',
+            chartLineColor: edaCfg.chartLineColor || '',
         };
 
         // --- KPI values ---
@@ -1033,20 +1140,26 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         chartConfig.periodTitle = this._periodTitle(dateFormat);
         chartConfig.comparisonLabel = compLabel;
         chartConfig.decimals = decimals;
+        chartConfig.prefixImage = cfg?.prefixImage || '';
+        chartConfig.alertLimits = cfg?.alertLimits || [];
 
         // --- Style config – same pattern as renderEdaKpiChart ---
         const propsConfig: any = this.props.config;
         if (propsConfig) {
-            const trendCfg = <KpiTrendConfig>propsConfig.getConfig();
+            const trendCfg = <KpiConfig>propsConfig.getConfig();
             chartConfig.sufix = trendCfg?.sufix || '';
             chartConfig.backgroundColor = trendCfg?.backgroundColor || '';
             chartConfig.kpiColor = trendCfg?.kpiColor || '';
             chartConfig.modifiedFontPoints = trendCfg?.modifiedFontPoints || 0;
+            chartConfig.auxFontScale = trendCfg?.auxFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE;
+            chartConfig.deltaFontScale = trendCfg?.deltaFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE;
         } else {
             chartConfig.sufix = '';
             chartConfig.backgroundColor = '';
             chartConfig.kpiColor = '';
             chartConfig.modifiedFontPoints = 0;
+            chartConfig.auxFontScale = KPI_CONFIG.DEFAULT_FONT_SCALE;
+            chartConfig.deltaFontScale = KPI_CONFIG.DEFAULT_FONT_SCALE;
         }
         chartConfig.currentYearColor = color0;
         chartConfig.previousYearColor = color1;
@@ -1097,8 +1210,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
                 weekNum = parts.length > 1 ? (parseInt(parts[1].replace(/^W/i, ''), 10) || 1) : 1;
                 const approxMonth = Math.min(12, Math.ceil(weekNum * 12 / 52.18));
                 groupKey = `${year}-${String(approxMonth).padStart(2, '0')}`;
-                const mNames = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-                groupLabel = `${mNames[approxMonth - 1]} '${year.slice(-2)}`;
+                groupLabel = `${this._localizedMonthAbbrev(approxMonth)} '${year.slice(-2)}`;
                 period = 0; // will be assigned after sorting weeks within group
 
             } else if (format === 'day') {
@@ -1106,8 +1218,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
                 const monthPart = parts.length > 1 ? parts[1] : '01';
                 groupKey = `${year}-${monthPart}`;
                 const mNum = parseInt(monthPart, 10);
-                const mNames = ['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
-                groupLabel = `${mNames[mNum - 1] || monthPart} '${year.slice(-2)}`;
+                groupLabel = `${this._localizedMonthAbbrev(mNum) || monthPart} '${year.slice(-2)}`;
                 period = parts.length > 2 ? (parseInt(parts[2], 10) || 1) : 1;
 
             } else {
@@ -1194,13 +1305,18 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
     /** X-axis label for a given period number */
     private _periodToChartLabel(period: number, format: string): string {
         if (format === 'month') {
-            const months = getLocaleMonthNames(this.locale, FormStyle.Standalone, TranslationWidth.Abbreviated);
-            const raw = months[(period - 1) % 12];
-            if (!raw) return String(period);
-            return raw.charAt(0).toUpperCase() + raw.slice(1).replace(/\.$/, '');
+            return this._localizedMonthAbbrev(period);
         }
-        if (format === 'week') return 'Sem ' + String(period);
+        if (format === 'week') return `${$localize`:@@trendWeekChartLabel:Sem`} ${period}`;
         return String(period);
+    }
+
+    /** Localized, capitalized month abbreviation (1-12) - shared by the trend group labels and the chart's own X-axis labels. */
+    private _localizedMonthAbbrev(monthNum: number): string {
+        const months = getLocaleMonthNames(this.locale, FormStyle.Standalone, TranslationWidth.Abbreviated);
+        const raw = months[(monthNum - 1 + 12) % 12];
+        if (!raw) return String(monthNum);
+        return raw.charAt(0).toUpperCase() + raw.slice(1).replace(/\.$/, '');
     }
 
     /** Current period title according to date format */
@@ -1237,7 +1353,17 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
     private createEdaKpiTrendComponent(inject: any) {
         this.entry.clear();
         this.componentRef = this.entry.createComponent(EdaKpiTrendComponent);
+        this.componentRef.instance.panelStyleOverride = this.props.panelStyleOverride;
         this.componentRef.instance.inject = inject;
+        // Forks mode's hover +/- buttons change the config without going through the dialog.
+        this.componentRef.instance.onNotify.subscribe(data => {
+            const cfg: any = this.props.config.getConfig();
+            if (cfg && data.modifiedFontPoints !== undefined && cfg.modifiedFontPoints !== data.modifiedFontPoints) {
+                cfg.modifiedFontPoints = data.modifiedFontPoints;
+                this.props.config.setConfig(cfg);
+                this.dashboardService.setNotSaved(true);
+            }
+        });
         this.currentConfig = inject;
         this.configUpdated.emit(this.currentConfig);
     }
@@ -1269,6 +1395,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         let header: string;
         let value: number;
         let refValue: number;
+        let referenceLabel: string = '';
 
         if (twoColumnShape) {
             if (data.values.length === 0) return;
@@ -1288,6 +1415,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
                 : (query[numIdx]?.display_name?.default || '');
             value = this._roundDecimals(Number(data.values[0][numIdx]) || 0, decimals);
             refValue = this._roundDecimals(Number(data.values[1][numIdx]) || 0, decimals);
+            referenceLabel = catIdx !== -1 ? String(data.values[1][catIdx]) : '';
         }
 
         const vsPercent = (refValue !== null && refValue !== 0)
@@ -1300,6 +1428,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         chartConfig.header = header;
         chartConfig.value = value;
         chartConfig.referenceValue = refValue;
+        chartConfig.referenceLabel = referenceLabel;
         chartConfig.vsPercent = vsPercent;
         chartConfig.decimals = decimals;
         chartConfig.backgroundColor = cfg.backgroundColor || '';
@@ -1307,8 +1436,14 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         chartConfig.positiveColor = cfg.positiveColor || '';
         chartConfig.negativeColor = cfg.negativeColor || '';
         chartConfig.prefixImage = cfg.prefixImage || '';
-        chartConfig.modifiedFontPoints = cfg.modifiedFontPoints || 0;
+        chartConfig.sufix = cfg.sufix || '';
+        chartConfig.valueFontScale = cfg.valueFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE;
         chartConfig.alertLimits = cfg.alertLimits || [];
+        chartConfig.roundedBars = cfg.roundedBars ?? true;
+        chartConfig.imageScale = cfg.imageScale ?? KPI_CONFIG.IMAGE_DEFAULT_SCALE;
+        chartConfig.sufixFontScale = cfg.sufixFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE;
+        chartConfig.auxFontScale = cfg.auxFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE;
+        chartConfig.deltaFontScale = cfg.deltaFontScale ?? KPI_CONFIG.DEFAULT_FONT_SCALE;
 
         this.createEdaKpiDeviationComponent(chartConfig);
     }
@@ -1316,7 +1451,27 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
     private createEdaKpiDeviationComponent(inject: any): void {
         this.entry.clear();
         this.componentRef = this.entry.createComponent(EdaKpiDeviationComponent);
+        this.componentRef.instance.panelStyleOverride = this.props.panelStyleOverride;
         this.componentRef.instance.inject = inject;
+        // Forks mode's hover +/- buttons and the inline suffix edit change the config without
+        // going through the dialog.
+        this.componentRef.instance.onNotify.subscribe(data => {
+            const cfg: any = this.props.config.getConfig();
+            if (!cfg) return;
+            let changed = false;
+            if (data.valueFontScale !== undefined && cfg.valueFontScale !== data.valueFontScale) {
+                cfg.valueFontScale = data.valueFontScale;
+                changed = true;
+            }
+            if (data.sufix !== undefined && (cfg.sufix || '') !== (data.sufix || '')) {
+                cfg.sufix = data.sufix;
+                changed = true;
+            }
+            if (changed) {
+                this.props.config.setConfig(cfg);
+                this.dashboardService.setNotSaved(true);
+            }
+        });
         this.currentConfig = inject;
         this.configUpdated.emit(this.currentConfig);
     }
@@ -1342,7 +1497,8 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
     private createEdadynamicTextComponent(inject: any) {
         this.entry.clear();
         this.componentRef = this.entry.createComponent(EdadynamicTextComponent);
-        this.componentRef.instance.inject = inject;  
+        this.componentRef.instance.panelStyleOverride = this.props.panelStyleOverride;
+        this.componentRef.instance.inject = inject;
         this.componentRef.instance.onNotify.subscribe(data => {
             const dynamicTextConfig = new DynamicTextConfig(data.color);
             (<DynamicTextConfig><unknown>this.props.config.setConfig(dynamicTextConfig));
@@ -1379,12 +1535,22 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         // Legend Position
         inject.legendPosition = config['legendPosition'] || 'bottomleft';
 
-        // Load assignedColors according to map type
-        let assignedColors = config['assignedColors'];
+        // Load assignedColors according to map type (legacy invalid values are ignored)
+        let assignedColors = this.chartUtils.filterValidAssignedColors(config['assignedColors']);
 
         // Create default colors according to map type
         if (!assignedColors || !Array.isArray(assignedColors) || assignedColors.length === 0) {
-            if (type === 'geoJsonMap') {
+            // 2.x stored map colours in config.color (geoJsonMap) or config.initialColor/finalColor
+            // (coordinatesMap): keep supporting them
+            if (type === 'geoJsonMap' && this.chartUtils.isValidCssColor(config['color'])) {
+                assignedColors = [{ value: 'start', color: config['color'] }];
+            } else if (type === 'coordinatesMap'
+                && this.chartUtils.isValidCssColor(config['initialColor']) && this.chartUtils.isValidCssColor(config['finalColor'])) {
+                assignedColors = [
+                    { value: 'start', color: config['initialColor'] },
+                    { value: 'end', color: config['finalColor'] }
+                ];
+            } else if (type === 'geoJsonMap') {
                 // geoJsonMap: single color
                 assignedColors = [
                     {value: 'start', color: this.paletaActual[0]}
@@ -1423,6 +1589,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
     private createMapComponent(inject: EdaMap) {
         this.entry.clear();
         this.componentRef = this.entry.createComponent(EdaMapComponent);
+        this.componentRef.instance.panelStyleOverride = this.props.panelStyleOverride;
         this.componentRef.instance.inject = inject;
         //this.componentRef.instance.onClick.subscribe((event) => this.onChartClick.emit({...event, query: this.props.query}));
     }
@@ -1430,6 +1597,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
     private createGeoJsonMapComponent(inject: EdaMap) {
         this.entry.clear();
         this.componentRef = this.entry.createComponent(EdaGeoJsonMapComponent);
+        this.componentRef.instance.panelStyleOverride = this.props.panelStyleOverride;
         this.componentRef.instance.inject = inject;
         // Review click filter 
         this.componentRef.instance.onClick.subscribe((event) => this.onChartClick.emit({...event, query: this.props.query}));
@@ -1484,6 +1652,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         this.currentConfig = inject;
         this.entry.clear();
         this.componentRef = this.entry.createComponent(componentType);
+        this.componentRef.instance.panelStyleOverride = this.props.panelStyleOverride;
         this.componentRef.instance.inject = inject;
         this.chartClickSubscription = this.componentRef.instance.onClick.subscribe(
             (event) => this.onChartClick.emit({...event, query: this.props.query})
@@ -1497,11 +1666,15 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
     // backgroundColor baking needed. renderBar() isn't included - it layers 3 additional color
     // modes (threshold/unique/assigned) on top that don't apply here.
     private applySingleSeriesColors(inject: any): void {
-        let assignedColors = this.props.config.getConfig()['assignedColors'] || [];
+        let assignedColors = this.chartUtils.filterValidAssignedColors(this.props.config.getConfig()['assignedColors']);
         const currentLabels = this.getLabelsForChartType(inject);
 
         if (assignedColors.length === 0) {
-            assignedColors = this.chartUtils.resolveAssignedColors(currentLabels, [], this.paletaActual);
+            // Recover the colours 2.x saved (config.colors) before falling back to the palette
+            assignedColors = this.chartUtils.assignedColorsFromLegacyColors(this.props.config.getConfig(), currentLabels, inject.chartType);
+            if (assignedColors.length === 0) {
+                assignedColors = this.chartUtils.resolveAssignedColors(currentLabels, [], this.paletaActual);
+            }
             this.props.config.getConfig()['assignedColors'] = assignedColors;
         } else {
             const colorMap = new Map<string, any>(assignedColors.map(ac => [ac.value, ac]));
@@ -1582,11 +1755,15 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         inject.categoryFieldName = dataDescription.otherColumns[0]?.name;
         inject.chartDataset = chartData[1];
 
-        let assignedColors = this.props.config.getConfig()['assignedColors'] || [];
+        let assignedColors = this.chartUtils.filterValidAssignedColors(this.props.config.getConfig()['assignedColors']);
         const currentLabels = this.getLabelsForChartType(inject);
 
         if (assignedColors.length === 0) {
-            assignedColors = this.chartUtils.resolveAssignedColors(currentLabels, [], this.paletaActual);
+            // Recover the colours 2.x saved (config.colors) before falling back to the palette
+            assignedColors = this.chartUtils.assignedColorsFromLegacyColors(this.props.config.getConfig(), currentLabels, inject.chartType);
+            if (assignedColors.length === 0) {
+                assignedColors = this.chartUtils.resolveAssignedColors(currentLabels, [], this.paletaActual);
+            }
             this.props.config.getConfig()['assignedColors'] = assignedColors;
         } else {
             const colorMap = new Map<string, any>(assignedColors.map(ac => [ac.value, ac]));
@@ -1686,11 +1863,15 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         inject.stackedBar100MeasureAsCategory = this.props.edaChart === 'stackedbar100' && dataDescription.otherColumns.length === 1;
         inject.chartDataset = chartData[1];
 
-        let assignedColors = this.props.config.getConfig()['assignedColors'] || [];
+        let assignedColors = this.chartUtils.filterValidAssignedColors(this.props.config.getConfig()['assignedColors']);
         const currentLabels = this.getLabelsForChartType(inject);
 
         if (assignedColors.length === 0) {
-            assignedColors = this.chartUtils.resolveAssignedColors(currentLabels, [], this.paletaActual);
+            // Recover the colours 2.x saved (config.colors) before falling back to the palette
+            assignedColors = this.chartUtils.assignedColorsFromLegacyColors(this.props.config.getConfig(), currentLabels, inject.chartType);
+            if (assignedColors.length === 0) {
+                assignedColors = this.chartUtils.resolveAssignedColors(currentLabels, [], this.paletaActual);
+            }
             this.props.config.getConfig()['assignedColors'] = assignedColors;
         } else {
             const colorMap = new Map<string, any>(assignedColors.map(ac => [ac.value, ac]));
@@ -1835,11 +2016,15 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
 
         inject.chartDataset = chartData[1];
 
-        let assignedColors = this.props.config.getConfig()['assignedColors'] || [];
+        let assignedColors = this.chartUtils.filterValidAssignedColors(this.props.config.getConfig()['assignedColors']);
         const currentLabels = this.getLabelsForChartType(inject);
 
         if (assignedColors.length === 0) {
-            assignedColors = this.chartUtils.resolveAssignedColors(currentLabels, [], this.paletaActual);
+            // Recover the colours 2.x saved (config.colors) before falling back to the palette
+            assignedColors = this.chartUtils.assignedColorsFromLegacyColors(this.props.config.getConfig(), currentLabels, inject.chartType);
+            if (assignedColors.length === 0) {
+                assignedColors = this.chartUtils.resolveAssignedColors(currentLabels, [], this.paletaActual);
+            }
             this.props.config.getConfig()['assignedColors'] = assignedColors;
         } else {
             const colorMap = new Map<string, any>(assignedColors.map(ac => [ac.value, ac]));
@@ -1935,11 +2120,15 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
 
         inject.chartDataset = chartData[1];
 
-        let assignedColors = this.props.config.getConfig()['assignedColors'] || [];
+        let assignedColors = this.chartUtils.filterValidAssignedColors(this.props.config.getConfig()['assignedColors']);
         const currentLabels = this.getLabelsForChartType(inject);
 
         if (assignedColors.length === 0) {
-            assignedColors = this.chartUtils.resolveAssignedColors(currentLabels, [], this.paletaActual);
+            // Recover the colours 2.x saved (config.colors) before falling back to the palette
+            assignedColors = this.chartUtils.assignedColorsFromLegacyColors(this.props.config.getConfig(), currentLabels, inject.chartType);
+            if (assignedColors.length === 0) {
+                assignedColors = this.chartUtils.resolveAssignedColors(currentLabels, [], this.paletaActual);
+            }
             this.props.config.getConfig()['assignedColors'] = assignedColors;
         } else {
             const colorMap = new Map<string, any>(assignedColors.map(ac => [ac.value, ac]));
@@ -2007,11 +2196,15 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         inject.categoryFieldName = dataDescription.otherColumns[0]?.name;
         inject.chartDataset = chartData[1];
 
-        let assignedColors = this.props.config.getConfig()['assignedColors'] || [];
+        let assignedColors = this.chartUtils.filterValidAssignedColors(this.props.config.getConfig()['assignedColors']);
         const currentLabels = this.getLabelsForChartType(inject);
 
         if (assignedColors.length === 0) {
-            assignedColors = this.chartUtils.resolveAssignedColors(currentLabels, [], this.paletaActual);
+            // Recover the colours 2.x saved (config.colors) before falling back to the palette
+            assignedColors = this.chartUtils.assignedColorsFromLegacyColors(this.props.config.getConfig(), currentLabels, inject.chartType);
+            if (assignedColors.length === 0) {
+                assignedColors = this.chartUtils.resolveAssignedColors(currentLabels, [], this.paletaActual);
+            }
             this.props.config.getConfig()['assignedColors'] = assignedColors;
         } else {
             const colorMap = new Map<string, any>(assignedColors.map(ac => [ac.value, ac]));
@@ -2055,6 +2248,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         inject.sortLegendAlphabetically = this.props.config.getConfig()?.['sortLegendAlphabetically'] ?? false;
         this.entry.clear();
         this.componentRef = this.entry.createComponent(componentType);
+        this.componentRef.instance.panelStyleOverride = this.props.panelStyleOverride;
         this.componentRef.instance.inject = inject;
         this.componentRef.instance.onClick.subscribe((event) => this.onChartClick.emit({ ...event, query: this.props.query }));
     }
@@ -2297,7 +2491,7 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         const config = this.props.config.getConfig();
         const assignedColors = config['assignedColors'];
 
-        this.props.config.setConfig(new KpiTrendConfig({ assignedColors }));
+        this.props.config.setConfig(new KpiConfig({ ...config, assignedColors }));
         this.renderEdaKpiTrend();
     }
 
@@ -2628,14 +2822,19 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         paletaActual = ['#10B4BD', '#1CEDB1', '#023E8A'];
     }
     
-    const savedAssignedColors = 
-        props.config.getConfig()['assignedColors'] || 
-        props.assignedColors || 
-        [];
-    
+    const savedAssignedColors = this.chartUtils.filterValidAssignedColors(
+        props.config.getConfig()['assignedColors'] || props.assignedColors
+    );
+
+    // 2.x saved these charts' colours (treeMap, parallelSets, bubblechart) as a plain
+    // array of colour strings in config.colors, which 3.x no longer reads
+    const legacyAssignedColors = savedAssignedColors.length === 0
+        ? this.chartUtils.assignedColorsFromLegacyStringColors(props.config.getConfig(), categories)
+        : [];
+
     let assignedColors: { value: string; color: string }[];
-    
-    // If there are already saved colors AND categories match, 
+
+    // If there are already saved colors AND categories match,
     // do not regenerate (avoids regeneration loop)
     if (savedAssignedColors.length > 0) {
         // Check if categories are the same
@@ -2667,15 +2866,17 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
         }
     } 
     
-    // Final validation
+    // Final validation (recover 2.x colours before falling back to the palette)
     if (!assignedColors || assignedColors.length === 0) {
-        assignedColors = categories.map((cat, idx) => ({
-            value: cat,
-            color: paletaActual[idx % paletaActual.length]
-        }));
+        assignedColors = legacyAssignedColors.length > 0
+            ? legacyAssignedColors
+            : categories.map((cat, idx) => ({
+                value: cat,
+                color: paletaActual[idx % paletaActual.length]
+            }));
     }
-    
-    
+
+
     // ONLY persist if something actually changed
     // Compare with saved data to avoid unnecessary writes --> this comes from double render
     const needsUpdate = JSON.stringify(savedAssignedColors) !== JSON.stringify(assignedColors);
@@ -2691,23 +2892,33 @@ export class PanelChartComponent implements OnInit, OnChanges, OnDestroy {
 }
 
     private resolveAndPersistGradientColors(props: any, paletaActual: string[]): { value: string; color: string }[] {
-        // Read from multiple sources
-        const savedAssignedColors = props.config.getConfig()['assignedColors'] || props.assignedColors || [];
+        // Read from multiple sources (legacy invalid values are ignored)
+        const savedAssignedColors = this.chartUtils.filterValidAssignedColors(props.config.getConfig()['assignedColors'] || props.assignedColors);
         let assignedColors: { value: string; color: string }[];
-        
+
         if (savedAssignedColors.length >= 2) {
             const startColor = savedAssignedColors.find(ac => ac.value === 'start');
             const endColor = savedAssignedColors.find(ac => ac.value === 'end');
-            
+
             assignedColors = [
                 startColor || { value: 'start', color: savedAssignedColors[0]?.color || paletaActual[0] },
                 endColor || { value: 'end', color: savedAssignedColors[1]?.color || paletaActual[paletaActual.length - 1] }
             ];
         } else {
-            assignedColors = [
-                { value: 'start', color: paletaActual[0] },
-                { value: 'end', color: paletaActual[paletaActual.length - 1] }
-            ];
+            // 2.x stored this gradient as a plain array of colours in config.colors
+            const legacyColors = (props.config.getConfig()?.['colors'] || [])
+                .map((c: any) => (typeof c === 'string' ? c : c?.backgroundColor))
+                .filter((c: any) => this.chartUtils.isValidCssColor(c));
+
+            assignedColors = legacyColors.length > 0
+                ? [
+                    { value: 'start', color: legacyColors[0] },
+                    { value: 'end', color: legacyColors[legacyColors.length - 1] }
+                ]
+                : [
+                    { value: 'start', color: paletaActual[0] },
+                    { value: 'end', color: paletaActual[paletaActual.length - 1] }
+                ];
         }
         
         // Persist in both places

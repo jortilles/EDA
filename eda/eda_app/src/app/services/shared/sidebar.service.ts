@@ -54,4 +54,11 @@ export class SidebarService extends ApiService {
         return this.hideSideNavSubj.asObservable();
     }
 
+    /* alternative CUSTOM*/ private isObserverSubject = new BehaviorSubject<boolean>(false);
+    /* alternative CUSTOM*/ isObserver$ = this.isObserverSubject.asObservable();
+
+    /* alternative CUSTOM*/ setIsObserver(value: boolean) {
+    /* alternative CUSTOM*/    this.isObserverSubject.next(value);
+    /* alternative CUSTOM*/ }
+
 }

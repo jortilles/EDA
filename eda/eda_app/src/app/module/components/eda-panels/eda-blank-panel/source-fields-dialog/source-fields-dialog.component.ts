@@ -1,11 +1,11 @@
 import { AfterViewInit, Component, ElementRef, HostListener, Input, OnDestroy, QueryList, ViewChildren } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { TableModule } from 'primeng/table';
 import { InputTextModule } from 'primeng/inputtext';
 import { Subscription } from 'rxjs';
 import { EdaDialogCloseEvent } from '@eda/shared/components/shared-components.index';
 import { EdaDialog2Component } from '@eda/shared/components/eda-dialogs/eda-dialog2/eda-dialog2.component';
-import { DEFAULT_TABLE_HEADER_COLOR, DEFAULT_TABLE_BANDING_COLOR } from '@eda/configs/customizable/customizable_default';
+import { DEFAULT_TABLE_HEADER_COLOR, DEFAULT_TABLE_BANDING_COLOR } from '@eda/configs/customizable/customizable_merged';
 import { FileUtiles } from '@eda/services/utils/file-utils.service';
 
 @Component({
@@ -13,7 +13,7 @@ import { FileUtiles } from '@eda/services/utils/file-utils.service';
     selector: 'app-source-fields-dialog',
     templateUrl: './source-fields-dialog.component.html',
     styleUrls: ['./source-fields-dialog.component.css'],
-    imports: [CommonModule, TableModule, InputTextModule, EdaDialog2Component],
+    imports: [TableModule, InputTextModule, EdaDialog2Component],
 })
 export class SourceFieldsDialogComponent implements AfterViewInit, OnDestroy {
     @Input() controller: any;

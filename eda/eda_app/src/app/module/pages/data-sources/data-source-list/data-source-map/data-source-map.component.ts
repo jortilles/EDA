@@ -1,8 +1,10 @@
-import { AfterViewInit, Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild } from '@angular/core';
+import { AfterViewInit, Component, ElementRef, EventEmitter, HostListener, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild } from '@angular/core';
 import { TreeNode } from 'primeng/api';
 import { PrimengModule } from 'app/core/primeng.module';
 import { DataSourceService } from '@eda/services/service.index';
 import * as d3 from 'd3';
+import { Subscription } from 'rxjs';
+import Swal from 'sweetalert2';
 
 interface MapColumn {
     label: string;
@@ -31,6 +33,8 @@ interface MapLink {
     target: MapTable;
     sourceColumns: string[];
     targetColumns: string[];
+    // One of the model relations the link represents (used to delete it)
+    relation: any;
 }
 
 /**
@@ -64,6 +68,8 @@ export class DataSourceMapComponent implements AfterViewInit, OnChanges, OnDestr
     public modelPropsSTR = $localize`:@@dsMapModelProps:Propiedades del modelo`;
     public expandSTR = $localize`:@@dsMapExpand:Mostrar columnas`;
     public collapseSTR = $localize`:@@dsMapCollapse:Ocultar columnas`;
+    public deleteRelationHintSTR = $localize`:@@dsMapDeleteRelationHint:Selecciona la relación y pulsa Supr para eliminarla`;
+    public deleteRelationSTR = $localize`:@@dsMapDeleteRelation:Se eliminará la relación`;
 
     // Model tables as drawn on the map (position, columns, tree node)
     public tables: MapTable[] = [];
@@ -91,6 +97,10 @@ export class DataSourceMapComponent implements AfterViewInit, OnChanges, OnDestr
     private resizeObserver: ResizeObserver;
     // Id of the pending auto-fit requestAnimationFrame (to avoid queuing several)
     private fitFrame: number;
+    // Id of the pending redraw requestAnimationFrame after a data model change
+    private renderFrame: number;
+    // Data model changes (relations, table and column names...) made while editing
+    private modelSubscription: Subscription;
     // d3 zoom and pan behavior on the SVG
     private zoom: d3.ZoomBehavior<SVGSVGElement, unknown>;
     // Root group the zoom transform is applied to
@@ -121,6 +131,9 @@ export class DataSourceMapComponent implements AfterViewInit, OnChanges, OnDestr
         // Refit when the available size changes (view switch, window resize, etc.)
         this.resizeObserver = new ResizeObserver(() => this.scheduleAutoFit());
         this.resizeObserver.observe(this.svgMap.nativeElement);
+        // Redraw on every data model edit: deleting or changing a relation does not rebuild the tree,
+        // so the inputs alone would leave the old relation lines and names on the map
+        this.modelSubscription = this.dataModelService.databaseModel.subscribe(() => this.scheduleRender());
     }
 
     ngOnChanges(changes: SimpleChanges): void {
@@ -139,7 +152,9 @@ export class DataSourceMapComponent implements AfterViewInit, OnChanges, OnDestr
 
     ngOnDestroy(): void {
         this.resizeObserver?.disconnect();
+        this.modelSubscription?.unsubscribe();
         if (this.fitFrame) cancelAnimationFrame(this.fitFrame);
+        if (this.renderFrame) cancelAnimationFrame(this.renderFrame);
         if (this.svgMap?.nativeElement) {
             d3.select(this.svgMap.nativeElement).on('.zoom', null).selectAll('*').remove();
         }
@@ -158,6 +173,18 @@ export class DataSourceMapComponent implements AfterViewInit, OnChanges, OnDestr
         this.dataModelService.setMapLayout(this.positions);
         this.render();
         this.fitToView(true);
+    }
+
+    /**
+     * Redraw on the next frame. A model edit and the tree rebuilt from it arrive together
+     * (e.g. renaming a table): drawing once both are applied keeps names and tree nodes in sync.
+     */
+    private scheduleRender() {
+        if (this.renderFrame) cancelAnimationFrame(this.renderFrame);
+        this.renderFrame = requestAnimationFrame(() => {
+            this.renderFrame = null;
+            this.render();
+        });
     }
 
     /** Auto-fit on the next frame, once the container has its final size */
@@ -301,13 +328,53 @@ export class DataSourceMapComponent implements AfterViewInit, OnChanges, OnDestr
                 sourceColumns.forEach(c => source.relationColumns.add(c));
                 targetColumns.forEach(c => target.relationColumns.add(c));
                 if (!links.has(key)) {
-                    links.set(key, { key, source, target, sourceColumns, targetColumns });
+                    links.set(key, { key, source, target, sourceColumns, targetColumns, relation: r });
                 }
             });
         });
 
         this.tables = tables;
         this.links = Array.from(links.values());
+        // The selected relation may have been deleted or changed
+        if (this.selectedLinkKey && !links.has(this.selectedLinkKey)) this.selectedLinkKey = null;
+        if (this.hoveredLinkKey && !links.has(this.hoveredLinkKey)) this.hoveredLinkKey = null;
+    }
+
+    /** Delete / Backspace removes the selected relation from the data model */
+    @HostListener('document:keydown', ['$event'])
+    onKeyDown(event: KeyboardEvent) {
+        if (event.key !== 'Delete' && event.key !== 'Backspace') return;
+        if (!this.selectedLinkKey || !this.svgMap?.nativeElement?.isConnected) return;
+        // Do not interfere with typing in inputs, editors or open dialogs
+        const target = event.target as HTMLElement;
+        if (target?.closest?.('input, textarea, select, [contenteditable], .swal2-container, .p-dialog')) return;
+        if (Swal.isVisible()) return;
+        const link = this.links.find(l => l.key === this.selectedLinkKey);
+        if (!link) return;
+        event.preventDefault();
+        this.deleteLink(link);
+    }
+
+    /** Asks for confirmation and hides the relation in both tables of the model */
+    private deleteLink(link: MapLink) {
+        Swal.fire({
+            title: $localize`:@@Sure:¿Estás seguro?`,
+            text: `${this.deleteRelationSTR}: ${this.linkDescription(link)}`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: $localize`:@@ConfirmDeleteModel:Si, ¡Eliminalo!`,
+            cancelButtonText: $localize`:@@DeleteGroupCancel:Cancelar`
+        }).then(result => {
+            if (!result.value) return;
+            this.selectedLinkKey = null;
+            this.hoveredLinkKey = null;
+            // The model subscription redraws the map without the relation
+            this.dataModelService.hideRelation(link.relation);
+        });
+    }
+
+    private linkDescription(l: MapLink): string {
+        return `${l.source.label}.${l.sourceColumns.join(', ')} = ${l.target.label}.${l.targetColumns.join(', ')}`;
     }
 
     /** Places tables without a position yet using a force simulation */
@@ -484,7 +551,8 @@ export class DataSourceMapComponent implements AfterViewInit, OnChanges, OnDestr
                 this.updateRelatedColumns();
             })
             .select('title')
-            .text(d => `${d.source.label}.${d.sourceColumns.join(', ')} = ${d.target.label}.${d.targetColumns.join(', ')}`);
+            .text(d => `${this.linkDescription(d)}
+${this.deleteRelationHintSTR}`);
     }
 
     private drawTables() {

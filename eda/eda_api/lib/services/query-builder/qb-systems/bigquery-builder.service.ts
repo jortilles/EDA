@@ -387,7 +387,8 @@ export class BigQueryBuilderService extends QueryBuilderService {
 
         const column = this.findColumn(f.filter_table, f.filter_column);
         const colname = this.getFilterColname(column);
-        if (f.filter_type === 'not_null') {
+        // These filter types carry no values (filter_elements may be empty)
+        if (['not_null', 'not_null_nor_empty', 'null_or_empty'].includes(f.filter_type)) {
           filtersString += '\nand ' + this.filterToString(f);
         } else {
           let nullValueIndex = f.filter_elements[0].value1.indexOf(null);
@@ -694,19 +695,36 @@ export class BigQueryBuilderService extends QueryBuilderService {
         if (filterObject.filter_type === 'like') {
           return `${colname}  ${'ilike'} '%${filterObject.filter_elements[0].value1}%' `;
         }
-        if (filterObject.filter_type === 'not_like') { 
+        if (filterObject.filter_type === 'not_like') {
           filterObject.filter_type = 'not like'
           return `${colname}  ${filterObject.filter_type} '%${filterObject.filter_elements[0].value1}%' `;
-        }   
+        }
+        if (colType === 'date') {
+          const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+          if (dateFilter !== undefined) return dateFilter;
+        }
         return `${colname}  ${filterObject.filter_type} ${this.processFilter(filterObject.filter_elements[0].value1, colType)} `;
       case 1:
         if (filterObject.filter_type === 'not_in') { filterObject.filter_type = 'not in' }
+        if (colType === 'date') {
+          const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+          if (dateFilter !== undefined) return dateFilter;
+        }
         return `${colname}  ${filterObject.filter_type} (${this.processFilter(filterObject.filter_elements[0].value1, colType)}) `;
       case 2:
         return `${colname}  ${filterObject.filter_type} 
                         ${this.processFilter(filterObject.filter_elements[0].value1, colType)} and ${this.processFilterEndRange(filterObject.filter_elements[1].value2, colType)}`;
       case 3:
         return `${colname} is not null`;
+      case 5:
+        // Empty string only makes sense for text columns
+        return colType === 'text'
+          ? `(${colname} is not null and ${colname} != '')`
+          : `${colname} is not null`;
+      case 6:
+        return colType === 'text'
+          ? `(${colname} is null or ${colname} = '')`
+          : `${colname} is null`;
     }
   }
 
@@ -811,13 +829,21 @@ public getHavingColname(column: any){
         if (filterObject.filter_type === 'like') {
           return `${colname}  ${'ilike'} '%${filterObject.filter_elements[0].value1}%' `;
         }
-        if (filterObject.filter_type === 'not_like') { 
+        if (filterObject.filter_type === 'not_like') {
           filterObject.filter_type = 'not like'
           return `${colname}  ${filterObject.filter_type} '%${filterObject.filter_elements[0].value1}%' `;
-        }   
+        }
+        if (colType === 'date') {
+          const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+          if (dateFilter !== undefined) return dateFilter;
+        }
         return `${colname}  ${filterObject.filter_type} ${this.processFilter(filterObject.filter_elements[0].value1, colType)} `;
       case 1:
         if (filterObject.filter_type === 'not_in') { filterObject.filter_type = 'not in' }
+        if (colType === 'date') {
+          const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+          if (dateFilter !== undefined) return dateFilter;
+        }
         return `${colname}  ${filterObject.filter_type} (${this.processFilter(filterObject.filter_elements[0].value1, colType)}) `;
       case 2:
         return `${colname}  ${filterObject.filter_type} 

@@ -1,11 +1,12 @@
 import { CdkDragDrop, moveItemInArray } from "@angular/cdk/drag-drop";
 import { Component, EventEmitter, Input, OnDestroy, OnInit, Output } from "@angular/core";
 import { EdaPanel } from "@eda/models/model.index";
-import { AlertService, DashboardService, FileUtiles, GlobalFiltersService, QueryBuilderService, StyleProviderService } from "@eda/services/service.index";
-import { EdaDatePickerConfig } from "@eda/shared/components/eda-date-picker/datePickerConfig";
+import { AlertService, ChartUtilsService, DashboardService, FileUtiles, GlobalFiltersService, QueryBuilderService, StyleProviderService } from "@eda/services/service.index";
+import { DatePickerConfig } from "@eda/shared/components/date-picker/datePickerConfig";
+import { getDateFilterOperatorLabel, getDateFilterValueLabel } from "@eda/shared/components/date-picker/date-filter-display.util";
 import * as _ from 'lodash';
 import { NgClass } from "@angular/common";
-import { EdaDatePickerComponent } from "@eda/shared/components/shared-components.index";
+import { DatePickerComponent } from "@eda/shared/components/shared-components.index";
 import { EdaDialog2Component } from "@eda/shared/components/shared-components.index";
 import { DropdownModule } from "primeng/dropdown";
 import { FormsModule, ReactiveFormsModule } from "@angular/forms";  
@@ -18,6 +19,7 @@ import { ButtonModule } from "primeng/button";
 import { CommonModule } from '@angular/common';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { AutoCompleteModule } from "primeng/autocomplete";
+import { SHOW_EMPTY_VALUE_IN_FILTERS } from '@eda/configs/customizable/customizable_merged';
 
 const ANGULAR_MODULES = [
     CommonModule,
@@ -40,7 +42,7 @@ const PRIMENG_MODULES = [
 
 const STANDALONE_COMPONENTS = [
     EdaDialog2Component,
-    EdaDatePickerComponent,
+    DatePickerComponent,
 ];
 
 @Component({
@@ -62,6 +64,7 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
     public filteredPanels: any[] = [];
     public loading: boolean = true;
     public multipleSelection: boolean = true;
+    private _pathBackup: { [panelId: string]: any } = {};
 
     @Output() close: EventEmitter<any> = new EventEmitter<any>();
     @Output() globalFilterChange: EventEmitter<any> = new EventEmitter<any>();
@@ -85,7 +88,7 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
     public tooltipAutocomplete: string = $localize`:@@tooltipAutocomplete:Si está activado, los valores se buscan dinámicamente mediante autocompletado.`;
     public tooltipMandatory: string = $localize`:@@tooltipMandatory:Si está activado, el filtro debe tener un valor seleccionado para poder visualizar el informe.`;
     public uniqueSelectionDescription: string = $localize`:@@uniqueSelectionDescription:Active esta opción para permitir la selección múltiple.`;
-    public multipleSelectionDescription: string = $localize`:@@multipleSelectionDescription:Desactive esta opción para permitir la selección única.`;
+    public multipleSelectionDescription: string = $localize`:@@multipleSelectionDescription:Si está activado, el filtro permite la selección de múltiples valores.`;
     public tooltipVisibility: string = $localize`:@@tooltipVisibility:Público: todos pueden usarlo. Deshabilitado: otros usuarios pueden ver el filtro pero no modificarlo. Oculto: no visible para otros pero se aplica igualmente.`;
 
     public tables: any[] = [];
@@ -95,6 +98,8 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
     public selectedColumn: any;
 
     public columnValues: any[] = [];
+    /** alternative - raw [label, id] rows behind columnValues, used to resolve selectedIdValues in onSelectedItemsChange */
+    public totalValues: any[] = [];
     public tableNodes: any[] = [];
     public autoCompleteValues: string[];
     private itemJustSelected = false;
@@ -113,7 +118,7 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
     public showAlias: boolean = false;
 
     get dialogHeight(): string {
-        return this.globalFilter?.queryMode === 'EDA2' ? '80vh' : '70vh';
+        return this.globalFilter?.queryMode === 'TREE' ? '80vh' : '70vh';
     }
 
     // Legacy
@@ -130,6 +135,7 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
         private queryBuilderService: QueryBuilderService,
         private alertService: AlertService,
         private fileUtils: FileUtiles,
+        private chartUtils: ChartUtilsService,
     ) { }
 
     private sortByTittle = (a: any, b: any) => {
@@ -164,12 +170,12 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
                 visible: 'public',
             };
 
-            if (this.globalFilter.queryMode == 'EDA2') this.initPanels();
+            if (this.globalFilter.queryMode == 'TREE') this.initPanels();
             else this.initPanelsLegacy();
 
             this.initTablesForFilter();
         } else {
-            if (this.globalFilter.queryMode == 'EDA2') this.initPanels();
+            if (this.globalFilter.queryMode == 'TREE') this.initPanels();
             else this.initPanelsLegacy();
             this.isAutocompleted = this.globalFilter.isAutocompleted;
             this.isMandatory = this.globalFilter.isMandatory;
@@ -186,7 +192,11 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
             this.globalFilter.selectedColumn = _.cloneDeep(this.globalFilter.selectedTable.columns.find((col: any) => col.column_name == columnName));
 
             this.getColumnsByTable();
-            this.loadColumnValues();
+            if (this.globalFilter.selectedColumn?.column_type === 'date') {
+                this.loadDatesFromFilter();
+            } else {
+                this.loadColumnValues();
+            }
             this.findPanelPathTables();
             this.aliasValue = display_name_alias;
         }
@@ -272,8 +282,10 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
         this.allPanels = this.allPanels.sort(this.sortByTittle);
 
         for (const displayPanel of this.allPanels) {
-            if (this.globalFilter.panelList?.length) {
-                const selectedPanelList = this.globalFilter.panelList;
+            // A new filter has no saved selection yet, so keep panelsToDisplay()'s defaults
+            // (all compatible panels active). An existing filter's selection, even empty ("no panels"), must still be applied.
+            if (!this.globalFilter.isnew) {
+                const selectedPanelList = this.globalFilter.panelList || [];
                  for (let displayPanel of this.allPanels) {
                     if (!selectedPanelList.some((id: any) => displayPanel.id === id)) {
                         displayPanel.active = false;
@@ -339,9 +351,18 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
             this.filteredPanels = this.allPanels.filter((p: any) => p.avaliable && p.active);
 
             if (panel.active) {
+                if (this._pathBackup[panel.id]) {
+                    this.globalFilter.pathList[panel.id] = _.cloneDeep(this._pathBackup[panel.id]);
+                    delete this._pathBackup[panel.id];
+                }
+                if (this.globalFilter.pathList[panel.id] && !this.isEmpty(this.globalFilter.pathList[panel.id].selectedTableNodes)) {
+                    if (!this.globalFilter.panelList.includes(panel.id)) {
+                        this.globalFilter.panelList.push(panel.id);
+                    }
+                }
                 this.initTablesForFilter();
                 this.findPanelPathTables();
-            } 
+            }
             else this.clearFilterPaths(panel);
         }
 
@@ -365,6 +386,14 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
     public onChangeSelectedColumn(): void {
         this.aliasValue = '';
         this.globalFilter.selectedItems = [];
+
+        // Date filters use the date-picker (operator + dynamic range), not the autocomplete
+        // multiselect — autocomplete has no meaning for a date column.
+        if (this.globalFilter.selectedColumn?.column_type === 'date') {
+            this.isAutocompleted = false;
+            this.globalFilter.isAutocompleted = false;
+        }
+
         if(!this.globalFilter?.isAutocompleted){
             if (this.globalFilter.selectedColumn.column_type == 'date') {
                 this.loadDatesFromFilter();
@@ -403,7 +432,13 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
 
             if (Array.isArray(response) && response.length > 1) {
                 const data = response[1];
-                this.columnValues = data.filter(item => !!item[0] || item[0] === '').map(item => ({ label: item[0], value: item[0] }));
+                this.totalValues = data;
+                this.columnValues = data.filter(item => !!item[0]).map(item => ({ label: item[0], value: item[0] }));
+
+                // If I have empty values I replace them with the empty string text — equivalent to IS NULL OR EMPTY
+                if (SHOW_EMPTY_VALUE_IN_FILTERS && data.filter(item => item[0]?.toString() === '').length > 0) {
+                    this.columnValues.unshift({ label: $localize`:@@emptyStringTxt:Vacío`, value: 'emptyString' });
+                }
             }
         } catch (err) {
             this.alertService.addError(err)
@@ -412,47 +447,113 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
         this.loading = false;
     }
 
+    /**
+     * Resolves the internal code (id) behind each selected label, so the filter can be
+     * compared against the internal code column instead of the label when USE_VALUE_LIST_CODE_FOR_FILTERS
+     * is enabled. Harmless to compute unconditionally: assertGlobalFilterCodes() decides whether to use it.
+     */
+    public onSelectedItemsChange(values: any[]): void {
+        if (this.globalFilter.selectedColumn?.valueListSource === undefined) return;
+
+        this.globalFilter.selectedIdValues = (values || []).map((value: any) => {
+            const match = this.totalValues.find((tv: any) => tv[0] === value);
+            if (match) return match[1];
+            return value === 'emptyString' ? '' : undefined;
+        });
+    }
+
     private loadDatesFromFilter() {
         const filter = this.globalFilter;
 
-        this.datePickerConfigs[filter.id] = new EdaDatePickerConfig();
+        this.datePickerConfigs[filter.id] = new DatePickerConfig();
         const config = this.datePickerConfigs[filter.id];
         config.dateRange = [];
         config.range = filter.selectedRange;
         config.filter = filter;
+        config.dateFilterType = filter.dateFilterType;
         if (filter.selectedItems.length > 0) {
             if (!filter.selectedRange) {
-                let firstDate = filter.selectedItems[0];
-                let lastDate = filter.selectedItems[filter.selectedItems.length - 1];
-                config.dateRange.push(new Date(firstDate.replace(/-/g, '/')));
-                config.dateRange.push(new Date(lastDate.replace(/-/g, '/')));
+                // Static in/not_in stores its discrete dates nested as selectedItems[0]
+                const isDiscreteList = Array.isArray(filter.selectedItems[0]);
+                if (isDiscreteList) {
+                    // Restore every discrete date, not just the first and last
+                    config.dateRange = filter.selectedItems[0].map((d: string) => new Date(d.replace(/-/g, '/')));
+                } else {
+                    let firstDate = filter.selectedItems[0];
+                    let lastDate = filter.selectedItems[filter.selectedItems.length - 1];
+                    config.dateRange.push(new Date(firstDate.replace(/-/g, '/')));
+                    config.dateRange.push(new Date(lastDate.replace(/-/g, '/')));
+                }
             }
-        }    
-    }
-
-    public processPickerEvent(event): void {
-        if (event.dates) {
-            const dtf = new Intl.DateTimeFormat('en', { year: 'numeric', month: '2-digit', day: '2-digit' });
-            if (!event.dates[1]) {
-                event.dates[1] = event.dates[0];
-            }
-
-            let stringRange = [event.dates[0], event.dates[1]]
-                .map(date => {
-                    let [{ value: mo }, , { value: da }, , { value: ye }] = dtf.formatToParts(date);
-                    return `${ye}-${mo}-${da}`
-                });
-
-            this.globalFilter.selectedItems = stringRange;
-            this.globalFilter.selectedRange = event.range;
         }
     }
 
+    public processPickerEvent(event: any): void {
+        this.globalFilter.dateFilterType = event.operator;
+
+        if (event.dates) {
+            const dtf = new Intl.DateTimeFormat('en', { year: 'numeric', month: '2-digit', day: '2-digit' });
+            const toStr = (date: Date) => {
+                const [{ value: mo }, , { value: da }, , { value: ye }] = dtf.formatToParts(date);
+                return `${ye}-${mo}-${da}`;
+            };
+
+            const isStaticInNotIn = ['in', 'not_in'].includes(event.operator) && !event.range;
+            if (isStaticInNotIn) {
+                // Discrete, individually picked dates — kept as a single nested list, not a start/end pair
+                this.globalFilter.selectedItems = [event.dates.filter((d: any) => d != null).map(toStr)];
+            } else {
+                if (!event.dates[1]) {
+                    event.dates[1] = event.dates[0];
+                }
+                this.globalFilter.selectedItems = [event.dates[0], event.dates[1]].map(toStr);
+            }
+
+            this.globalFilter.selectedRange = event.range;
+            this.globalFilter.dynamicValue = event.range;
+        }
+
+        if (!event.dates) {
+            this.globalFilter.selectedItems = [];
+        }
+
+        if (!event.range) {
+            this.globalFilter.selectedRange = null;
+            this.globalFilter.dynamicValue = null;
+        }
+
+        this.loadDatesFromFilter();
+    }
+
+    /** Just the value part of the date-picker's own summary — e.g. "03-08-26 - 09-08-26" or "Avui" */
+    public getDateFilterValueText(): string {
+        const items = this.globalFilter.selectedItems;
+        const isDiscreteList = Array.isArray(items?.[0]);
+        return getDateFilterValueLabel({
+            operator: this.globalFilter.dateFilterType,
+            dynamicRangeValue: this.globalFilter.dynamicValue || this.globalFilter.selectedRange,
+            value1: isDiscreteList ? items[0] : items?.[0],
+            value2: isDiscreteList ? undefined : items?.[1],
+        });
+    }
+
+    /** Just the operator part of the date-picker's own summary, e.g. "=" or "Entre" — rendered as a badge */
+    public getDateFilterOperatorText(): string {
+        return getDateFilterOperatorLabel(this.globalFilter.dateFilterType, this.chartUtils.filterTypesLabels);
+    }
+
     public findPanelPathTables() {
-        if (this.globalFilter.queryMode !== 'EDA2') return;
+        if (this.globalFilter.queryMode !== 'TREE') return;
 
         for (const panel of this.filteredPanels) {
+            if (panel.content?.query?.query?.queryMode === 'SQL') continue;
+
             panel.content.globalFilterPaths = this.globalFilterService.loadTablePaths(this.modelTables, panel);
+
+            if (this.isPathStaleForPanel(panel)) {
+                this.globalFilter.pathList[panel.id] = { selectedTableNodes: {}, path: [] };
+                this.globalFilter.panelList = this.globalFilter.panelList.filter((id: string) => id !== panel.id);
+            }
 
             if (this.globalFilter.pathList[panel.id] && this.isEmpty(this.globalFilter.pathList[panel.id].selectedTableNodes)) {
                 const panelQuery = panel.content.query.query;
@@ -466,6 +567,148 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
                     this.globalFilter.pathList[panel.id].selectedTableNodes = node;
 
                     if (!this.globalFilter.panelList.includes(panel.id)) this.globalFilter.panelList.push(panel.id);
+                } else {
+                    this.tryAutoFillSingleHop(panel);
+                    if (this.isEmpty(this.globalFilter.pathList[panel.id].selectedTableNodes)) {
+                        this.tryCopyPathFromSiblingPanel(panel);
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * A previously-saved path is stale when the panel's rootTable no longer matches
+     * the table the path was built from (e.g. the user changed the panel's root table
+     * after the global filter's path was set).
+     */
+    private isPathStaleForPanel(panel: any): boolean {
+        const pathEntry = this.globalFilter.pathList[panel.id];
+        if (!pathEntry || this.isEmpty(pathEntry.selectedTableNodes)) return false;
+
+        const currentRootTable = panel.content.query.query.rootTable;
+
+        if (!currentRootTable) return false; // panels without rootTable (e.g. SQL): don't validate
+
+        const path: any[] = pathEntry.path || [];
+
+        if (path.length === 0) {
+
+            // 0 hops: the start is at selectedTableNodes.table_id
+            return pathEntry.selectedTableNodes?.table_id !== currentRootTable;
+        } else {
+            // 1+ hops: the start is at the first part of the first join
+            return path[0][0]?.split('.')[0] !== currentRootTable;
+        }
+    }
+
+    /**
+     * Auto-completes the path when the filtered table is a single relation hop away
+     * from the panel's root table, so the user doesn't have to configure it manually.
+     */
+
+    private tryAutoFillSingleHop(panel: any): void {
+        const filterTableName = this.globalFilter.selectedTable?.table_name;
+        const rootTableName = panel.content.query.query.rootTable;
+
+        if (!filterTableName || !rootTableName || filterTableName === rootTableName) return;
+
+        const rootTable = this.modelTables.find((t: any) => t.table_name === rootTableName);
+        if (!rootTable) return;
+
+        // Mirror onNodeExpand: exclude only bridge and autorelation (visible is not a filter in the tree).
+        const directRelations = (rootTable.relations || []).filter((rel: any) =>
+            !rel.bridge && !rel.autorelation && rel.target_table === filterTableName
+        );
+
+
+        // If multiple relations exist to the same table, use the first primary; user can override manually.
+        if (directRelations.length === 0) return;
+
+        const rel = directRelations[0];
+        const sourceJoin = `${rel.source_table || rootTableName}.${rel.source_column[0]}`;
+        const joinChildId = `${rel.target_table}.${rel.target_column[0]}`;
+        const child_id = `${joinChildId}.${rel.source_column[0]}`;
+        const joins: any[] = [[sourceJoin, joinChildId]];
+
+        const childLabel = rel.display_name?.default || `${rel.source_column[0]} - ${rel.target_table}`;
+
+        const syntheticNode = {
+            child_id,
+            type: 'child',
+            label: childLabel,
+            autorelation: false,
+            joins
+        };
+
+        this.globalFilter.pathList[panel.id].table_id = child_id;
+        this.globalFilter.pathList[panel.id].path = joins;
+        this.globalFilter.pathList[panel.id].selectedTableNodes = syntheticNode;
+
+        if (!this.globalFilter.panelList.includes(panel.id)) {
+            this.globalFilter.panelList.push(panel.id);
+        }
+    }
+
+    /**
+     * If another panel sharing the same root table already has a valid path configured,
+     * replicate it so the report stays consistent (e.g. after duplicating a panel).
+     */
+    private tryCopyPathFromSiblingPanel(panel: any): void {
+        const rootTableName = panel.content.query.query.rootTable;
+
+        const sibling = this.filteredPanels.find((p: any) => {
+            if (p.id === panel.id) return false;
+            if (p.content.query.query.rootTable !== rootTableName) return false;
+            const siblingPath = this.globalFilter.pathList[p.id];
+            return siblingPath && !this.isEmpty(siblingPath.selectedTableNodes);
+        });
+
+        if (!sibling) return;
+
+        const siblingPath = this.globalFilter.pathList[sibling.id];
+        this.globalFilter.pathList[panel.id].table_id = siblingPath.table_id;
+        this.globalFilter.pathList[panel.id].path = (siblingPath.path || []).map((j: any[]) => [...j]);
+        this.globalFilter.pathList[panel.id].selectedTableNodes = _.cloneDeep(siblingPath.selectedTableNodes);
+
+        if (!this.globalFilter.panelList.includes(panel.id)) {
+            this.globalFilter.panelList.push(panel.id);
+        }
+    }
+
+    /**
+     * Replicates a manually-selected path to other panels that share the same root table
+     * and don't have a path defined yet, to keep the report consistent.
+     */
+
+    private propagatePathToSimilarPanels(sourcePanelId: string, table_id: string, node: any): void {
+        const sourcePanel = this.filteredPanels.find((p: any) => p.id === sourcePanelId);
+        if (!sourcePanel) return;
+
+        const sourceRootTable = sourcePanel.content.query.query.rootTable;
+
+        const nodeSnapshot = {
+            child_id: node.child_id,
+            table_id: node.table_id,
+            type: node.type,
+            label: node.label,
+            autorelation: node.autorelation,
+            joins: (node.joins || []).map((j: any[]) => [...j])
+        };
+
+        for (const panel of this.filteredPanels) {
+            if (panel.id === sourcePanelId) continue;
+
+            const panelRootTable = panel.content.query.query.rootTable;
+            const panelPath = this.globalFilter.pathList[panel.id];
+
+            if (panelRootTable === sourceRootTable && panelPath && this.isEmpty(panelPath.selectedTableNodes)) {
+                panelPath.table_id = table_id;
+                panelPath.path = (node.joins || []).map((j: any[]) => [...j]);
+                panelPath.selectedTableNodes = { ...nodeSnapshot };
+
+                if (!this.globalFilter.panelList.includes(panel.id)) {
+                    this.globalFilter.panelList.push(panel.id);
                 }
             }
         }
@@ -501,9 +744,12 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
                 this.globalFilter.panelList.push(panel.id);
             }
 
+            this.propagatePathToSimilarPanels(panel.id, table_id, node);
+
             // const existsPath = pathList.find((path: any) => path.panel_id == panel.id);
             // pathList.push({ panel_id: panel.id, path: node.joins || [] });
             // this.globalFilter.table_id = table_id;
+            this.propagatePathToSimilarPanels(panel.id, table_id, node);
         }
     }
 
@@ -556,8 +802,10 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
             }
         }
         if(this.isMandatory){
-            valid = this.globalFilter.selectedItems.length > 0;  
-            this.isMandatoryError = !valid;      
+            // Date operators that filter on the field being (not) empty do not need a value
+            const noValueDateTypes = ['not_null', 'not_null_nor_empty', 'null_or_empty'];
+            valid = noValueDateTypes.includes(this.globalFilter.dateFilterType) || this.globalFilter.selectedItems.length > 0;
+            this.isMandatoryError = !valid;
         }
 
         return valid;
@@ -573,14 +821,14 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
         event.preventDefault(); 
 
         if (this.autoCompleteValues && this.autoCompleteValues.length > 0) {
-            const firstItem = this.autoCompleteValues[0];
+            const selected = filter.selectedItems || [];
+            const firstItem: any = this.autoCompleteValues.find((item: any) => !selected.includes(item.value));
 
-            filter.selectedItems = [
-            ...(filter.selectedItems || []), firstItem
-            ];
-
-            (event.target as HTMLInputElement).value = '';
-            this.autoCompleteValues = [];
+            if (firstItem) {
+                filter.selectedItems = [...selected, firstItem];
+                (event.target as HTMLInputElement).value = '';
+                this.autoCompleteValues = [];
+            }
         }
 
     }
@@ -664,7 +912,8 @@ public async loadFilterAutoComplete(event: any, filtro: any) {
         gfItem.data = data.length ? data : [];
 
         // Safely assign to the autocomplete
-        this.autoCompleteValues = gfItem.data.filter(item => item?.label) || [];
+        const selected = filtro.selectedItems || [];
+        this.autoCompleteValues = (gfItem.data.filter(item => item?.label) || []).filter(item => !selected.includes(item.value));
 
         }, delay);
     }
@@ -681,10 +930,14 @@ public async loadFilterAutoComplete(event: any, filtro: any) {
     }
 
     private clearFilterPaths(clearPanel?: any) {
-        if (this.globalFilter.queryMode !== 'EDA2') return;
+        if (this.globalFilter.queryMode !== 'TREE') return;
 
         if (clearPanel) {
             this.globalFilter.panelList = this.globalFilter.panelList.filter((p) => p !== clearPanel.id);
+            const current = this.globalFilter.pathList[clearPanel.id];
+            if (current && !this.isEmpty(current.selectedTableNodes)) {
+                this._pathBackup[clearPanel.id] = _.cloneDeep(current);
+            }
             this.globalFilter.pathList[clearPanel.id] = {
                 selectedTableNodes: {},
                 path: []
@@ -693,6 +946,7 @@ public async loadFilterAutoComplete(event: any, filtro: any) {
         } else {
             this.globalFilter.panelList = [];
             this.globalFilter.pathList = {};
+            this._pathBackup = {};
 
             for (const panel of this.allPanels) {
                 panel.content.globalFilterPaths = [];
@@ -728,6 +982,7 @@ public async loadFilterAutoComplete(event: any, filtro: any) {
             }
             return item;
         });
+        filtro.selectedItems = _.uniq(filtro.selectedItems);
         // Update global filter
     }
 
@@ -735,27 +990,21 @@ public async loadFilterAutoComplete(event: any, filtro: any) {
         return this.modelTables.find((table: any) => table.table_name === tableName);
     }
 
-    public getDisplayPathStr(node: any) {
-        let str = '&nbsp';
+    public getDisplayPathStr(node: any): string {
+        if (!node) return '&nbsp';
 
-        if (node) {
-            if ((node.joins||[]).length > 0) {
-                for (const join of node.joins) {
-                    const table = this.findTable(join[0]?.split('.')[0]);
-
-                    if (table) {
-                        str += `<strong>${table.display_name.default}</strong>&nbsp <i class="pi pi-angle-right"></i>`
-                    }
+        if ((node.joins || []).length > 0) {
+            let str = '';
+            for (const join of node.joins) {
+                const table = this.findTable(join[0]?.split('.')[0]);
+                if (table) {
+                    str += `<strong>${table.display_name.default}</strong>&nbsp;<i class="pi pi-angle-right"></i>&nbsp;`;
                 }
-
-                str += `<strong>${node?.label}</strong>`;
-            } else {
-                str = `<strong>${node?.label}</strong>`;
             }
+            return str + `<strong>${node?.label}</strong>`;
         }
 
-
-        return str;
+        return `<strong>${node?.label}</strong>`;
     }
 
     public applyToAllCheck() {
@@ -812,7 +1061,7 @@ public async loadFilterAutoComplete(event: any, filtro: any) {
             this.globalFilter.selectedItems = [];
             this.globalFilter.isdeleted = true;
 
-            if (this.globalFilter.queryMode != 'EDA2') {
+            if (this.globalFilter.queryMode != 'TREE') {
                 this.globalFilter.panelList = this.filteredPanels.map((p: any) => p.id);
                 this.globalFilter.applyToAll = this.applyToAll;
             }
@@ -842,7 +1091,7 @@ public async loadFilterAutoComplete(event: any, filtro: any) {
         if (this.validateGlobalFilter()) {
             this.globalFilter.multipleSelection = this.multipleSelection;
 
-            if (this.globalFilter.queryMode != 'EDA2') {
+            if (this.globalFilter.queryMode != 'TREE') {
                 this.globalFilter.panelList = this.filteredPanels.map((p: any) => p.id);
                 this.globalFilter.applyToAll = this.applyToAll;
             }
@@ -861,6 +1110,9 @@ public async loadFilterAutoComplete(event: any, filtro: any) {
     }
 
     public disableApply(): boolean {
+        // Date operators that filter on the field being (not) empty do not need a value
+        const noValueDateTypes = ['not_null', 'not_null_nor_empty', 'null_or_empty'];
+        if (noValueDateTypes.includes(this.globalFilter?.dateFilterType)) return false;
         return this.isMandatory && this.globalFilter.selectedItems.length < 1;
     }
 

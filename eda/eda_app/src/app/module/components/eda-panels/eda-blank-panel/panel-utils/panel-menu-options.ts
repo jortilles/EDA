@@ -4,7 +4,7 @@ import { SourceFieldsUtils } from '../source-fields-dialog/source-fields-utils';
 import * as _ from 'lodash';
 
 import { EdaContextMenuItem, EdaDialogController, EdaDialogCloseEvent } from "@eda/shared/components/shared-components.index";
-import { SHOW_LOCK_IN_PANEL_HEADER } from '@eda/configs/customizable/customizable_default';
+import { SHOW_LOCK_IN_PANEL_HEADER } from '@eda/configs/customizable/customizable_merged';
 
 export const PanelOptions = {
   editQuery: (panelComponent: EdaBlankPanelComponent) => {
@@ -15,7 +15,7 @@ export const PanelOptions = {
         if (panelComponent.panel.content) {
 
           panelComponent.panelDeepCopy = _.cloneDeep(panelComponent.panel.content, true);
-          if (panelComponent.selectedQueryMode == 'EDA2') {
+          if (panelComponent.selectedQueryMode == 'TREE') {
             panelComponent.panelDeepCopy.rootTable = _.cloneDeep(panelComponent.rootTable);
           }
           panelComponent.display_v.disablePreview = false;
@@ -53,7 +53,8 @@ export const PanelOptions = {
                 panelId: _.get(panelComponent.panel, 'id'),
                 chart: panelComponent.graficos,
                 config: panelComponent.panelChartConfig,
-                chartType: panelComponent.graficos.chartType
+                chartType: panelComponent.graficos.chartType,
+                panelTitle: panelComponent.panel.title || ''
             },
               close: (event, response) => panelComponent.onCloseChartProperties(event, response)
             });
@@ -109,7 +110,6 @@ export const PanelOptions = {
                 panelChart: panelComponent.panelChartConfig,
                 alertLimits: panelComponent.panelChart.componentRef.instance.alertLimits || [],
                 edaChart: panelComponent.panelChart.componentRef.instance.edaChartComponent?.inject,
-                panelBaseResultSize: panelComponent.panelChart.componentRef.instance.baseResultSize || 0,
                 panelWidth: panelComponent.panelChart.getDimensions().width || 400,
                 panelHeight: panelComponent.panelChart.getDimensions().height || 300,
                 panelTitle: panelComponent.panel.title || '',
@@ -151,17 +151,28 @@ export const PanelOptions = {
       }
     });
   },
+  editPanelStyle: (panelComponent: EdaBlankPanelComponent) => {
+    return new EdaContextMenuItem({
+      label: $localize`:@@panelOptionsEditStyle:Editar estilo del panel`,
+      icon: 'mdi mdi-palette',
+      command: () => {
+        panelComponent.contextMenu.hideContextMenu();
+        panelComponent.panelStyleController = new EdaDialogController({
+          params: {
+            panelId: _.get(panelComponent.panel, 'id'),
+            override: panelComponent.panel.styleOverride,
+          },
+          close: (event, response) => panelComponent.onClosePanelStyleProperties(event, response)
+        });
+      }
+    });
+  },
   linkPanel:(panelComponent: EdaBlankPanelComponent) => {
     return new EdaContextMenuItem({
       label:$localize`:@@panelOptions5:Vincular con otro informe`,
       icon:"fa fa-external-link",
       command: () => {
         panelComponent.contextMenu.hideContextMenu();
-
-        let queryMode = panelComponent.panel.content.query.query.queryMode;
-        const modeSQL = panelComponent.panel.content.query.query.modeSQL;
-
-        if (!queryMode) queryMode = modeSQL ? 'SQL' : 'EDA';
 
         panelComponent.linkDashboardController = new EdaDialogController({
           params:{
@@ -334,6 +345,7 @@ export const PanelOptions = {
         // replace the DOM, otherwise onOutsideClick sees a detached target and closes the menu
         setTimeout(() => {
           panelComponent.contextMenu.contextMenuItems = PanelOptions.generateMenu(panelComponent);
+          panelComponent.markDirty();
         }, 0);
 
       }
@@ -362,6 +374,10 @@ export const PanelOptions = {
       {
         show: !isRoOrAnonimus,
         item: () => PanelOptions.editChart(ebp),
+      },
+      {
+        show: !isRoOrAnonimus && isEditable,
+        item: () => PanelOptions.editPanelStyle(ebp),
       },
       {
         show: !isRoOrAnonimus && isEditable && !!ebp.panel.content,

@@ -913,9 +913,17 @@ export class PgBuilderService extends QueryBuilderService {
           filterObject.filter_type = 'not like'
           return `${colname}  ${filterObject.filter_type} '%${filterObject.filter_elements[0].value1}%' `;
         }
+        if (colType === 'date') {
+          const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+          if (dateFilter !== undefined) return dateFilter;
+        }
         return `${colname}  ${filterObject.filter_type} ${this.processFilter(filterObject.filter_elements[0].value1, colType)} `;
       case 1:
         if (filterObject.filter_type === 'not_in') { filterObject.filter_type = 'not in' }
+        if (colType === 'date') {
+          const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+          if (dateFilter !== undefined) return dateFilter;
+        }
         return `${colname}  ${filterObject.filter_type} (${this.processFilter(filterObject.filter_elements[0].value1, colType)}) `;
       case 2:
         return `${colname}  ${filterObject.filter_type}
@@ -1004,7 +1012,11 @@ export class PgBuilderService extends QueryBuilderService {
 public getHavingColname(column: any){
   let colname:String  ;
   if( column.computed_column === 'no'  || ! column.hasOwnProperty('computed_column')   ){
-    colname =   `ROUND( ${column.aggregation_type} ("${column.table_id}"."${column.column_name}")::numeric, ${column.minimumFractionDigits})::float` ;
+    // A HAVING filter on a column outside the query's own aggregated fields carries no
+    // aggregation_type; wrapping it in an aggregate ROUND would emit "ROUND( undefined (...))".
+    colname = (!column.aggregation_type || column.aggregation_type === 'none')
+      ? `"${column.table_id}"."${column.column_name}"`
+      : `ROUND( ${column.aggregation_type} ("${column.table_id}"."${column.column_name}")::numeric, ${column.minimumFractionDigits})::float` ;
   }else{
     if(column.column_type == 'numeric'){
       colname = `ROUND(   ${column.SQLexpression}  as numeric)  , ${column.minimumFractionDigits})::float`;
@@ -1041,9 +1053,17 @@ public getHavingColname(column: any){
           filterObject.filter_type = 'not like'
           return `${colname}  ${filterObject.filter_type} '%${filterObject.filter_elements[0].value1}%' `;
         }
+        if (colType === 'date') {
+          const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+          if (dateFilter !== undefined) return dateFilter;
+        }
         return `${colname}  ${filterObject.filter_type} ${this.processFilter(filterObject.filter_elements[0].value1, colType)} `;
       case 1:
         if (filterObject.filter_type === 'not_in') { filterObject.filter_type = 'not in' }
+        if (colType === 'date') {
+          const dateFilter = this.dateFilterToString(filterObject, colname, colType);
+          if (dateFilter !== undefined) return dateFilter;
+        }
         return `${colname}  ${filterObject.filter_type} (${this.processFilter(filterObject.filter_elements[0].value1, colType)}) `;
       case 2:
         return `${colname}  ${filterObject.filter_type}
@@ -1192,11 +1212,10 @@ public getHavingColname(column: any){
     return output;
   }
 
-  /* Se pone el alias entre comillas para revitar errores de sintaxis*/
+  /** Quotes the alias of a model view "(SELECT ...) as name" (double quotes). Unrecognized text is returned unchanged. */
   private cleanViewString(query: string) {
-    const index = query.lastIndexOf('as');
-    query = query.slice(0, index) + `as "${query.slice(index + 3)}" `;
-    return query;
+    const view = this.parseViewQuery(query);
+    return view ? `${view.body} as "${view.alias}" ` : query;
   }
 }
 

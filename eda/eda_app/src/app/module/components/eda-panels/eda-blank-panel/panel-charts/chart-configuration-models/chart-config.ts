@@ -10,13 +10,11 @@ import { KnobConfig } from './knob-config';
 import { SunburstConfig } from './sunburst-config';
 import { BubblechartConfig } from './bubblechart.config';
 import { TreeTableConfig } from './treeTable-config';
-import { KpiTrendConfig } from './kpi-trend-config';
-import { KpiDeviationConfig } from './kpi-deviation-config';
 import { RaceBarConfig } from './race-bar-config';
 
 type AnyChartConfig = TableConfig | KpiConfig | DynamicTextConfig | MapConfig | SankeyConfig
     | TreeMapConfig | TreeTableConfig | ScatterConfig | KnobConfig | FunnelConfig | BubblechartConfig
-    | SunburstConfig | KpiTrendConfig | KpiDeviationConfig | RaceBarConfig | any;
+    | SunburstConfig | RaceBarConfig | any;
 
 export class ChartConfig {
   // Set once at bootstrap (see main.ts) when the app is loaded headlessly to render a

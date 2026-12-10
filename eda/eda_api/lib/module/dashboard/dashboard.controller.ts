@@ -12,8 +12,9 @@ import { ArimaService } from '../../services/prediction/arima.service'
 import { TensorflowService } from '../../services/prediction/tensorflow.service'
 import { TimeFormatService } from '../../services/time-format/time-format.service'
 import { QueryOptions } from 'mongoose'
-import ServerLogService from '../../services/server-log/server-log.service'
+import { insertServerLog } from '../../services/server-log/server-log.service'
 import { DateUtil } from '../../utils/date.util'
+import { QueryModeUtil } from '../../utils/query-mode.util'
 import _ from 'lodash'
 import { getDbErrorMessage, resolveDbLang } from './DbErrorMessages'
 const cache_config = require('../../../config/cache.config')
@@ -22,7 +23,9 @@ export class DashboardController {
 
 
   /**
-   * Retrieves all dashboards available to the current user, classifying them as private, group, public, and shared.
+   * Retrieves all dashboards available to the current user, classifying them as private, group, open, and common.
+   * Nomenclatura unificada: los 4 valores válidos de config.visible y de esta respuesta son
+   * siempre 'open' | 'common' | 'group' | 'private'. Nada de 'public'/'shared'/'dashboards' aquí.
    * @param req Express Request with user information
    * @param res Express Response to send the result
    * @param next NextFunction for error handling
@@ -30,27 +33,27 @@ export class DashboardController {
   static async getDashboards(req: Request, res: Response, next: NextFunction) {
     try {
       const dataSources = await DataSource.find(  {},  'ds.metadata ds.connection.type' ).exec();
-      let  privates, group, publics, shared = [];
+      let privateDashboards, group, openDashboards, commonDashboards = [];
       const groups = await Group.find({ users: { $in: req.user._id } }).exec();
       const isAdmin = groups.filter(g => g.role === 'EDA_ADMIN_ROLE').length > 0;
       const isDataSourceCreator = groups.filter(g => g.name === 'EDA_DATASOURCE_CREATOR').length > 0;
 
 
       if (isAdmin) {
-        [publics, privates, group, shared] = await DashboardController.getAllDashboardToAdmin(req, dataSources)
+        [openDashboards, privateDashboards, group, commonDashboards] = await DashboardController.getAllDashboardToAdmin(req, dataSources)
       } else {
-        // Un único fetch sin filtro, compartido por shared/publics, en vez de que cada uno lo repita
+        // Un único fetch sin filtro, compartido por common/open, en vez de que cada uno lo repita
         const allDashboards = await DashboardController.findAllDashboardsWithMeta();
-        [privates, group, shared, publics] = await Promise.all([
+        [privateDashboards, group, commonDashboards, openDashboards] = await Promise.all([
           DashboardController.getPrivateDashboards(req, dataSources),
           DashboardController.getGroupsDashboards(req, dataSources, groups),
-          DashboardController.getSharedDashboards(req, dataSources, allDashboards),
-          DashboardController.getPublicsDashboards(req, dataSources, allDashboards),
+          DashboardController.getCommonDashboards(req, dataSources, allDashboards),
+          DashboardController.getOpenDashboards(req, dataSources, allDashboards, isAdmin),
         ])
       }
 
       // Modificación de fecha y adición de autor si no lo tiene (informes viejos)
-      await setDasboardsAuthorDate([publics, shared, group, privates]);
+      await setDasboardsAuthorDate([openDashboards, commonDashboards, group, privateDashboards]);
 
 
       // Asegurarse de que la información del grupo esté incluida para dashboards de tipo "group"
@@ -61,10 +64,10 @@ export class DashboardController {
 
       return res.status(200).json({
         ok: true,
-        dashboards: privates,
+        private: privateDashboards,
         group,
-        publics,
-        shared,
+        open: openDashboards,
+        common: commonDashboards,
         isAdmin,
         isDataSourceCreator,
       });
@@ -107,55 +110,57 @@ export class DashboardController {
    */
   static async getPrivateDashboards(req: Request, dss:any) {
     try {
-      const dashboards = await DashboardController.findAllDashboardsWithMeta({ user: req.user._id })
-      const privates = []
+      // Sin 'visible' (undefined/null/'') es el valor legacy que normalizeVisibility trata como
+      // 'private' por defecto — se incluye en la query para no perder dashboards antiguos sin ese campo.
+      const dashboards = await DashboardController.findAllDashboardsWithMeta({
+        user: req.user._id,
+        $or: [{ 'config.visible': 'private' }, { 'config.visible': null }, { 'config.visible': '' }]
+      })
+      const privateDashboards = []
       for (const dashboard of dashboards) {
         // Normalize legacy visibility values
         DashboardController.normalizeVisibility(dashboard);
 
-        if (dashboard.config.visible === 'private') {
         const ds = dss.find( e=> e._id.toString() == dashboard.config.ds._id.toString() );
          if( ds ){
               // Obtain the name of the data source
                dashboard.config.ds.name = ds.ds?.metadata?.model_name ?? 'N/A';
               dashboard.config.ds.type = ds.ds?.connection?.type ?? 'N/A';
               if (this.iCanSeeTheDashboard(req, ds) == true) {
-                privates.push(dashboard);
+                privateDashboards.push(dashboard);
               }
           }else{
            // console.log('Unable to show the dashboard because i cant find the dataource' + dashboard )
           }
-
-        }
       }
 
       let tags: Array<any> = req.qs.tags;
 
       if (_.isEmpty(tags)) {
-        return privates;
+        return privateDashboards;
 
       } else {
         tags = req.qs.tags.split(',');
-        const privatesTags = []
+        const privateDashboardsTags = []
         tags.forEach(tag => {
-          privates.forEach(dbs => {
+          privateDashboards.forEach(dbs => {
             if (dbs.config.tag != undefined && Array.isArray(dbs.config.tag) && dbs.config.tag.includes(tag)) {
               dbs.config.tag.forEach(t => {
                 if (t === tag) {
-                  privatesTags.push(dbs)
+                  privateDashboardsTags.push(dbs)
                 }
               })
             }
           }
           )
         })
-        return privatesTags;
+        return privateDashboardsTags;
       }
 
 
     } catch (err) {
       console.log(err);
-      throw new HttpException(400, 'Error loading privates dashboards')
+      throw new HttpException(400, 'Error loading private dashboards')
     }
   }
   /**
@@ -230,86 +235,88 @@ export class DashboardController {
 
 
   /**
-   * Retrieves the public dashboards the user has access to, filtering by tags if specified.
+   * Retrieves the "open" (público) dashboards the user has access to, filtering by tags if specified.
    * @param req Express Request with user information and possible tags
    * @param dss List of available datasources
-   * @returns List of public dashboards
+   * @returns List of open dashboards
    */
-  static async getPublicsDashboards(req: Request, dss: any[], dashboards: any[]) {
+  static async getOpenDashboards(req: Request, dss: any[], dashboards: any[], isAdmin: boolean = false) {
     try {
       const dashboards = await DashboardController.findAllDashboardsWithMeta(  /*Edalitics Free */  { user: req.user._id } );
-      const publics = []
+      const openDashboards = []
       for (const dashboard of dashboards) {
-        // Normalize legacy visibility values
+        // Normalize legacy visibility values ('shared' -> 'open')
         DashboardController.normalizeVisibility(dashboard);
-        if (dashboard.config.visible === 'open') {
-          const ds = dss.find(e => e._id == dashboard.config.ds._id);
-          if( ds ){
-              dashboard.config.ds.name = ds.ds?.metadata?.model_name ?? 'N/A';
-              dashboard.config.ds.type = ds.ds?.connection?.type ?? 'N/A';
-              if (this.iCanSeeTheDashboard(req, ds) == true) {
-                 publics.push(dashboard);
-              }else{
-                 //console.log('No puedo ver el informe ' + dashboard            )
-              }
-          }else{
-            console.log('Unable to show the dashboard because i cant find the dataource' + dashboard )
-          }
+        if (dashboard.config.visible !== 'open') {
+          continue;
+        }
+        const ds = dss.find(e => e._id == dashboard.config.ds._id);
+        if( ds ){
+            dashboard.config.ds.name = ds.ds?.metadata?.model_name ?? 'N/A';
+            dashboard.config.ds.type = ds.ds?.connection?.type ?? 'N/A';
+            if (this.iCanSeeTheDashboard(req, ds) == true) {
+               openDashboards.push(dashboard);
+            }else{
+               //console.log('No puedo ver el informe ' + dashboard            )
+            }
+        }else{
+          console.log('Unable to show the dashboard because i cant find the dataource' + dashboard )
         }
       }
 
       let tags: Array<any> = req.qs.tags;
 
       if (_.isEmpty(tags)) {
-        return publics;
+        return openDashboards;
 
       } else {
         tags = req.qs.tags.split(',');
-        const publicsTags = []
+        const openDashboardsTags = []
         tags.forEach(tag => {
-          publics.forEach(dbs => {
+          openDashboards.forEach(dbs => {
             if (dbs.config.tag != undefined && Array.isArray(dbs.config.tag) && dbs.config.tag.includes(tag)) {
               dbs.config.tag.forEach(t => {
                 if (t === tag) {
-                  publicsTags.push(dbs)
+                  openDashboardsTags.push(dbs)
                 }
               })
             }
           }
           )
         })
-        return publicsTags;
+        return openDashboardsTags;
       }
 
     } catch (err) {
       console.log(err);
-      throw new HttpException(400, 'Error loading public dashboards')
+      throw new HttpException(400, 'Error loading open dashboards')
     }
   }
   /**
-   * Retrieves the shared dashboards, filtering by tags if specified.
+   * Retrieves the "common" (común) dashboards, filtering by tags if specified.
    * @param req Express Request with possible tags
-   * @returns List of shared dashboards
+   * @returns List of common dashboards
    */
-  static async getSharedDashboards(req: Request, dss:any, dashboards: any[]) {
+  static async getCommonDashboards(req: Request, dss:any, dashboards: any[]) {
     try {
       const dashboards = await DashboardController.findAllDashboardsWithMeta( /*Edalitics Free */  { user: req.user._id } )
-      const shared = []
+      const commonDashboards = []
       for (const dashboard of dashboards) {
-        // Normalize legacy visibility values
+        // Normalize legacy visibility values ('public' -> 'common')
         DashboardController.normalizeVisibility(dashboard);
-        if (dashboard.config.visible === 'common') {
-          const ds = dss.find( e=> e._id.toString() == dashboard.config.ds?._id?.toString() );
-          if( ds ){
-              // Obtain the name of the data source
-              dashboard.config.ds.name = ds.ds?.metadata?.model_name ?? 'N/A';
-              dashboard.config.ds.type = ds.ds?.connection?.type ?? 'N/A';
-              if (this.iCanSeeTheDashboard(req, ds) == true) {
-                shared.push(dashboard);
-              }
-          }else{
-            console.log('Unable to show the dashboard because i cant find the dataource' + dashboard )
-          }
+        if (dashboard.config.visible !== 'common') {
+          continue;
+        }
+        const ds = dss.find( e=> e._id.toString() == dashboard.config.ds?._id?.toString() );
+        if( ds ){
+            // Obtain the name of the data source
+            dashboard.config.ds.name = ds.ds?.metadata?.model_name ?? 'N/A';
+            dashboard.config.ds.type = ds.ds?.connection?.type ?? 'N/A';
+            if (this.iCanSeeTheDashboard(req, ds) == true) {
+              commonDashboards.push(dashboard);
+            }
+        }else{
+          console.log('Unable to show the dashboard because i cant find the dataource' + dashboard )
         }
       }
 
@@ -326,40 +333,49 @@ export class DashboardController {
       let tags: Array<any> = req.qs.tags;
 
       if (_.isEmpty(tags)) {
-        return shared;
+        return commonDashboards;
 
       } else {
         tags = req.qs.tags.split(',');
-        const sharedTags = []
+        const commonDashboardsTags = []
         tags.forEach(tag => {
-          shared.forEach(dbs => {
+          commonDashboards.forEach(dbs => {
             if (dbs.config.tag != undefined && Array.isArray(dbs.config.tag) && dbs.config.tag.includes(tag)) {
               dbs.config.tag.forEach(t => {
                 if (t === tag) {
-                  sharedTags.push(dbs)
+                  commonDashboardsTags.push(dbs)
                 }
               })
             }
           }
           )
         })
-        return sharedTags;
+        return commonDashboardsTags;
       }
     } catch (err) {
       console.log(err);
-      throw new HttpException(400, 'Error loading shared dashboards')
+      throw new HttpException(400, 'Error loading common dashboards')
     }
   }
 
   
   /**
-   * Get dashboards metadata
+   * Get dashboards metadata.
+   * By default, dashboards with config.active === false are excluded.
+   * Pass includeInactive: true to include them (used by admin listing).
    * @param filter filter to apply
+   * @param options.includeInactive include inactive dashboards (default false)
    */
-    private static async findAllDashboardsWithMeta(filter: Record<string, any> = {}) {
+  private static async findAllDashboardsWithMeta(
+    filter: Record<string, any> = {},
+    options: { includeInactive?: boolean } = {}
+  ) {
+    if (!options.includeInactive) {
+      filter['config.active'] = { $ne: false };
+    }
     return Dashboard.find(
       filter,
-      'config.title config.visible config.tag config.onlyIcanEdit config.author config.createdAt config.modifiedAt config.description config.createdAt config.modifiedAt config.ds user group'
+      'config.title config.visible config.tag config.onlyIcanEdit config.author config.createdAt config.modifiedAt config.description config.createdAt config.modifiedAt config.active config.ds user group config.external'
     ).populate('user', 'name').exec();
   }
 
@@ -440,12 +456,12 @@ export class DashboardController {
     try {
       //si no lleva filtro, pasamos directamente a recuperarlos todos
       const dashboards = JSON.stringify(filter) !== '{}' ?
-        await Dashboard.find({ $or: Object.entries(filter).map(([clave, valor]) => ({ [clave]: valor })) }, 'config.title config.visible config.tag config.onlyIcanEdit config.author config.createdAt config.modifiedAt config.description config.createdAt config.modifiedAt config.ds user group config.external').exec() :
-        await Dashboard.find({}, 'config.title config.visible config.tag config.onlyIcanEdit config.author config.createdAt config.modifiedAt config.description config.createdAt config.modifiedAt config.ds user group config.external').exec();
-      const publics = [];
-      const privates = [];
-      const groups = [];
-      const shared = [];
+        await DashboardController.findAllDashboardsWithMeta({ $or: Object.entries(filter).map(([clave, valor]) => ({ [clave]: valor })) }, { includeInactive: true }) :
+        await DashboardController.findAllDashboardsWithMeta({}, { includeInactive: true });
+      const openDashboards = [];
+      const privateDashboards = [];
+      const groupDashboards = [];
+      const commonDashboards = [];
 
 
 
@@ -467,30 +483,30 @@ export class DashboardController {
 
         switch (dashboard.config.visible) {
           case 'open':
-            publics.push(dashboard)
+            openDashboards.push(dashboard)
             break
           case 'private':
-            privates.push(dashboard)
+            privateDashboards.push(dashboard)
             break
           case 'group':
-            groups.push(dashboard)
+            groupDashboards.push(dashboard)
             break
           case 'common':
-            shared.push(dashboard)
+            commonDashboards.push(dashboard)
             break
         }
       }
 
       // Resolver los grupos de todos los dashboards de tipo 'group' en una única query, en vez de una por dashboard
-      if (groups.length > 0) {
+      if (groupDashboards.length > 0) {
         const allGroupIds = new Set<string>();
-        groups.forEach(dashboard => {
+        groupDashboards.forEach(dashboard => {
           const ids: any[] = Array.isArray(dashboard.group) ? dashboard.group : [dashboard.group];
           ids.forEach(id => id && allGroupIds.add(id.toString()));
         });
         const groupDocs = await Group.find({ _id: { $in: Array.from(allGroupIds) } }).exec();
         const groupsById = new Map(groupDocs.map(g => [g._id.toString(), g]));
-        groups.forEach(dashboard => {
+        groupDashboards.forEach(dashboard => {
           const ids: any[] = Array.isArray(dashboard.group) ? dashboard.group : [dashboard.group];
           dashboard.group = ids.map(id => id && groupsById.get(id.toString())).filter(Boolean);
         });
@@ -500,54 +516,54 @@ export class DashboardController {
       let tags: Array<any> = req.qs.tags;
 
       if (_.isEmpty(tags)) {
-        return [publics, privates, groups, shared];
+        return [openDashboards, privateDashboards, groupDashboards, commonDashboards];
       } else {
         tags = req.qs.tags.split(',');
-        const publicsTags = []
-        const privatesTags = []
-        const groupsTags = []
-        const sharedTags = []
+        const openDashboardsTags = []
+        const privateDashboardsTags = []
+        const groupDashboardsTags = []
+        const commonDashboardsTags = []
 
         tags.forEach(tag => {
-          publics.forEach(dbs => {
+          openDashboards.forEach(dbs => {
             if (dbs.config.tag != undefined && Array.isArray(dbs.config.tag) && dbs.config.tag.includes(tag)) {
               dbs.config.tag.forEach(t => {
                 if (t === tag) {
-                  publicsTags.push(dbs)
+                  openDashboardsTags.push(dbs)
                 }
               })
             }
           })
-          privates.forEach(dbs => {
+          privateDashboards.forEach(dbs => {
             if (dbs.config.tag != undefined && Array.isArray(dbs.config.tag) && dbs.config.tag.includes(tag)) {
               dbs.config.tag.forEach(t => {
                 if (t === tag) {
-                  privatesTags.push(dbs)
+                  privateDashboardsTags.push(dbs)
                 }
               })
             }
           })
-          groups.forEach(dbs => {
+          groupDashboards.forEach(dbs => {
             if (dbs.config.tag != undefined && Array.isArray(dbs.config.tag) && dbs.config.tag.includes(tag)) {
               dbs.config.tag.forEach(t => {
                 if (t === tag) {
-                  groupsTags.push(dbs)
+                  groupDashboardsTags.push(dbs)
                 }
               })
             }
           })
-          shared.forEach(dbs => {
+          commonDashboards.forEach(dbs => {
             if (dbs.config.tag != undefined && Array.isArray(dbs.config.tag) && dbs.config.tag.includes(tag)) {
               dbs.config.tag.forEach(t => {
                 if (t === tag) {
-                  sharedTags.push(dbs)
+                  commonDashboardsTags.push(dbs)
                 }
               })
             }
           })
         })
 
-        return [publicsTags, privatesTags, groupsTags, sharedTags];
+        return [openDashboardsTags, privateDashboardsTags, groupDashboardsTags, commonDashboardsTags];
       }
 
 
@@ -573,12 +589,14 @@ export class DashboardController {
 
     const userGroups = req.user.role;
     const includesAdmin = req.user.role.includes("135792467811111111111110");
+    // El usuario anónimo es quien abre los enlaces públicos (#/public/:id): no tiene tablas ni columnas prohibidas
+    const isAnonymous = DashboardController.isAnonymousUser(req.user);
 
     // Filtrar tablas y columnas prohibidas
-    const uniquesForbiddenTables = DashboardController.getForbiddenTables(toJson, userGroups, req.user._id);
-    const uniquesForbiddenColumns = DashboardController.getForbiddenColumns(toJson, userGroups, req.user._id);
+    const uniquesForbiddenTables = isAnonymous ? [] : DashboardController.getForbiddenTables(toJson, userGroups, req.user._id);
+    const uniquesForbiddenColumns = isAnonymous ? [] : DashboardController.getForbiddenColumns(toJson, userGroups, req.user._id);
 
-    if (!includesAdmin) {
+    if (!includesAdmin && !isAnonymous) {
       // Ocultar tablas prohibidas
       if (uniquesForbiddenTables.length > 0 && toJson.ds.model.tables) {
         toJson.ds.model.tables.forEach(table => {
@@ -645,6 +663,12 @@ export class DashboardController {
         // Normalize legacy visibility values
         DashboardController.normalizeVisibility(dashboard);
 
+        // El usuario anónimo es quien abre los enlaces públicos (#/public/:id): siempre puede verlos
+        const isAnonymous = DashboardController.isAnonymousUser(req.user);
+        if (DashboardController.isPublicVisibility(dashboard.config.visible) && !isAnonymous && !DashboardController.canManagePublicDashboards(req)) {
+          return next(new HttpException(403, 'Only an administrator can view public dashboards'));
+        }
+
         await DashboardController.initDashboardPanels(dashboard);
 
         const visibilityCheck = !['open', 'common'].includes(dashboard.config.visible);
@@ -655,6 +679,10 @@ export class DashboardController {
 
         if (visibilityCheck && roleCheck) {
           return next(new HttpException(500, "You don't have permission"));
+        }
+
+        if (dashboard.config.active === false && !userRoles.includes('EDA_ADMIN')) {
+          return next(new HttpException(403, 'This dashboard is currently inactive'));
         }
 
         // Obtener el datasource asociado, ya filtrado según los permisos del usuario
@@ -710,7 +738,9 @@ export class DashboardController {
     try {
       const dashboard = await Dashboard.findById(req.params.id, 'config.visible').exec();
       if (!dashboard) return next(new HttpException(404, 'Dashboard not found'));
-      const isAccessible = dashboard.config.visible === 'open' || dashboard.config.visible === 'shared';
+      // Normalize legacy visibility values before comparing (raw legacy 'shared' means today's 'open')
+      DashboardController.normalizeVisibility(dashboard);
+      const isAccessible = dashboard.config.visible === 'open';
       return res.status(200).json({ isAccessible });
     } catch (err) {
       console.log(err);
@@ -721,7 +751,14 @@ export class DashboardController {
   static async create(req: Request, res: Response, next: NextFunction) {
     try {
       const body = req.body
+
+      if (DashboardController.isPublicVisibility(body.config?.visible) && !DashboardController.canManagePublicDashboards(req)) {
+        return next(new HttpException(403, 'Only an administrator can create public dashboards'));
+      }
+
       body.config.author = req.user.name;
+      body.config.createdAt = new Date().toISOString();
+      body.config.modifiedAt = new Date().toISOString();
       const dashboard: IDashboard = new Dashboard({
         config: body.config,
         user: req.user._id
@@ -735,6 +772,8 @@ export class DashboardController {
       if (dashboard.config.title === null) { dashboard.config.title = '-' };
       //Save dashboard in db
       const dashboardCreated = await dashboard.save();
+
+      insertServerLog(req, 'info', 'DashboardCreated', req.user.name, buildDashboardLogType(dashboard?._id, dashboard?.config?.title, 'created'))
 
       return res.status(201).json({ ok: true, dashboard })
     } catch (err) {
@@ -754,6 +793,18 @@ export class DashboardController {
             new HttpException(400, 'Dashboard not exist with this id')
           )
         }
+
+        if (!DashboardController.canManagePublicDashboards(req)) {
+          if (DashboardController.isPublicVisibility(body.config?.visible)) {
+            return next(new HttpException(403, 'Only an administrator can make a dashboard public'));
+          }
+          if (DashboardController.isPublicVisibility(dashboard.config.visible)) {
+            return next(new HttpException(403, 'You do not have permission to modify a public dashboard'));
+          }
+        }
+
+        const previousTitle = dashboard.config?.title || '-'
+        const previousVisibility = dashboard.config?.visible || '-'
 
         dashboard.config = body.config
         dashboard.group = body.group
@@ -776,6 +827,17 @@ export class DashboardController {
 
         try {
           const dashboardToUpdate = await dashboard.save();
+
+          const updatedTitle = dashboard?.config?.title || '-'
+          const updatedVisibility = dashboard?.config?.visible || '-'
+          insertServerLog(req, 'info', 'DashboardUpdated', req.user.name, buildDashboardLogType(dashboard?._id, updatedTitle, 'updated'))
+          if (previousTitle !== updatedTitle) {
+            insertServerLog(req, 'info', 'DashboardRenamed', req.user.name, buildDashboardLogType(dashboard?._id, updatedTitle, `renamed_from:${previousTitle}`))
+          }
+          if (previousVisibility !== updatedVisibility) {
+            insertServerLog(req, 'info', 'DashboardVisibilityChanged', req.user.name, buildDashboardLogType(dashboard?._id, updatedTitle, `visibility:${previousVisibility}->${updatedVisibility}`))
+          }
+
           return res.status(200).json({ ok: true, dashboard })
         } catch (err) {
           return next(new HttpException(500, 'Error updating dashboard'))
@@ -810,6 +872,10 @@ export class DashboardController {
       const { data } = req.body;
       const { key, newValue } = data;
 
+      const previousDashboard = await Dashboard.findById(id).exec();
+      const previousTitle = previousDashboard?.config?.title || '-';
+      const previousVisibility = previousDashboard?.config?.visible || '-';
+
       let updateObj: any = { [key]: newValue };
 
       if (key === 'config.visible' && newValue !== 'group') {
@@ -817,6 +883,16 @@ export class DashboardController {
           ...updateObj,
           group: []
         };
+      }
+
+      if (!DashboardController.canManagePublicDashboards(req)) {
+        if (key === 'config.visible' && DashboardController.isPublicVisibility(newValue)) {
+          return next(new HttpException(403, 'Only an administrator can make a dashboard public'));
+        }
+        const current = await Dashboard.findById(id, 'config.visible').exec();
+        if (DashboardController.isPublicVisibility(current?.config?.visible)) {
+          return next(new HttpException(403, 'You do not have permission to modify a public dashboard'));
+        }
       }
 
       const dashboard = await Dashboard.findByIdAndUpdate(
@@ -829,6 +905,15 @@ export class DashboardController {
         return next(
           new HttpException(404, 'Dashboard not found with this id')
         );
+      }
+
+      const updatedTitle = dashboard?.config?.title || '-';
+      const updatedVisibility = dashboard?.config?.visible || '-';
+      if (key === 'config.title' && previousTitle !== updatedTitle) {
+        insertServerLog(req, 'info', 'DashboardRenamed', req.user.name, buildDashboardLogType(dashboard?._id, updatedTitle, `renamed_from:${previousTitle}`));
+      }
+      if (key === 'config.visible' && previousVisibility !== updatedVisibility) {
+        insertServerLog(req, 'info', 'DashboardVisibilityChanged', req.user.name, buildDashboardLogType(dashboard?._id, updatedTitle, `visibility:${previousVisibility}->${updatedVisibility}`));
       }
 
       return res.status(200).json({ ok: true, dashboard });
@@ -847,6 +932,13 @@ export class DashboardController {
 
   static async delete(req: Request, res: Response, next: NextFunction) {
     try {
+      if (!DashboardController.canManagePublicDashboards(req)) {
+        const current = await Dashboard.findById(req.params.id, 'config.visible').exec();
+        if (DashboardController.isPublicVisibility(current?.config?.visible)) {
+          return next(new HttpException(403, 'You do not have permission to delete a public dashboard'));
+        }
+      }
+
       const dashboard = await Dashboard.findByIdAndDelete(req.params.id);
 
       if (!dashboard) {
@@ -854,6 +946,8 @@ export class DashboardController {
           new HttpException(400, 'Dashboard with this id does not exist')
         );
       }
+
+      insertServerLog(req, 'info', 'DashboardDeleted', req.user.name, buildDashboardLogType(dashboard?._id, dashboard?.config?.title, `deleted--id:${dashboard?._id}`))
 
       return res.status(200).json({ ok: true, dashboard });
 
@@ -965,9 +1059,10 @@ export class DashboardController {
     }
 
     let allowedColumns = [];
-    // puede ser que me den permiso sobre una columna. 
+    // puede ser que me den permiso sobre una columna.
     // entonces tengo prohivida toda la tabla excepto esa columna en el caso de un modelo cerrado.
-    if (dataModelObject.ds.metadata.model_granted_roles.length > 0) { /** SI HAY PERMISOS DEFINIDOS. SI NO, NO HAY SEGURIDAD */
+    if ((eda_api_config.custom_behaviour?.RESTRICT_TABLE_TO_GRANTED_COLUMN ?? true) &&
+      dataModelObject.ds.metadata.model_granted_roles.length > 0) { /** SI HAY PERMISOS DEFINIDOS. SI NO, NO HAY SEGURIDAD */
       if ( open != true &&  // si el modelo es cerrado.
         dataModelObject.ds.metadata.model_granted_roles.filter(r => r.global == false && r.none == false).length > 0) {
         dataModelObject.ds.metadata.model_granted_roles.filter(r => r.global == false && r.none == false  ).forEach(c => {
@@ -1349,6 +1444,7 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
    * Executa una consulta EDA per un dashboard
    */
   static async execQuery(req: Request, res: Response, next: NextFunction) {
+    let builtQuery = ''
 
     try {
       let connectionProps: any;
@@ -1372,9 +1468,9 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
 
       const dataModelObject = JSON.parse(JSON.stringify(dataModel));
 
-      const builtQuery = await DashboardController.buildEdaQuery(req.body.query, dataModelObject, req.user, connection);
-      if ('forbidden' in builtQuery) {
-        if (builtQuery.forbidden === 'noDataAllowed') {
+      const edaQueryResult = await DashboardController.buildEdaQuery(req.body.query, dataModelObject, req.user, connection);
+      if ('forbidden' in edaQueryResult) {
+        if (edaQueryResult.forbidden === 'noDataAllowed') {
           console.log('you cannot see any data');
           return res.status(200).json([['noDataAllowed'], [[]]]);
         } else {
@@ -1382,7 +1478,22 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
           return res.status(200).json([['noFilterAllowed'], [[]]]);
         }
       }
-      const { query, myQuery, mylabels } = builtQuery;
+      const { query, myQuery, mylabels } = edaQueryResult;
+
+      if (!myQuery.forSelector) {
+        const mandatoryFilterMissing = await DashboardController.isMandatoryFilterMissing(
+          req.body.dashboard?.dashboard_id,
+          req.body.dashboard?.panel_id,
+          myQuery.filters,
+          req.body.dashboard?.liveFilters
+        );
+        if (mandatoryFilterMissing) {
+          console.log('a mandatory global filter has no value, query blocked');
+          return res.status(200).json([['mandatoryFilterMissing'], [[]]]);
+        }
+      }
+
+      builtQuery = query;
 
       /**---------------------------------------------------------------------------------------------------------*/
 
@@ -1484,6 +1595,7 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
 
     } catch (err) {
       console.log(err)
+      insertServerLog(req, 'error', 'PanelQueryFailed', req.user?.name, await buildPanelQueryErrorType(req.body?.dashboard, err, 'EDA', builtQuery));
       next(new HttpException(500, await DashboardController.buildDbErrorMessageForRequest(err, req)))
     }
   }
@@ -1715,6 +1827,7 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
    * Executa una consulta SQL  per un dashboard
    */
   static async execSqlQuery(req: Request, res: Response, next: NextFunction) {
+    let builtQuery = ''
     try {
       let connectionProps: any;
       if (req.body.dashboard?.connectionProperties !== undefined) connectionProps = req.body.dashboard.connectionProperties;
@@ -1743,8 +1856,8 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
       )
 
       const includesAdmin = req['user'].role.includes("135792467811111111111110")
-      if (includesAdmin) {
-        // el admin ve todo
+      if (includesAdmin || DashboardController.isAnonymousUser(req.user)) {
+        // el admin ve todo, y el usuario anónimo (informes públicos) también
         uniquesForbiddenTables = [];
       }
 
@@ -1759,11 +1872,25 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
         return res.status(200).json("[['noDataAllowed'],[]]")
       }
 
+      if (!req.body.query?.forSelector) {
+        const mandatoryFilterMissing = await DashboardController.isMandatoryFilterMissing(
+          req.body.dashboard?.dashboard_id,
+          req.body.dashboard?.panel_id,
+          req.body.query?.filters,
+          req.body.dashboard?.liveFilters
+        );
+        if (mandatoryFilterMissing) {
+          console.log('a mandatory global filter has no value, query blocked')
+          return res.status(200).json("[['mandatoryFilterMissing'],[]]")
+        }
+      }
+
       const query = connection.BuildSqlQuery(
         req.body.query,
         dataModelObject,
         req.user
       )
+      builtQuery = query
 
       /**If query is in format select foo from a, b queryBuilder returns null */
       if (!query) {
@@ -1897,6 +2024,7 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
 
     } catch (err) {
       console.log(err)
+      insertServerLog(req, 'error', 'PanelQueryFailed', req.user?.name, await buildPanelQueryErrorType(req.body?.dashboard, err, 'SQL', builtQuery));
       next(new HttpException(500, await DashboardController.buildDbErrorMessageForRequest(err, req)))
     }
   }
@@ -1931,9 +2059,10 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
       const dataModelObject = JSON.parse(JSON.stringify(dataModel));
 
       const includesAdmin = req['user'].role.includes("135792467811111111111110");
+      const isAnonymous = DashboardController.isAnonymousUser(req.user);
 
       /** Oculta columnas prohibidas para que sourceFieldsQuery() no las incluya en el SELECT. */
-      if (!includesAdmin) {
+      if (!includesAdmin && !isAnonymous) {
         const forbiddenColumns = DashboardController.getForbiddenColumns(dataModelObject, req['user'].role, req.user._id);
         forbiddenColumns.forEach(fc => {
           const table = dataModelObject.ds.model.tables.find((t) => t.table_name === fc.table);
@@ -1977,7 +2106,7 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
         req['user'].role,
         req.user._id
       )
-      if (includesAdmin) uniquesForbiddenTables = [];
+      if (includesAdmin || isAnonymous) uniquesForbiddenTables = [];
 
       const notAllowedQuery = uniquesForbiddenTables.some(table => query.indexOf(table) >= 0);
       if (notAllowedQuery) {
@@ -2060,7 +2189,7 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
         req.user._id
       )
       const includesAdmin = req['user'].role.includes("135792467811111111111110")
-      if (includesAdmin) uniquesForbiddenTables = [];
+      if (includesAdmin || DashboardController.isAnonymousUser(req.user)) uniquesForbiddenTables = [];
 
       const allFields: any[] = req.body.query.fields || [];
       const groupBy = req.body.groupBy || {};
@@ -2286,6 +2415,10 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
     if (user.role.includes('135792467811111111111110')) {
       return true;
     }
+    /** el usuario anónimo (informes públicos) también */
+    if (DashboardController.isAnonymousUser(user)) {
+      return true;
+    }
     if (dataModel.ds.metadata.model_granted_roles.length > 0) {
       const users = [];
       const roles = [];
@@ -2394,6 +2527,7 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
       return res.status(200).json(output)
     } catch (err) {
       console.log(err)
+      insertServerLog(req, 'error', 'QueryError', req.user?.name, `${req.body?.dashboard?.dashboard_id}--${req.body?.dashboard?.panel_id}: ${err?.message || err}`);
       next(new HttpException(500, await DashboardController.buildDbErrorMessageForRequest(err, req)))
     }
   }
@@ -2474,6 +2608,10 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
         return next(new HttpException(404, 'Dashboard not found'));
       }
 
+      if (DashboardController.isPublicVisibility(originalDashboard.config.visible) && !DashboardController.canManagePublicDashboards(req)) {
+        return next(new HttpException(403, 'You do not have permission to clone a public dashboard'));
+      }
+
       const dashboards = await Dashboard.find({},
         'config.title config.visible config.tag config.onlyIcanEdit config.author config.createdAt config.modifiedAt'
       ).populate('user', 'name').exec()
@@ -2526,7 +2664,8 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
     );
 
     const includesAdmin = user.role.includes("135792467811111111111110");
-    if (includesAdmin) {
+    if (includesAdmin || DashboardController.isAnonymousUser(user)) {
+      // el admin ve todo, y el usuario anónimo (informes públicos) también
       uniquesForbiddenTables = [];
     }
 
@@ -2553,8 +2692,8 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
       }
     }
 
-    myQuery.queryMode = queryData.queryMode ? queryData.queryMode : 'EDA';
-    myQuery.rootTable = myQuery.queryMode == 'EDA2' && queryData.rootTable ? queryData.rootTable : '';
+    myQuery.queryMode = QueryModeUtil.normalize(queryData.queryMode ? queryData.queryMode : 'EDA');
+    myQuery.rootTable = myQuery.queryMode == 'TREE' && queryData.rootTable ? queryData.rootTable : '';
     myQuery.simple = queryData.simple;
     myQuery.queryLimit = queryData.queryLimit;
     myQuery.joinType = queryData.joinType ? queryData.joinType : 'inner';
@@ -2580,6 +2719,29 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
     }
 
     const filters = myQuery.filters;
+    // Global filter's "Vacío" option (SHOW_EMPTY_VALUE_IN_FILTERS) sends a literal 'emptyString'
+    // sentinel among the selected values - turn it into a real null_or_empty filter, same as the
+    // null-handling below does for 'null'/'1900-01-01'.
+    filters.forEach(a => {
+      a.filter_elements.forEach(b => {
+        if (b.value1) {
+          if (b.value1.includes('emptyString') && b.value1.length == 1) {
+            // Only value selected: the whole filter becomes a null-or-empty check.
+            a.filter_type = 'null_or_empty';
+          } else if (b.value1.includes('emptyString') && b.value1.length > 1) {
+            // Combined with other values: split into its own filter, same pattern as the
+            // null-handling below.
+            const emptyFilter = JSON.parse(JSON.stringify(a));
+            emptyFilter.filter_id = 'is_null';
+            emptyFilter.filter_type = 'null_or_empty';
+            emptyFilter.source_filter_id = a.filter_id;
+            emptyFilter.filter_elements = [{ value1: ['null'] }];
+            b.value1 = b.value1.filter(c => c != 'emptyString');
+            filters.push(emptyFilter);
+          }
+        }
+      });
+    });
     filters.forEach(a => {
       a.filter_elements.forEach(b => {
         if (b.value1) {
@@ -2697,34 +2859,116 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
     }
   }
 
+  /**
+   * "open" y su alias legacy "shared" son las visibilidades públicas.
+   * @param visible Valor de config.visible a comprobar
+   */
+  private static isPublicVisibility(visible: any): boolean {
+    return ['open', 'shared'].includes(visible);
+  }
+
+  /**
+   * Un admin siempre puede gestionar dashboards públicos; un no-admin solo si
+   * custom_behaviour.ALLOW_NON_ADMIN_MANAGE_PUBLIC_REPORTS está activado.
+   * @param req Express Request con la información del usuario
+   */
+  private static canManagePublicDashboards(req: Request): boolean {
+    const isAdmin = req.user.role.includes('135792467811111111111110');
+    return isAdmin || !!eda_api_config.custom_behaviour?.ALLOW_NON_ADMIN_MANAGE_PUBLIC_REPORTS;
+  }
+
+  /**
+   * A global filter marked as mandatory (config.filters[].isMandatory, set from the Global Filter
+   * dialog) must always have a value for the panels it applies to. The client already strips empty
+   * filters out of the filters array before sending a query, so if a mandatory filter's id isn't
+   * present here (or carries no value), it means the user removed it — whether by clearing the chip,
+   * a dependent-filter cascade emptying it, or editing the URL of a public report — and the query
+   * must be refused rather than silently run unfiltered. Not used for forSelector queries: those are
+   * what populate the filter's own value list / dependent filter options, so they must run even
+   * while the filter has no value yet.
+   *
+   * liveFilters: the client's own in-memory report filters (id, isMandatory, panelList) for every
+   * filter so an unsaved change is reflected immediately, without a page reload. Falls back to the saved config below.
+   */
+  private static async isMandatoryFilterMissing(dashboardId: string, panelId: string, filters: any[],
+    liveFilters?: { id: string; isMandatory: boolean; panelList: string[] }[]): Promise<boolean> {
+    if (!dashboardId) return false;
+
+    let mandatoryFilterIds: string[];
+    if (liveFilters) {
+      mandatoryFilterIds = liveFilters
+        .filter((f) => f.isMandatory === true && (!panelId || (f.panelList || []).includes(panelId)))
+        .map((f) => f.id);
+    } else {
+      const dashboard = await Dashboard.findById(dashboardId, 'config.filters').exec();
+      const definedFilters: any[] = (dashboard as any)?.config?.filters || [];
+      mandatoryFilterIds = definedFilters
+        .filter((f: any) => f.isMandatory === true && (!panelId || (f.panelList || []).includes(panelId)))
+        .map((f: any) => f.id);
+    }
+
+    if (mandatoryFilterIds.length === 0) return false;
+
+    const noValueDateTypes = ['not_null', 'not_null_nor_empty', 'null_or_empty'];
+
+    return mandatoryFilterIds.some((mfId: string) => {
+      const applied = (filters || []).find((f: any) => f.filter_id === mfId);
+      if (!applied) return true;
+      if (noValueDateTypes.includes(applied.filter_type)) return false;
+      return !(applied.filter_elements || []).some((el: any) => el.value1?.length > 0 || el.value2?.length > 0);
+    });
+  }
+
+  /**
+   * El usuario anónimo (edaanonim) es quien abre los enlaces públicos (#/public/:id).
+   * Sobre él no se aplican permisos de modelo, tablas ni columnas.
+   * @param user Usuario de la request
+   */
+  private static isAnonymousUser(user: any): boolean {
+    return user?._id?.toString() === '135792467811111111111112';
+  }
+
 }
 
-function insertServerLog(
-  req: Request,
-  level: string,
-  action: string,
-  userMail: string,
-  type: string
-) {
-  const ip = req.headers['x-forwarded-for'] || req.get('origin')
-  var date = new Date()
-  var month = date.getMonth() + 1
-  var monthstr = month < 10 ? '0' + month.toString() : month.toString()
-  var day = date.getDate()
-  var daystr = day < 10 ? '0' + day.toString() : day.toString()
-  var date_str =
-    date.getFullYear() +
-    '-' +
-    monthstr +
-    '-' +
-    daystr +
-    ' ' +
-    date.getHours() +
-    ':' +
-    date.getMinutes() +
-    ':' +
-    date.getSeconds()
-  ServerLogService.log({ level, action, userMail, ip, type, date_str })
+// Normalize dashboard log payload including report name — parsed by the frontend as id--title--detail
+export function buildDashboardLogType(dashboardId: any, dashboardTitle: string, extra?: string) {
+  const safeId = (dashboardId || '').toString().replace(/\|,\|/g, ' ')
+  const safeTitle = (dashboardTitle || '-').toString().replace(/\|,\|/g, ' ')
+  if (!extra) return `${safeId}--${safeTitle}`
+  const safeExtra = extra.toString().replace(/\|,\|/g, ' ')
+  return `${safeId}--${safeTitle}--${safeExtra}`
+}
+
+// Normalize panel query error payload with dashboard and panel identifiers, resolving title/panel name from DB when missing
+export async function buildPanelQueryErrorType(dashboard: any, err: any, mode: string, sqlQuery: any) {
+  const dashboardId = (dashboard && (dashboard.dashboard_id || dashboard._id || dashboard.id)) || ''
+  let dashboardTitle = (dashboard && (dashboard.dashboard_name || dashboard.title || dashboard.name)) || '-'
+  const panelId = (dashboard && (dashboard.panel_id || dashboard.panelId)) || '-'
+  let panelName = (dashboard && (dashboard.panel_name || dashboard.panelTitle || dashboard.panel_title)) || '-'
+  if ((dashboardTitle === '-' || panelName === '-') && dashboardId) {
+    try {
+      const dashboardDoc: any = await Dashboard.findById(dashboardId).exec()
+      if (dashboardDoc && dashboardDoc.config) {
+        if (dashboardTitle === '-') dashboardTitle = dashboardDoc.config.title || '-'
+        if (panelName === '-' && dashboardDoc.config.panel && panelId) {
+          const panel = dashboardDoc.config.panel.find(p => (p && p.id) == panelId)
+          if (panel && panel.title) panelName = panel.title
+        }
+      }
+    } catch (lookupErr) {
+      // Best-effort enrichment: if the lookup fails (e.g. DB down), keep the
+      // default values so the original error log is not lost
+      console.error('Error enriching panel query error type:', lookupErr);
+    }
+  }
+  const rawMessage = (err && (err.message || (err.toString && err.toString()))) || 'unknown_error'
+  const safeMessage = rawMessage.toString().replace(/\|,\|/g, ' ').replace(/\s+/g, ' ').substring(0, 180)
+  const rawSql = (sqlQuery || '').toString()
+  const rawSqlTrimmed = rawSql.length > 6000 ? rawSql.substring(0, 6000) : rawSql
+  const safeSqlB64 = Buffer.from(rawSqlTrimmed, 'utf8').toString('base64')
+  const safeSql = (sqlQuery || '').toString().replace(/\|,\|/g, ' ').replace(/--/g, ' ').replace(/\s+/g, ' ').substring(0, 1000)
+  const safePanelName = (panelName || '-').toString().replace(/\|,\|/g, ' ').replace(/--/g, ' ').replace(/\s+/g, ' ').substring(0, 180)
+  return buildDashboardLogType(dashboardId, dashboardTitle, `mode:${mode}--panel:${panelId}--panel_name:${safePanelName}--error:${safeMessage}--sql_b64:${safeSqlB64}--sql:${safeSql}`)
 }
 
 async function setDasboardsAuthorDate(dashboards: any[]) {

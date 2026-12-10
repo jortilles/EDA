@@ -41,6 +41,7 @@ const swaggerOptions = {
         'lib/module/auth/GOOGLE/GOOGLE.router.ts',
         'lib/module/auth/MICROSOFT/MICROSOFT.router.ts',
         'lib/module/auth/SAML/SAML.router.ts',
+        'lib/plugins/mondrian/mondrian.router.ts',
         'lib/module/thirdParty/url/url.router.ts',
     ]
 }

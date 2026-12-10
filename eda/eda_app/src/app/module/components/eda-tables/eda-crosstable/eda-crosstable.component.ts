@@ -1,10 +1,10 @@
 import { Component, ViewChild, Input, ElementRef, OnInit, AfterViewInit, Output, EventEmitter } from '@angular/core';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
-import { StyleProviderService, AlertService } from '@eda/services/service.index';
+import { StyleProviderService, AlertService, PanelStyleOverride } from '@eda/services/service.index';
 import { Table } from 'primeng/table';
 import { EdaCrosstableModel } from './eda-crosstable.model';
 import { computeTableColorStyles, getNiceName, ColorStyleSpec } from '@eda/services/utils/eda-table-utils/eda-table.color';
-import { DEFAULT_TABLE_HEADER_COLOR, DEFAULT_TABLE_BANDING_COLOR } from '@eda/configs/customizable/customizable_default';
+import { DEFAULT_TABLE_HEADER_COLOR, DEFAULT_TABLE_BANDING_COLOR } from '@eda/configs/customizable/customizable_merged';
 import { registerLocaleData } from '@angular/common';
 
 import es from '@angular/common/locales/es';
@@ -23,6 +23,7 @@ import { MultiSelectModule } from 'primeng/multiselect';
 import { EdaLineComponent } from '@eda/components/eda-line-d3/eda-line.component';
 import { EdaContextMenuComponent } from '@eda/shared/components/shared-components.index';
 import { DialogModule } from 'primeng/dialog';
+import { currentAppLocale } from '@eda/plugins/datasource-plugins/plugin-form.service';
 
 /**
  * Crosstable-only sibling of EdaTableComponent — same cell-rendering/color/sort/nav
@@ -51,6 +52,7 @@ import { DialogModule } from 'primeng/dialog';
 export class EdaCrosstableComponent implements OnInit, AfterViewInit {
     @ViewChild('table', { static: false }) table: Table;
     @Input() inject: EdaCrosstableModel;
+    @Input() panelStyleOverride?: PanelStyleOverride;
     @Output() onClick: EventEmitter<any> = new EventEmitter<any>();
 
     data: any;
@@ -58,6 +60,11 @@ export class EdaCrosstableComponent implements OnInit, AfterViewInit {
     public lodash: any = _;
     public colors = {};
     public styles = {};
+
+    // Para el pipe "number" del template (antes hardcodeado a 'es'): LOCALE_ID no es
+    // fiable en un build localizado, ver el comentario de currentAppLocale() en
+    // plugin-form.service.ts.
+    public appLocale = currentAppLocale();
 
     constructor(
         private elementRef: ElementRef,
@@ -181,8 +188,8 @@ export class EdaCrosstableComponent implements OnInit, AfterViewInit {
                 ? this.hexToRgba(panelColor, 0.5)
                 : panelColor;
             return {
-                'color': this.styleProviderService.panelFontColor.source['_value'],
-                'font-family': this.styleProviderService.panelFontFamily.source['_value'],
+                'color': this.styleProviderService.resolveContentFontColor(this.panelStyleOverride),
+                'font-family': this.styleProviderService.resolveContentFontFamily(this.panelStyleOverride),
                 'background': bg,
             };
         }
@@ -192,8 +199,8 @@ export class EdaCrosstableComponent implements OnInit, AfterViewInit {
     getTextStyle() {
         if(this.styleProviderService.pageStylesApplied.source['_value'] && Object.keys(this.styles).length === 0) {
             return {
-                'color': this.styleProviderService.panelFontColor.source['_value'],
-                'font-family': this.styleProviderService.panelFontFamily.source['_value'],
+                'color': this.styleProviderService.resolveContentFontColor(this.panelStyleOverride),
+                'font-family': this.styleProviderService.resolveContentFontFamily(this.panelStyleOverride),
             };
         }
         return;

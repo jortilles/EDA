@@ -4,23 +4,35 @@
     <!-- Gray menu -->
     <div class="bg-gray-100">
       <div class="px-3 pt-3">
-        <div class="flex items-center gap-1 min-w-0 h-8">
-          @if(!editingTitle) {
-            <h4 class="text-lg font-bold truncate flex-1 min-w-0 leading-8">{{ dashboard.title }}</h4>
-            @if(!isReadOnly) {
-              <button (click)="renameDashboard()" class="shrink-0 rounded-md p-1 cursor-pointer hover:bg-gray-200">
-                <eda-icon class="pointer-events-none" name="pencil"></eda-icon>
-              </button>
+        <div (mouseleave)="onZoomAreaMouseLeave()">
+          <div class="flex items-center gap-1 min-w-0 h-8">
+            @if(!editingTitle) {
+              <h4 class="text-lg font-bold truncate flex-1 min-w-0 leading-8">{{ dashboard.title }}</h4>
+              @if(!isReadOnly && showZoomInSidebar && dashboard.canIedit()) {
+                <button (mouseenter)="showZoomControls = true" (click)="toggleZoomPin()" class="shrink-0 rounded-md p-1 cursor-pointer hover:bg-gray-200">
+                  <eda-icon class="pointer-events-none" name="magnifying-glass"></eda-icon>
+                </button>
+              }
+              @if(!isReadOnly) {
+                <button (click)="renameDashboard()" class="shrink-0 rounded-md p-1 cursor-pointer hover:bg-gray-200">
+                  <eda-icon class="pointer-events-none" name="pencil"></eda-icon>
+                </button>
+              }
+            } @else {
+              <input
+                autofocusOnShow
+                class="text-lg font-bold flex-1 min-w-0 h-full bg-gray-100 ring-1 ring-[#00bcd4] rounded-md px-2 focus:outline-none"
+                [(ngModel)]="editableTitle"
+                (keydown.enter)="saveDashboardTitle()"
+                (keydown.escape)="cancelDashboardTitle()"
+                (focusout)="saveDashboardTitle()"
+              />
             }
-          } @else {
-            <input
-              autofocusOnShow
-              class="text-lg font-bold flex-1 min-w-0 h-full bg-gray-100 ring-1 ring-[#00bcd4] rounded-md px-2 focus:outline-none"
-              [(ngModel)]="editableTitle"
-              (keydown.enter)="saveDashboardTitle()"
-              (keydown.escape)="cancelDashboardTitle()"
-              (focusout)="saveDashboardTitle()"
-            />
+          </div>
+          @if (showZoomInSidebar && showZoomControls) {
+            <div class="mt-2" [@slideDown] (mouseenter)="showZoomControls = true">
+              <zoom-control [dashboard]="dashboard" layout="sidebar"></zoom-control>
+            </div>
           }
         </div>
         <hr class="my-2" />
@@ -86,7 +98,7 @@
                   </button>
                   @if (item.id === "liveDashboard" || item.id === "newTabs") {
                     @if (item.id === "liveDashboard" && inputVisible) {
-                      <input type="number" [value]="refreshTime" (input)="refreshTime = $any($event.target).value"
+                      <input type="number" [value]="refreshTime" (input)="onRefreshTimeInput($event)"
                         class="w-full mt-1 px-2 py-1 border rounded-md"
                         i18n-placeholder="@@secondsToRefresh"
                         placeholder="Segundos para refrescar" />

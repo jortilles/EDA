@@ -174,7 +174,7 @@ eda-blank-panel :root {
   margin-top: 13px;
 }
 
-/* Árbol EDA2 — scroll lateral */
+/* Árbol TREE — scroll lateral */
 ::ng-deep .eda-tree-scroll {
   overflow-x: auto;
   overflow-y: visible;
@@ -327,6 +327,21 @@ eda-blank-panel :root {
   margin-top: 0.5em;
   background-color: rgba(var(--corporate-primary-rgb), 0.08);
   position: relative;
+}
+
+/* Attributes / filters drop zones: fixed chip height so the box is the same size empty or filled */
+.select-list,
+.filter-list:not(#result-sorting-list) {
+  --chip-height: 2.5rem;
+  /* chip + chip margins (2px) + list padding (4px) + list border (2px) */
+  min-height: calc(var(--chip-height) + 8px);
+}
+
+.select-list .select-box,
+.filter-list:not(#result-sorting-list) .select-box {
+  height: var(--chip-height);
+  padding-top: 0;
+  padding-bottom: 0;
 }
 
 .our-table-box {
@@ -602,12 +617,28 @@ span.state-label {
   opacity: 0 !important;
 }
 
+/* The drag placeholder is a clone of the source item (e.g. a taller attribute row from the
+   columns list). Strip its own height so it only stretches to the row of existing chips:
+   the drop zones (attributes, filters, result sorting) no longer grow while dragging. */
 ::ng-deep .select-list .cdk-drag-placeholder,
 ::ng-deep .filter-list .cdk-drag-placeholder {
   opacity: 0 !important;
   flex: 1 1 0;
   min-width: 60px;
   max-width: 27%;
+  align-self: stretch;
+  height: auto !important;
+  min-height: 0 !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-size: 0 !important;
+  line-height: 0 !important;
+  overflow: hidden;
+}
+
+::ng-deep .select-list .cdk-drag-placeholder > *,
+::ng-deep .filter-list .cdk-drag-placeholder > * {
+  display: none !important;
 }
 
 .cdk-drag-animating {
