@@ -1054,19 +1054,6 @@
         <source>La función de añadir tendencia sólo se puede activar en los gràficos de lineas</source>
         <target>A função de adicionar tendência só pode ser ativada nos gráficos de linhas</target>
       </trans-unit>
-      <trans-unit id="ChartProps" datatype="html">
-        <source>PROPIEDADES DEL GRAFICO</source>
-        <target>PROPRIEDADES DO GRÁFICO</target>
-      </trans-unit>
-      <trans-unit id="cumulativeSum" datatype="html">
-        <source>Suma acumulativa</source>
-        <target>Soma acumulada</target>
-      </trans-unit>
-      <trans-unit id="cumulativeSumTooltip" datatype="html">
-        <source>Si activas ésta función se calculará la suma acumulativa 
-                                            para los campos numéricos que eligas. Sólo se puede activar si la fecha está agregada por mes, semana o dia.</source>
-        <target>Se ativar esta função, será calculada a soma acumulada dos campos numéricos que escolher. Só pode ser ativada se a data estiver agregada por mês, semana ou dia.</target>
-      </trans-unit>
       <trans-unit id="tooManyValues" datatype="html">
         <source> - Demasiados valores </source>
         <target> - Demasiados valores </target>
@@ -1343,70 +1330,6 @@
         <source>Limites</source>
         <target>Limites</target>
       </trans-unit>
-      <trans-unit id="atributoLabel" datatype="html">
-        <source>Atributo</source>
-        <target>Atributo</target>
-      </trans-unit>
-      <trans-unit id="resumenFiltrosPanelH6" datatype="html">
-        <source>Filtros del panel</source>
-        <target>Filtros do painel</target>
-      </trans-unit>
-      <trans-unit id="resumenFiltrosInformeH6" datatype="html">
-        <source>Filtros del informe</source>
-        <target>Filtros do relatório</target>
-      </trans-unit>
-      <trans-unit id="vistaPrevia" datatype="html">
-        <source> Vista previa </source>
-        <target> Pré-visualização </target>
-      </trans-unit>
-      <trans-unit id="entidadesTitle" datatype="html">
-        <source>Clique sobre un entidad para ver sus atributos.</source>
-        <target>Clique numa entidade para ver os seus atributos.</target>
-      </trans-unit>
-      <trans-unit id="entidadesH4" datatype="html">
-        <source> Entidades </source>
-        <target> Entidades </target>
-      </trans-unit>
-      <trans-unit id="atributsTitle" datatype="html">
-        <source>Atributos de una entidad. Arrastre los atrubutos a la selección o los filtros para consultarlos. Haciendo click sobre el atributo se accede a sus propiedaes</source>
-        <target>Atributos de uma entidade. Arraste os atributos para a seleção ou para os filtros para os consultar. Clicando no atributo acede às suas propriedades</target>
-      </trans-unit>
-      <trans-unit id="atributosH4" datatype="html">
-        <source> Atributos </source>
-        <target> Atributos </target>
-      </trans-unit>
-      <trans-unit id="seleccionTitle" datatype="html">
-        <source>Para lanzar una consulta. Seleccione los atributos que desea ver, Clique sobre ellos para configurarlos y ejecute la consulta. Siempre podrá volver a esta vista.</source>
-        <target>Para executar uma consulta: selecione os atributos que pretende ver, clique neles para os configurar e execute a consulta. Poderá sempre voltar a esta vista.</target>
-      </trans-unit>
-      <trans-unit id="seleccionH4" datatype="html">
-        <source> Mostrar los siguientes atributos: </source>
-        <target> Mostrar os seguintes atributos: </target>
-      </trans-unit>
-      <trans-unit id="filtrosH4" datatype="html">
-        <source>Filtrar los resultados por:</source>
-        <target>Filtrar os resultados por:</target>
-      </trans-unit>
-      <trans-unit id="yourQuerySQL" datatype="html">
-        <source> Mi consulta SQL </source>
-        <target> A minha consulta SQL </target>
-      </trans-unit>
-      <trans-unit id="openSqlMode" datatype="html">
-        <source><x id="START_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;i class=&quot;fa fa-database mr-1.5 text-sm&quot;&gt;"/><x id="CLOSE_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;/i&gt;"/> Abrir en modo SQL </source>
-        <target><x id="START_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;i class=&quot;fa fa-database mr-1.5 text-sm&quot;&gt;"/><x id="CLOSE_ITALIC_TEXT" ctype="x-i" equiv-text="&lt;/i&gt;"/> Abrir em modo SQL </target>
-      </trans-unit>
-      <trans-unit id="resumenAtrH6" datatype="html">
-        <source>Resumen de atributos</source>
-        <target>Resumo de atributos</target>
-      </trans-unit>
-      <trans-unit id="tooltipJoinType" datatype="html">
-        <source>Define cómo se unen las tablas: LEFT, INNER o RIGHT JOIN</source>
-        <target>Define como as tabelas são unidas: LEFT, INNER ou RIGHT JOIN</target>
-      </trans-unit>
-      <trans-unit id="tooltipScenarios" datatype="html">
-        <source>Crea atributos derivados aplicando operaciones matemáticas</source>
-        <target>Cria atributos derivados aplicando operações matemáticas</target>
-      </trans-unit>
       <trans-unit id="originTable" datatype="html">
         <source>Tabla origen</source>
         <target>Tabela de origem</target>
@@ -1605,22 +1528,6 @@
       <trans-unit id="aggTcountD" datatype="html">
         <source>Valores Distintos</source>
         <target>Valores distintos</target>
-      </trans-unit>
-      <trans-unit id="noFormatsAvailable" datatype="html">
-        <source>Esta es una columna calculada y no tiene opciones de formato disponibles</source>
-        <target>Esta é uma coluna calculada e não tem opções de formato disponíveis</target>
-      </trans-unit>
-      <trans-unit id="duplicatedColumnNameLabel" datatype="html">
-        <source> Nombre columna duplicada </source>
-        <target> Nome de coluna duplicado </target>
-      </trans-unit>
-      <trans-unit id="table" datatype="html">
-        <source>de la entidad</source>
-        <target>da entidade</target>
-      </trans-unit>
-      <trans-unit id="hiddenAttributes" datatype="html">
-        <source>Mostrar/ocultar campos ocultos</source>
-        <target>Mostrar/ocultar campos ocultos</target>
       </trans-unit>
       <trans-unit id="cannotRemoveLastColumn" datatype="html">
         <source>No se puede eliminar todas las columnas de la tabla raíz sin eliminar las columnas dependientes.</source>
@@ -2112,85 +2019,9 @@
         <source>Filtrar</source>
         <target>Filtrar</target>
       </trans-unit>
-      <trans-unit id="agregacionesH4" datatype="html">
-        <source>Agregaciones</source>
-        <target>Agregações</target>
-      </trans-unit>
-      <trans-unit id="addRange" datatype="html">
-        <source>Añadir Rango</source>
-        <target>Adicionar intervalo</target>
-      </trans-unit>
-      <trans-unit id="rangeDescriptionB" datatype="html">
-        <source>• Rango:</source>
-        <target>• Intervalo:</target>
-      </trans-unit>
-      <trans-unit id="ordenacionH4" datatype="html">
-        <source>Ordenación</source>
-        <target>Ordenação</target>
-      </trans-unit>
-      <trans-unit id="dateFormatH4" datatype="html">
-        <source>Formato</source>
-        <target>Formato</target>
-      </trans-unit>
-      <trans-unit id="tiposFiltrosLabel" datatype="html">
-        <source>Tipos de filtro</source>
-        <target>Tipos de filtro</target>
-      </trans-unit>
-      <trans-unit id="optionsLabel" datatype="html">
-        <source>Opciones</source>
-        <target>Opções</target>
-      </trans-unit>
-      <trans-unit id="valor1Label" datatype="html">
-        <source>Valor 1</source>
-        <target>Valor 1</target>
-      </trans-unit>
-      <trans-unit id="valor2Label" datatype="html">
-        <source>Valor 2</source>
-        <target>Valor 2</target>
-      </trans-unit>
-      <trans-unit id="addFilterBtn" datatype="html">
-        <source>Añadir filtro</source>
-        <target>Adicionar filtro</target>
-      </trans-unit>
-      <trans-unit id="ptooltipViewTextRanges" datatype="html">
-        <source>Al configurar un Rango las agregaciones quedarán bloqueadas, Ejemplo de un rango válido - 12:18:50:100 </source>
-        <target>Ao configurar um intervalo, as agregações ficarão bloqueadas. Exemplo de um intervalo válido - 12:18:50:100 </target>
-      </trans-unit>
-      <trans-unit id="ptooltipNotAvailableRanges" datatype="html">
-        <source>No es posible crear un rango nuevo por que ya existe uno configurado</source>
-        <target>Não é possível criar um novo intervalo porque já existe um configurado</target>
-      </trans-unit>
-      <trans-unit id="rangeDescriptionNumberError" datatype="html">
-        <source>El correcto orden de los límites del rango van de menor a mayor</source>
-        <target>A ordem correta dos limites do intervalo é do menor para o maior</target>
-      </trans-unit>
-      <trans-unit id="rangeDescriptionCharacterError" datatype="html">
-        <source>El último caracter del rango debe ser un número</source>
-        <target>O último caráter do intervalo deve ser um número</target>
-      </trans-unit>
-      <trans-unit id="whereMessageLabel" datatype="html">
-        <source>Aplicar el filtro sobre todos los registros</source>
-        <target>Aplicar o filtro sobre todos os registos</target>
-      </trans-unit>
-      <trans-unit id="havingMessageLabel" datatype="html">
-        <source>Aplicar el filtro sobre los resultados</source>
-        <target>Aplicar o filtro sobre os resultados</target>
-      </trans-unit>
-      <trans-unit id="whereMessage" datatype="html">
-        <source> Filtro sobre todos los registros</source>
-        <target> Filtro sobre todos os registos</target>
-      </trans-unit>
-      <trans-unit id="havingMessage" datatype="html">
-        <source> Filtro sobre los resultados</source>
-        <target> Filtro sobre os resultados</target>
-      </trans-unit>
       <trans-unit id="textBetween" datatype="html">
         <source>Entre</source>
         <target>Entre</target>
-      </trans-unit>
-      <trans-unit id="tooltipAdvancedFilters" datatype="html">
-        <source>Combina los filtros del panel con operadores AND u OR</source>
-        <target>Combina os filtros do painel com operadores AND ou OR</target>
       </trans-unit>
       <trans-unit id="draggFilters" datatype="html">
         <source>Arrastre aquí los atributos sobre los que quiera filtrar</source>
@@ -2745,14 +2576,6 @@
 
       <!-- SECTION: ALERTAS Y NOTIFICACIONES (EMAIL/KPI) -->
 
-      <trans-unit id="DynamicTextColor" datatype="html">
-        <source>Cambiar color</source>
-        <target>Alterar cor</target>
-      </trans-unit>
-      <trans-unit id="colorKpiH6" datatype="html">
-        <source>Color del texto</source>
-        <target>Cor do texto</target>
-      </trans-unit>
       <trans-unit id="kpiAlerts" datatype="html">
         <source> Alertas </source>
         <target> Alertas </target>
@@ -2943,14 +2766,6 @@
       <trans-unit id="comparativeTooltip" datatype="html">
         <source>La función de comparar sólo se puede activar si se dispone de un campo de fecha agregado por mes o semana y un único campo numérico agregado</source>
         <target>A função de comparar só pode ser ativada se existir um campo de data agregado por mês ou semana e um único campo numérico agregado</target>
-      </trans-unit>
-      <trans-unit id="cancelarBtn" datatype="html">
-        <source> Cancelar </source>
-        <target> Cancelar </target>
-      </trans-unit>
-      <trans-unit id="joinTypeH4" datatype="html">
-        <source>Tipo de intersección</source>
-        <target>Tipo de interseção</target>
       </trans-unit>
       <trans-unit id="sqlExpColumn" datatype="html">
         <source>Expresión SQL</source>
@@ -3555,117 +3370,9 @@
         <source>Final</source>
         <target>Fim</target>
       </trans-unit>
-      <trans-unit id="tooltipBlockedByComparative" datatype="html">
-        <source>Bloqueado porque comparativa está activa</source>
-        <target>Bloqueado porque a comparação está ativa</target>
-      </trans-unit>
-      <trans-unit id="tooltipBlockedByTrendOrPrediction" datatype="html">
-        <source>Bloqueado porque tendencia o predicción está activa</source>
-        <target>Bloqueado porque a tendência ou a previsão está ativa</target>
-      </trans-unit>
-      <trans-unit id="RemovePredictionTitle" datatype="html">
-        <source>¿Quieres quitar la predicción?</source>
-        <target>Pretende remover a previsão?</target>
-      </trans-unit>
-      <trans-unit id="RemovePredictionText" datatype="html">
-        <source>Se quitará la predicción y se ejecutará la consulta del gráfico.</source>
-        <target>A previsão será removida e a consulta do gráfico será executada.</target>
-      </trans-unit>
-      <trans-unit id="RemovePredictionYes" datatype="html">
-        <source>Sí, quitar</source>
-        <target>Sim, remover</target>
-      </trans-unit>
-      <trans-unit id="RemovePredictionNo" datatype="html">
-        <source>No, mantener</source>
-        <target>Não, manter</target>
-      </trans-unit>
-      <trans-unit id="rangeTitle" datatype="html">
-        <source>Rangos</source>
-        <target>Intervalos</target>
-      </trans-unit>
-      <trans-unit id="dateNavLabel" datatype="html">
-        <source>Navegación por fecha</source>
-        <target>Navegação por data</target>
-      </trans-unit>
-      <trans-unit id="navegableFrom" datatype="html">
-        <source>Navegable desde</source>
-        <target>Navegável a partir de</target>
-      </trans-unit>
-      <trans-unit id="noParentText" datatype="html">
-        <source>Sin padre</source>
-        <target>Sem pai</target>
-      </trans-unit>
-      <trans-unit id="noParentAttributes" datatype="html">
-        <source>Añade más atributos para activar la navegación</source>
-        <target>Adicione mais atributos para ativar a navegação</target>
-      </trans-unit>
-      <trans-unit id="whereHavingLabel" datatype="html">
-        <source>Ámbito del filtro</source>
-        <target>Âmbito do filtro</target>
-      </trans-unit>
-      <trans-unit id="groupSelect" datatype="html">
-        <source>Selecciona...</source>
-        <target>Selecione...</target>
-      </trans-unit>
-      <trans-unit id="kpiSize" datatype="html">
-        <source>Modificar el tamaño del KPI</source>
-        <target>Modificar o tamanho do KPI</target>
-      </trans-unit>
       <trans-unit id="resetSectionButton" datatype="html">
         <source>Restaurar</source>
         <target>Restaurar</target>
-      </trans-unit>
-      <trans-unit id="increaseKpiSize" datatype="html">
-        <source>Incrementar el tamaño del KPI</source>
-        <target>Aumentar o tamanho do KPI</target>
-      </trans-unit>
-      <trans-unit id="noAttributes" datatype="html">
-        <source>Sin atributos</source>
-        <target>Sem atributos</target>
-      </trans-unit>
-      <trans-unit id="noFilters" datatype="html">
-        <source>Sin filtros</source>
-        <target>Sem filtros</target>
-      </trans-unit>
-      <trans-unit id="panelTitlePlaceholder" datatype="html">
-        <source>Título del panel</source>
-        <target>Título do painel</target>
-      </trans-unit>
-      <trans-unit id="panelDescriptionPlaceholder" datatype="html">
-        <source>Descripción (opcional)</source>
-        <target>Descrição (opcional)</target>
-      </trans-unit>
-      <trans-unit id="searchEntities" datatype="html">
-        <source>Buscar entidades...</source>
-        <target>Pesquisar entidades...</target>
-      </trans-unit>
-      <trans-unit id="searchAttributes" datatype="html">
-        <source>Buscar atributos...</source>
-        <target>Pesquisar atributos...</target>
-      </trans-unit>
-      <trans-unit id="AdvanceOptions" datatype="html">
-        <source> Opciones avanzadas </source>
-        <target> Opções avançadas </target>
-      </trans-unit>
-      <trans-unit id="askTheAIText" datatype="html">
-        <source> Consulta con la IA </source>
-        <target> Consultar com a IA </target>
-      </trans-unit>
-      <trans-unit id="resultSortingText" datatype="html">
-        <source>Ordenar los resultados por:</source>
-        <target>Ordenar os resultados por:</target>
-      </trans-unit>
-      <trans-unit id="filtrosAvanzados" datatype="html">
-        <source>Filtros avanzados (AND/OR)</source>
-        <target>Filtros avançados (AND/OR)</target>
-      </trans-unit>
-      <trans-unit id="configurarFiltrosAvanzados" datatype="html">
-        <source>Configurar</source>
-        <target>Configurar</target>
-      </trans-unit>
-      <trans-unit id="scenarios" datatype="html">
-        <source>Escenarios</source>
-        <target>Cenários</target>
       </trans-unit>
       <trans-unit id="uniqueRecordsGrouping" datatype="html">
         <source>Registros únicos (agrupación)</source>
@@ -5486,14 +5193,6 @@
         <source><x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span&gt;"/><x id="INTERPOLATION" equiv-text="{{dependentFilterGrid.length}}"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/> filtros globales para la configuracion de los filtros dependientes: </source>
         <target><x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span&gt;"/><x id="INTERPOLATION" equiv-text="{{dependentFilterGrid.length}}"/><x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/> filtros globais para a configuração dos filtros dependentes: </target>
       </trans-unit>
-      <trans-unit id="vistaSeleccionador" datatype="html">
-        <source> <x id="INTERPOLATION" equiv-text="{{ selectedQueryMode !== &apos;SQL&apos; ? editQuery : editSQLQuery }}"/> </source>
-        <target> <x id="INTERPOLATION" equiv-text="{{ selectedQueryMode !== &apos;SQL&apos; ? editQuery : editSQLQuery }}"/> </target>
-      </trans-unit>
-      <trans-unit id="topQueryH4" datatype="html">
-        <source>Mostrar Top:</source>
-        <target>Mostrar Top:</target>
-      </trans-unit>
       <trans-unit id="indicaciones6" datatype="html">
         <source> Para hacerlo sólo tienes que añadir: <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span style=&quot;color:rgb(0, 62, 119); font-weight: bold&quot;&gt;"/> AND <x id="INTERPOLATION" equiv-text="{{&apos; ${alias_tabla.columna_filtrada} &apos;}}"/> <x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/> en la cláusula &apos;WHERE&apos; de la consulta donde quieras inyectar el filtro </source>
         <target> Para isso basta adicionar: <x id="START_TAG_SPAN" ctype="x-span" equiv-text="&lt;span style=&quot;color:rgb(0, 62, 119); font-weight: bold&quot;&gt;"/> AND <x id="INTERPOLATION" equiv-text="{{&apos; ${alias_tabla.columna_filtrada} &apos;}}"/> <x id="CLOSE_TAG_SPAN" ctype="x-span" equiv-text="&lt;/span&gt;"/> na cláusula 'WHERE' da consulta onde pretende injetar o filtro </target>
@@ -5728,18 +5427,6 @@
       <trans-unit id="uniqueColorsTab" datatype="html">
         <source> Colores Únicos </source>
         <target> Cores únicas </target>
-      </trans-unit>
-      <trans-unit id="categoryLabelCharsTooltip" datatype="html">
-        <source>Actívalo para fijar manualmente el número de caracteres de las etiquetas del eje de categorías (empieza en 10; 0 = sin texto). Desactivado, se usa el ajuste automático por defecto</source>
-        <target>Ative para definir manualmente o número de caracteres das etiquetas do eixo de categorias (começa em 10; 0 = sem texto). Desativado, utiliza-se o ajuste automático predefinido</target>
-      </trans-unit>
-      <trans-unit id="raceBarMatchingIconsDone" datatype="html">
-        <source>Iconos asignados por coincidencia de nombre</source>
-        <target>Ícones atribuídos por correspondência de nome</target>
-      </trans-unit>
-      <trans-unit id="resumenAtrH6Hover" datatype="html">
-        <source>¿Qué estoy viendo?</source>
-        <target>O que estou a ver?</target>
       </trans-unit>
       <trans-unit id="kpiGrafico" datatype="html">
         <source> Gráfico </source>
@@ -7341,8 +7028,8 @@ Cumprimentos.</target>
         <target>Fonte de dados AOC criada com sucesso</target>
       </trans-unit>
       <trans-unit id="aocSelectedAmbitos" datatype="html">
-        <source>{0} ámbitos seleccionados</source>
-        <target>{0} âmbitos selecionados</target>
+        <source>&#123;0&#125; ámbitos seleccionados</source>
+        <target>&#123;0&#125; âmbitos selecionados</target>
       </trans-unit>
       <trans-unit id="aocSelectAllAmbitos" datatype="html">
         <source>Todos</source>
@@ -7490,7 +7177,6 @@ Cumprimentos.</target>
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>Ocorreu um erro ao importar o esquema do Mondrian</target>
 </trans-unit>
-</body>
       <trans-unit id="loginHeroTitle" datatype="html">
         <source>Convierte tus datos en cuadros de mando.</source>
         <target>Transforme os seus dados em painéis.</target>
@@ -7754,6 +7440,42 @@ Cumprimentos.</target>
       <trans-unit id="termsBack" datatype="html">
         <source>← Volver</source>
         <target>← Voltar</target>
+      </trans-unit>
+      <trans-unit id="dashboardOptionsButtonTitle" datatype="html">
+        <source>Opciones del dashboard</source>
+        <target>Opções do painel</target>
+      </trans-unit>
+      <trans-unit id="editPanelTitleButton" datatype="html">
+        <source>Editar nombre</source>
+        <target>Editar nome</target>
+      </trans-unit>
+      <trans-unit id="globalFilterTooltipLabel" datatype="html">
+        <source>Filtro Global</source>
+        <target>Filtro global</target>
+      </trans-unit>
+      <trans-unit id="panelFilterTooltipLabel" datatype="html">
+        <source>Filtro Panel</source>
+        <target>Filtro do painel</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionAll" datatype="html">
+        <source>Todos</source>
+        <target>Todos</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionOpen" datatype="html">
+        <source>Público</source>
+        <target>Público</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionCommon" datatype="html">
+        <source>Común</source>
+        <target>Comum</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionPrivate" datatype="html">
+        <source>Privado</source>
+        <target>Privado</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionGroup" datatype="html">
+        <source>Grupo</source>
+        <target>Grupo</target>
       </trans-unit>
     </body>
   </file>

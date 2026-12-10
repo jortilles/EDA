@@ -459,7 +459,8 @@ Un cop configurat podràs invocar-lo sempre que vulguis des del botó.</target>
        <trans-unit id="SaveAs">
     <source>GUARDAR COMO...</source>
     <target>GUARDAR COM...  </target>
-  </trans-unit><trans-unit id="tituloGrupoPublicos" datatype="html">
+  </trans-unit>
+      <trans-unit id="tituloGrupoPublicos" datatype="html">
 <source>
                 PUBLICOS
 </source>
@@ -576,7 +577,8 @@ Un cop configurat podràs invocar-lo sempre que vulguis des del botó.</target>
   </trans-unit>     <trans-unit id="ChangeFontColor">
     <source>Color de la fuente</source>
     <target>Color de la font</target>
-  </trans-unit><trans-unit id="ChangelignTitle">
+  </trans-unit>
+      <trans-unit id="ChangelignTitle">
   <source>Alineación</source>
   <target>Alineació</target>
 </trans-unit>
@@ -780,7 +782,8 @@ Un cop configurat podràs invocar-lo sempre que vulguis des del botó.</target>
      <trans-unit id="panelContentEdit">
     <source>Contenido del panel</source>
     <target>Contingut del panell</target>
-  </trans-unit><trans-unit id="commonPanel">
+  </trans-unit>
+      <trans-unit id="commonPanel">
 <source>Común</source>
 <target>Comú</target>
 </trans-unit>
@@ -998,7 +1001,8 @@ Un cop configurat podràs invocar-lo sempre que vulguis des del botó.</target>
      <trans-unit id="trendTooltip">
     <source>La función de añadir tendencia sólo se puede activar en los gràficos de lineas</source>
     <target>La funció d'afegir una tendència només es pot activar en els gràfics de línies</target>
-  </trans-unit><trans-unit id="ChartProps">
+  </trans-unit>
+      <trans-unit id="ChartProps">
 <source>PROPIEDADES DEL gráfico</source>
 <target>PROPIETATS DEL GRÀFIC</target>
 </trans-unit>
@@ -1011,7 +1015,8 @@ Un cop configurat podràs invocar-lo sempre que vulguis des del botó.</target>
                                             para los campos numéricos que eligas. Sólo se puede activar si la fecha está agregada por mes o dia.</source>
     <target>Si actives questa funció es calcularà la suma acumulativa per els camps numèrics que escullis.
     Només es pot activar si la data està agregada per mes, setmana o dia.</target>
-  </trans-unit><trans-unit id="tooManyValues" datatype="html">
+  </trans-unit>
+      <trans-unit id="tooManyValues" datatype="html">
 <source> - Demasiados valores</source>
 <target> - Massa valors</target>
 <context-group purpose="location">
@@ -1038,7 +1043,8 @@ Un cop configurat podràs invocar-lo sempre que vulguis des del botó.</target>
    <trans-unit id="histoGramRangesTxt">
     <source>Rango</source>
     <target>Rang</target>
-  </trans-unit><trans-unit id="chartInfo1">
+  </trans-unit>
+      <trans-unit id="chartInfo1">
 <source>Los datos seleccionados no permiten utilizar este gráfico.</source>
 <target>Les dades seleccionades no permeten utilitzar aquest gràfic.</target>
 </trans-unit>
@@ -3617,7 +3623,8 @@ Resum d'atributs
      <trans-unit id="comparativeTooltip">
     <source>La función de comparar sólo se puede activar si se dispone de un campo de fecha agregado por mes o semana y un único campo numérico agregado</source>
     <target>La funció de comparar només es pot activar si es disposa d'un camp de data agregat per mes o setmana i un únic camp numèric agregat</target>
-  </trans-unit><trans-unit id="cancelarBtn" datatype="html">
+  </trans-unit>
+      <trans-unit id="cancelarBtn" datatype="html">
 <source>Cancelar</source>
 <target>Cancel·lar</target>
 <context-group purpose="location">
@@ -3881,7 +3888,8 @@ Resum d'atributs
      <trans-unit id="inputFormat">
     <source>Número de decimales   </source>
     <target>Número de decimals  </target>
-  </trans-unit><trans-unit id="IncorrectQueryAgg">
+  </trans-unit>
+      <trans-unit id="IncorrectQueryAgg">
 <source>Debes incluir la agregación (distinct, sum, max, min, etc)</source>
 <target>Has d'incloure l'agregació (distinct, sum, max, min, etc)</target>
 </trans-unit>
@@ -4000,7 +4008,8 @@ Resum d'atributs
      <trans-unit id="filterTooltip">
     <source>Puedes añadir palabras separadas por comas, que se aplicarán como filtros de tipo LIKE a la hora de recuperar las tablas de tu base de datos</source>
     <target>Pots afegir paraules separades per comes, que s'aplicaràn com a filtres de tipus LIKE a l'hora de recuperar les taules de la teva base de dades</target>
-  </trans-unit><trans-unit id="DeleteGroupText">
+  </trans-unit>
+      <trans-unit id="DeleteGroupText">
 <source>Eliminarás todos los elementos relacionados con este grupo, ¿Deseas continuar?</source>
 <target>Eliminaràs tots els elements relacionats amb aquest grup, vols continuar?</target>
 </trans-unit>
@@ -4737,10 +4746,6 @@ Resum d'atributs
   <source>Columnas</source>
   <target>Columnes</target>
 </trans-unit>
-<trans-unit id="chartLabelOption">
-  <source>Muestra las etiquetas de cada segmento</source>
-  <target>Mostra les etiquetes de cada segment</target>
-</trans-unit>
 <trans-unit id="chartLabelPercentOption">
   <source>Muestra los porcentajes en las etiquetas</source>
   <target>Mostra els percentatges a les etiquetes</target>
@@ -4956,7 +4961,8 @@ Resum d'atributs
    <trans-unit id="setNewAlert">
     <source>Configurar nueva alerta</source>
     <target>Configurar nova alerta</target>
-  </trans-unit><trans-unit id="condition">
+  </trans-unit>
+      <trans-unit id="condition">
   <source>Condición</source>
   <target>Condició</target>
 </trans-unit>
@@ -5609,7 +5615,8 @@ Resum d'atributs
   </trans-unit>     <trans-unit id="onlyIcanEditTagDisable">
     <source>Edición privada deshabilitada</source>
     <target>Edició privada deshabilitada</target>
-  </trans-unit><trans-unit id="dashboardSidebarDownload">
+  </trans-unit>
+      <trans-unit id="dashboardSidebarDownload">
   <source>Descargar</source>
   <target>Descarregar</target>
 </trans-unit>
@@ -8888,10 +8895,6 @@ Salutacions.</target>
         <source>Opciones del panel</source>
         <target>Opcions del panell</target>
       </trans-unit>
-<trans-unit id="foldersMergedText">
-  <source>se ha fusionado con</source>
-  <target>s'ha fusionat amb</target>
-</trans-unit>
 <trans-unit id="dsMapDeleteRelationHint" datatype="html">
   <source>Selecciona la relación y pulsa Supr para eliminarla</source>
   <target>Selecciona la relació i prem Supr per eliminar-la</target>
@@ -9245,8 +9248,8 @@ Salutacions.</target>
         <target>Font de dades AOC creada correctament</target>
       </trans-unit>
       <trans-unit id="aocSelectedAmbitos" datatype="html">
-        <source>{0} ámbitos seleccionados</source>
-        <target>{0} àmbits seleccionats</target>
+        <source>&#123;0&#125; ámbitos seleccionados</source>
+        <target>&#123;0&#125; àmbits seleccionats</target>
       </trans-unit>
       <trans-unit id="aocSelectAllAmbitos" datatype="html">
         <source>Todos</source>
@@ -9275,72 +9278,6 @@ Salutacions.</target>
 
 
 
-      <trans-unit id="firstAboutParagraphSpan" datatype="html">
-  <source>  
-                <a class="stronger-paragraph" href="https://eda.jortilles.com">Enterprise Data Analytics (EDA)</a> es una aplicación web de código libre que permite realizar 
-                informes gráficos e interactivos de forma sencilla. Edalitics es una aplicación que se puede instalar
-                en tus propios servidores o se puede difrutar en su versión SaaS 
-                <a class="stronger-paragraph" href="https://www.edalitics.com">Edalitics</a>. 
-                Edalitics permite disfrutar de toda la potencia de Edalitics sin tener que preocuparte de instalaciones, 
-                configuraciones, actualizaciones, etc. Conectas tus fuentes de datos y listo.  </source>
-  <target>
-                <a class="stronger-paragraph" href="https://eda.jortilles.com">Enterprise Data Analytics (EDA)</a> és una aplicació web de codi lliure que permet realitzar
-                 informes gràfics i interactius de forma senzilla. Edalitics és una aplicació que es pot instal·lar
-                 als teus propis servidors o es pot gaudir en la seva versió SaaS
-                 <a class="stronger-paragraph" href="https://www.edalitics.com">Edalitics</a>.
-                 Edalitics permet gaudir de tota la potència d'Edalitics sense haver de preocupar-te d'instal·lacions,
-                 configuracions, actualitzacions, etc. Connectes les teves fonts de dades i llest. </target>
-  <context-group purpose="location">
-    <context context-type="sourcefile">app/module/pages/about/about.component.html</context>
-    <context context-type="linenumber">7</context>
-  </context-group>
-</trans-unit>
-      <trans-unit id="secondAboutParagraph" datatype="html">
-  <source>
-                Edalitics ha sido desarrollado por <a class="stronger-paragraph" href="https://www.jortilles.com">Jortilles</a>. 
-                Si necesita soporte empresarial, no dude en contactar con nosotros. Así mismo cómo si quiere solicitar nuevas
-                funcionalidades o carácteristicas. Jortilles financia el desarrollo de Edalitics mediante las suscripciones a Edalitics
-                y el soporte empresarial que ofrece a sus clientes.  </source>
-  <target>
-                Edalitics ha estat desenvolupat per <a class="stronger-paragraph" href="https://www.jortilles.com">Jortilles</a>.
-                 Si necessiteu suport empresarial, no dubteu a contactar amb nosaltres. Així mateix com si voleu sol·licitar-ne de noves
-                 funcionalitats o característiques. Jortilles finança el desenvolupament d'Edalitics mitjançant les subscripcions a Edalitics
-                 i el suport empresarial que ofereix als clients. </target>
-  <context-group purpose="location">
-    <context context-type="sourcefile">app/module/pages/about/about.component.html</context>
-    <context context-type="linenumber">15</context>
-  </context-group>
-</trans-unit>
-      <trans-unit id="thirdAboutParagraph" datatype="html">
-  <source>
-   El código fuente de Edalitics está disponible en <a class="stronger-paragraph" href="https://github.com/jortilles/EDA">Github</a>
-  </source>
-  <target>
-   El codi font d'Edalitics està disponible a <a class="stronger-paragraph" href="https://github.com/jortilles/EDA">Github</a>
-  </target>
-  <context-group purpose="location">
-    <context context-type="sourcefile">app/module/pages/about/about.component.html</context>
-    <context context-type="linenumber">19</context>
-  </context-group>
-</trans-unit>
-      <trans-unit id="fourthAboutParagraph" datatype="html">
-  <source>
-   La documentación de Edalitics está disponible en <a class="stronger-paragraph" href="https://edadoc.jortilles.com/#/">Este Link</a>
-  </source>
-  <target>
-  La documentació d'Edalitics està disponible a <a class="stronger-paragraph" href="https://edadoc.jortilles.com/#/">Aquest Link</a>
-  </target>
-</trans-unit>
-      <trans-unit id="fifthAboutParagraph" datatype="html">
-  <source>
-                  Existe un foro donde puedes compartir tu experiencia con la comunidad en  
-                <a class="stronger-paragraph" href="https://github.com/jortilles/EDA/discussions">Este Link</a>
-  </source>
-  <target>
-                 Hi ha un fòrum on pots compartir la teva experiència amb la comunitat a
-                 <a class="stronger-paragraph" href="https://github.com/jortilles/EDA/discussions">Aquest Link</a>
-  </target>
-</trans-unit>
       <trans-unit id="mondrianTitle">
   <source>Importar modelos de datos de Mondrian</source>
   <target>Importar models de dades de Mondrian</target>
@@ -9724,6 +9661,42 @@ Salutacions.</target>
       <trans-unit id="termsBack" datatype="html">
         <source>← Volver</source>
         <target>← Tornar</target>
+      </trans-unit>
+      <trans-unit id="dashboardOptionsButtonTitle" datatype="html">
+        <source>Opciones del dashboard</source>
+        <target>Opcions del dashboard</target>
+      </trans-unit>
+      <trans-unit id="editPanelTitleButton" datatype="html">
+        <source>Editar nombre</source>
+        <target>Editar nom</target>
+      </trans-unit>
+      <trans-unit id="globalFilterTooltipLabel" datatype="html">
+        <source>Filtro Global</source>
+        <target>Filtre global</target>
+      </trans-unit>
+      <trans-unit id="panelFilterTooltipLabel" datatype="html">
+        <source>Filtro Panel</source>
+        <target>Filtre de panell</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionAll" datatype="html">
+        <source>Todos</source>
+        <target>Tots</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionOpen" datatype="html">
+        <source>Público</source>
+        <target>Públic</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionCommon" datatype="html">
+        <source>Común</source>
+        <target>Comú</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionPrivate" datatype="html">
+        <source>Privado</source>
+        <target>Privat</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionGroup" datatype="html">
+        <source>Grupo</source>
+        <target>Grup</target>
       </trans-unit>
 </body>
   </file>

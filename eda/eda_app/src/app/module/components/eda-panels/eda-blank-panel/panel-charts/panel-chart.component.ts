@@ -71,6 +71,7 @@ import { EdaBarlineComponent } from '@eda/components/eda-barline-d3/eda-barline.
 import { EdaBarlineD3 } from '@eda/components/eda-barline-d3/eda-barline';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { CHART_RENDER_LIMITS, KPI_CONFIG } from '@eda/configs/customizable/customizable_merged';
+import { resultColumnKey } from '@eda/services/utils/result-column-key';
 
 @Component({
     standalone: true,

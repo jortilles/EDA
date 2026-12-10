@@ -9,17 +9,17 @@ import { AnonymousLoginComponent } from '../../module/pages/anonimous-login/anon
 import { LoginGuardGuard } from '../../services/guards/login-guard.guard'
 import { pagesRoutes } from 'app/module/pages/pages.routes';
 
-// Plugins
-import { PLUGINS } from 'app/plugins/plugin-registry';
-import { ILoginPlugin } from 'app/plugins/plugin.interface';
+// Plugins (LOGIN_PLUGINS is automatically generated during build, see scripts/generate-plugins.js)
+import { LOGIN_PLUGINS } from 'app/plugins/login-plugins/login-plugin-registry';
 
 // A login plugin replaces the core login page and may add public routes (sign up, terms...)
-const loginPlugin = PLUGINS.find((p): p is ILoginPlugin => p.type === 'login');
-const loadLogin = loginPlugin?.loadComponent ?? (() => import('./login/login').then(c => c.LoginV2Component));
+const loginPlugin = LOGIN_PLUGINS[0];
+const loadLogin = loginPlugin?.loadComponent ?? (() => import('./login/login.component').then(c => c.LoginComponent));
 
 export const coreRoutes: Routes = [
-    { path: '', loadComponent: () => import('./login/login.component').then(c => c.LoginComponent) },
-    { path: 'login', loadComponent: () => import('./login/login.component').then(c => c.LoginComponent) },
+    { path: '', loadComponent: loadLogin },
+    { path: 'login', loadComponent: loadLogin },
+    ...(loginPlugin?.routes ?? []),
     {path: 'portal',loadComponent: () => import('./customized-dashboard/customized-dashboard.component').then(c => c.CustomizedDashboardComponent)},
     { path: 'conditions', component: ConditionsComponent },
     { path: 'public/:dashboardID', component: AnonymousLoginComponent },

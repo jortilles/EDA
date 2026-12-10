@@ -5,6 +5,7 @@ import { DashboardController, buildPanelQueryErrorType } from "../dashboard/dash
 import formatDate from '../../services/date-format/date-format.service'
 import { QueryModeUtil } from '../../utils/query-mode.util';
 import { insertServerLog } from '../../services/server-log/server-log.service';
+import { resultColumnKey } from '../../utils/result-column-key.util';
 
 
 /** Esta clase sirve para analizar los datos de una consulta si hay duplicados, etc. */

@@ -255,7 +255,7 @@ h1, h2, p { margin: 0; }
 
 .ed-btn--block { width: 100%; margin-top: 8px; }
 
-// SSO: the buttons are the core login ones; these two classes are copied from core/pages/login/login.scss
+// SSO: the buttons are the core login ones; these two classes are copied from core/pages/login/login.component.scss
 .ed-sso { display: grid; gap: 10px; }
 
 .container-google {

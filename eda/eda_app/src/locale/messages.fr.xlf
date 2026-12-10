@@ -455,7 +455,8 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
   <trans-unit id="SaveAs">
     <source>GUARDAR COMO...</source>
     <target>ENREGISTRER SOUS...  </target>
-  </trans-unit><trans-unit id="tituloGrupoPublicos" datatype="html">
+  </trans-unit>
+      <trans-unit id="tituloGrupoPublicos" datatype="html">
 <source>
                 PUBLICOS
 </source>
@@ -572,7 +573,8 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
   </trans-unit>  <trans-unit id="ChangeFontColor">
     <source>Color de la fuente</source>
     <target>Couleur de la police</target>
-  </trans-unit><trans-unit id="ChangelignTitle">
+  </trans-unit>
+      <trans-unit id="ChangelignTitle">
   <source>Alineación</source>
   <target>Alignement</target>
 </trans-unit>
@@ -776,7 +778,8 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
   <trans-unit id="panelContentEdit">
     <source>Contenido del panel</source>
     <target>Contenu du panneau</target>
-  </trans-unit><trans-unit id="commonPanel">
+  </trans-unit>
+      <trans-unit id="commonPanel">
 <source>Común</source>
 <target>Commun</target>
 </trans-unit>
@@ -994,7 +997,8 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
   <trans-unit id="trendTooltip">
     <source>La función de añadir tendencia sólo se puede activar en los gràficos de lineas</source>
     <target>La fonction « ajouter une tendance » ne peut être activée que sur les graphiques linéaires</target>
-  </trans-unit><trans-unit id="ChartProps">
+  </trans-unit>
+      <trans-unit id="ChartProps">
 <source>PROPIEDADES DEL GRÁFICO</source>
 <target>PROPRIÉTÉS DU GRAPHIQUE</target>
 </trans-unit>
@@ -1007,7 +1011,8 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
                                             para los campos numéricos que eligas. Sólo se puede activar si la fecha está agregada por mes o dia.</source>
     <target>Si vous activez cette fonction, la somme cumulée sera calculée pour les champs numériques que vous choisissez.
     Elle ne peut être activée que si la date est ajoutée par mois ou par jour.</target>
-  </trans-unit><trans-unit id="tooManyValues" datatype="html">
+  </trans-unit>
+      <trans-unit id="tooManyValues" datatype="html">
 <source> - Demasiados valores</source>
 <target> - Trop de valeurs</target>
 <context-group purpose="location">
@@ -1034,7 +1039,8 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
   <trans-unit id="histoGramRangesTxt">
     <source>Rango</source>
     <target>Gamme</target>
-  </trans-unit><trans-unit id="chartInfo1">
+  </trans-unit>
+      <trans-unit id="chartInfo1">
 <source>Los datos seleccionados no permiten utilizar este gráfico.</source>
 <target>Les données sélectionnées ne permettent pas l'utilisation de ce graphique.</target>
 </trans-unit>
@@ -3590,7 +3596,8 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
   <trans-unit id="comparativeTooltip">
     <source>La función de comparar sólo se puede activar si se dispone de un campo de fecha agregado por mes o semana y un único campo numérico agregado</source>
     <target>La fonction de comparaison ne peut être activée que s'il existe un champ de date agrégé par mois ou par semaine et un seul champ numérique agrégé.</target>
-  </trans-unit><trans-unit id="cancelarBtn" datatype="html">
+  </trans-unit>
+      <trans-unit id="cancelarBtn" datatype="html">
 <source>Cancelar</source>
 <target>Annuler</target>
 <context-group purpose="location">
@@ -3854,7 +3861,8 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
   <trans-unit id="inputFormat">
     <source>Número de decimales   </source>
     <target>Nombre de décimales  </target>
-  </trans-unit><trans-unit id="IncorrectQueryAgg">
+  </trans-unit>
+      <trans-unit id="IncorrectQueryAgg">
 <source>Debes incluir la agregación (distinct, sum, max, min, etc)</source>
 <target>Vous devez inclure l'agrégation (distinct, sum, max, min, etc.).</target>
 </trans-unit>
@@ -3973,7 +3981,8 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
   <trans-unit id="filterTooltip">
     <source>Puedes añadir palabras separadas por comas, que se aplicarán como filtros de tipo LIKE a la hora de recuperar las tablas de tu base de datos</source>
     <target>Vous pouvez ajouter des mots séparés par des virgules, qui seront appliqués comme filtres LIKE lors de la récupération des tables de votre base de données</target>
-  </trans-unit><trans-unit id="DeleteGroupText">
+  </trans-unit>
+      <trans-unit id="DeleteGroupText">
 <source>Eliminarás todos los elementos relacionados con este grupo, ¿Deseas continuar?</source>
 <target>Vous allez supprimer tous les éléments liés à ce groupe. Voulez-vous continuer?</target>
 </trans-unit>
@@ -4920,7 +4929,8 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
   <trans-unit id="setNewAlert">
     <source>Configurar nueva alerta</source>
     <target>Configurer une nouvelle alerte</target>
-  </trans-unit><trans-unit id="condition">
+  </trans-unit>
+      <trans-unit id="condition">
   <source>Condición</source>
   <target>Condition</target>
 </trans-unit>
@@ -5573,7 +5583,8 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
   </trans-unit>  <trans-unit id="onlyIcanEditTagDisable">
     <source>Edición privada deshabilitada</source>
     <target>Édition privée désactivée</target>
-  </trans-unit><trans-unit id="dashboardSidebarDownload">
+  </trans-unit>
+      <trans-unit id="dashboardSidebarDownload">
   <source>Descargar</source>
   <target>Télécharger</target>
 </trans-unit>
@@ -7254,7 +7265,8 @@ Que suis-je en train de voir ?
       <trans-unit id="groupedSubtotalsAddPlaceholder">
         <source>Seleccionar columnas...</source>
         <target>Sélectionner les colonnes...</target>
-      </trans-unit><trans-unit id="hidePaginator" datatype="html">
+      </trans-unit>
+      <trans-unit id="hidePaginator" datatype="html">
   <source>Ocultar paginador</source>
   <target>Masquer le paginateur</target>
 </trans-unit>
@@ -8881,10 +8893,6 @@ Cordialement.</target>
         <source>Opciones del panel</source>
         <target>Options du panneau</target>
       </trans-unit>
-<trans-unit id="foldersMergedText">
-  <source>se ha fusionado con</source>
-  <target>a été fusionné avec</target>
-</trans-unit>
 <trans-unit id="dsMapDeleteRelationHint" datatype="html">
   <source>Selecciona la relación y pulsa Supr para eliminarla</source>
   <target>Sélectionnez la relation et appuyez sur Suppr pour la supprimer</target>
@@ -9237,8 +9245,8 @@ Cordialement.</target>
         <target>Source de données AOC créée avec succès</target>
       </trans-unit>
       <trans-unit id="aocSelectedAmbitos" datatype="html">
-        <source>{0} ámbitos seleccionados</source>
-        <target>{0} périmètres sélectionnés</target>
+        <source>&#123;0&#125; ámbitos seleccionados</source>
+        <target>&#123;0&#125; périmètres sélectionnés</target>
       </trans-unit>
       <trans-unit id="aocSelectAllAmbitos" datatype="html">
         <source>Todos</source>
@@ -9383,50 +9391,6 @@ Cordialement.</target>
 <trans-unit id="mondrianImportError">
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>Une erreur s’est produite lors de l’importation du schéma Mondrian</target>
-</trans-unit>
-<trans-unit id="hidePaginator">
-  <source>Ocultar paginador</source>
-  <target>Masquer la pagination</target>
-</trans-unit>
-<trans-unit id="dashboardExportPdfError">
-  <source>No se ha podido generar el PDF del informe. Inténtalo de nuevo.</source>
-  <target>Impossible de générer le PDF du rapport. Veuillez réessayer.</target>
-</trans-unit>
-<trans-unit id="dashboardExportImageError">
-  <source>No se ha podido generar la imagen del informe. Inténtalo de nuevo.</source>
-  <target>Impossible de générer l'image du rapport. Veuillez réessayer.</target>
-</trans-unit>
-<trans-unit id="dashboardExportExcelError">
-  <source>No se ha podido generar el Excel del informe. Inténtalo de nuevo.</source>
-  <target>Impossible de générer le fichier Excel du rapport. Veuillez réessayer.</target>
-</trans-unit>
-<trans-unit id="dashboardExportWordError">
-  <source>No se ha podido generar el Word del informe. Inténtalo de nuevo.</source>
-  <target>Impossible de générer le document Word du rapport. Veuillez réessayer.</target>
-</trans-unit>
-<trans-unit id="dsGroupSql">
-  <source>Bases de datos SQL</source>
-  <target>Bases de données SQL</target>
-</trans-unit>
-<trans-unit id="dsGroupFiles">
-  <source>Archivos</source>
-  <target>Fichiers</target>
-</trans-unit>
-<trans-unit id="dsGroupWeb">
-  <source>Servicios web</source>
-  <target>Services web</target>
-</trans-unit>
-<trans-unit id="dsGroupConnectors">
-  <source>Conectores</source>
-  <target>Connecteurs</target>
-</trans-unit>
-<trans-unit id="groupFilterLabel">
-  <source>Grupo</source>
-  <target>Groupe</target>
-</trans-unit>
-<trans-unit id="groupFilterPlaceholder">
-  <source>Selecciona grupos...</source>
-  <target>Sélectionnez des groupes...</target>
 </trans-unit>
       <trans-unit id="loginHeroTitle" datatype="html">
         <source>Convierte tus datos en cuadros de mando.</source>
@@ -9691,6 +9655,46 @@ Cordialement.</target>
       <trans-unit id="termsBack" datatype="html">
         <source>← Volver</source>
         <target>← Retour</target>
+      </trans-unit>
+      <trans-unit id="dashboardOptionsButtonTitle" datatype="html">
+        <source>Opciones del dashboard</source>
+        <target>Options du tableau de bord</target>
+      </trans-unit>
+      <trans-unit id="editPanelTitleButton" datatype="html">
+        <source>Editar nombre</source>
+        <target>Modifier le nom</target>
+      </trans-unit>
+      <trans-unit id="globalFilterTooltipLabel" datatype="html">
+        <source>Filtro Global</source>
+        <target>Filtre global</target>
+      </trans-unit>
+      <trans-unit id="panelFilterTooltipLabel" datatype="html">
+        <source>Filtro Panel</source>
+        <target>Filtre du panneau</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionAll" datatype="html">
+        <source>Todos</source>
+        <target>Tous</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionOpen" datatype="html">
+        <source>Público</source>
+        <target>Public</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionCommon" datatype="html">
+        <source>Común</source>
+        <target>Commun</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionPrivate" datatype="html">
+        <source>Privado</source>
+        <target>Privé</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionGroup" datatype="html">
+        <source>Grupo</source>
+        <target>Groupe</target>
+      </trans-unit>
+      <trans-unit id="selectPalette" datatype="html">
+        <source>Seleccionar paleta</source>
+        <target>Sélectionner une palette</target>
       </trans-unit>
 </body>
   </file>

@@ -7783,7 +7783,8 @@ What am I seeing?
       </trans-unit>      <trans-unit id="groupedSubtotalsAddPlaceholder">
         <source>Seleccionar columnas...</source>
         <target>Select columns...</target>
-      </trans-unit><trans-unit id="hidePaginator" datatype="html">
+      </trans-unit>
+      <trans-unit id="hidePaginator" datatype="html">
   <source>Ocultar paginador</source>
   <target>Hide paginator</target>
 </trans-unit>
@@ -9797,8 +9798,8 @@ OR<ph id="5"/>
         <target>AOC data source created successfully</target>
       </trans-unit>
       <trans-unit id="aocSelectedAmbitos" datatype="html">
-        <source>{0} ámbitos seleccionados</source>
-        <target>{0} scopes selected</target>
+        <source>&#123;0&#125; ámbitos seleccionados</source>
+        <target>&#123;0&#125; scopes selected</target>
       </trans-unit>
       <trans-unit id="aocSelectAllAmbitos" datatype="html">
         <source>Todos</source>
@@ -9826,72 +9827,6 @@ OR<ph id="5"/>
       </trans-unit>
 
 
-      <trans-unit id="firstAboutParagraphSpan" datatype="html">
-<source>
-<a class="stronger-paragraph" href="https://eda.jortilles.com">Enterprise Data Analytics (EDA)</a> es una aplicación web de código libre que permite realizar 
-                informes gráficos e interactivos de forma sencilla. Edalitics es una aplicación que se puede instalar
-                en tus propios servidores o se puede difrutar en su versión SaaS 
-<a class="stronger-paragraph" href="https://www.edalitics.com">Edalitics</a>. 
-                Edalitics permite disfrutar de toda la potencia de Edalitics sin tener que preocuparte de instalaciones, 
-                configuraciones, actualizaciones, etc. Conectas tus fuentes de datos y listo.  </source>
-<target>
-<a class="stronger-paragraph" href="https://eda.jortilles.com">Enterprise Data Analytics (EDA)</a> is an free  web application that allows you to perform
-                 graphical and interactive reports in a simple way. Edalitics is an application that can be installed
-                 on your own servers or you can enjoy it in its SaaS version
-<a class="stronger-paragraph" href="https://www.edalitics.com">Edalitics</a>.
-                 Edalitics allows you to enjoy all the power of Edalitics without having to worry about installations,
-                 settings, updates, etc. You connect your data sources and that's it. </target>
-<context-group purpose="location">
-<context context-type="sourcefile">app/module/pages/about/about.component.html</context>
-<context context-type="linenumber">7</context>
-</context-group>
-</trans-unit>
-      <trans-unit id="secondAboutParagraph" datatype="html">
-<source>
-                Edalitics ha sido desarrollado por <a class="stronger-paragraph" href="https://www.jortilles.com">Jortilles</a>. 
-                Si necesita soporte empresarial, no dude en contactar con nosotros. Así mismo cómo si quiere solicitar nuevas
-                funcionalidades o carácteristicas. Jortilles financia el desarrollo de Edalitics mediante las suscripciones a Edalitics
-                y el soporte empresarial que ofrece a sus clientes.  </source>
-<target>
-                Edalitics has been developed by <a class="stronger-paragraph" href="https://www.jortilles.com">Jortilles</a>.
-                If you need business support, do not hesitate to contact us. Likewise, how if you want to request new
-                functionalities or characteristics. Jortilles finances the development of Edalitics through subscriptions to Edalitics
-                and the business support it offers its clients. </target>
-<context-group purpose="location">
-<context context-type="sourcefile">app/module/pages/about/about.component.html</context>
-<context context-type="linenumber">15</context>
-</context-group>
-</trans-unit>
-      <trans-unit id="thirdAboutParagraph" datatype="html">
-<source>
-   El código fuente de Edalitics está disponible en <a class="stronger-paragraph" href="https://github.com/jortilles/EDA">Github</a>
-</source>
-<target>
-  The Edalitics source code is available at <a class="stronger-paragraph" href="https://github.com/jortilles/EDA">Github</a>
-</target>
-<context-group purpose="location">
-<context context-type="sourcefile">app/module/pages/about/about.component.html</context>
-<context context-type="linenumber">19</context>
-</context-group>
-</trans-unit>
-      <trans-unit id="fourthAboutParagraph" datatype="html">
-<source>
-   La documentación de Edalitics está disponible en <a class="stronger-paragraph" href="https://edadoc.jortilles.com/#/">Este Link</a>
-</source>
-<target>
-  Edalitics documentation is available at <a class="stronger-paragraph" href="https://edadoc.jortilles.com/#/">This Link</a>
-</target>
-</trans-unit>
-      <trans-unit id="fifthAboutParagraph" datatype="html">
-<source>
-                  Existe un foro donde puedes compartir tu experiencia con la comunidad en  
-<a class="stronger-paragraph" href="https://github.com/jortilles/EDA/discussions">Este Link</a>
-</source>
-<target>
-                There is a forum where you can share your experience with the community at
-<a class="stronger-paragraph" href="https://github.com/jortilles/EDA/discussions">This Link</a>
-</target>
-</trans-unit>
       <trans-unit id="mondrianTitle">
   <source>Importar modelos de datos de Mondrian</source>
   <target>Import Mondrian data models</target>
@@ -10275,6 +10210,42 @@ OR<ph id="5"/>
       <trans-unit id="termsBack" datatype="html">
         <source>← Volver</source>
         <target>← Return</target>
+      </trans-unit>
+      <trans-unit id="dashboardOptionsButtonTitle" datatype="html">
+        <source>Opciones del dashboard</source>
+        <target>Dashboard options</target>
+      </trans-unit>
+      <trans-unit id="editPanelTitleButton" datatype="html">
+        <source>Editar nombre</source>
+        <target>Edit name</target>
+      </trans-unit>
+      <trans-unit id="globalFilterTooltipLabel" datatype="html">
+        <source>Filtro Global</source>
+        <target>Global filter</target>
+      </trans-unit>
+      <trans-unit id="panelFilterTooltipLabel" datatype="html">
+        <source>Filtro Panel</source>
+        <target>Panel filter</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionAll" datatype="html">
+        <source>Todos</source>
+        <target>All</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionOpen" datatype="html">
+        <source>Público</source>
+        <target>Public</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionCommon" datatype="html">
+        <source>Común</source>
+        <target>Common</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionPrivate" datatype="html">
+        <source>Privado</source>
+        <target>Private</target>
+      </trans-unit>
+      <trans-unit id="privacyOptionGroup" datatype="html">
+        <source>Grupo</source>
+        <target>Group</target>
       </trans-unit>
 </body>
 </file>

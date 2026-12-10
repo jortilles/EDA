@@ -3,13 +3,13 @@ import { FormGroup, Validators, ReactiveFormsModule } from '@angular/forms';
 import { RouterModule } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { MsalModule } from '@azure/msal-angular';
-import { LoginV2Component } from 'app/core/pages/login/login';
+import { LoginComponent } from 'app/core/pages/login/login.component';
 import { SignupService } from './signup.service';
 import Swal from 'sweetalert2';
 
 /**
  * Edalitics Free login page (design system proposal A · Split): value panel + form with
- * "Sign in / Create account" tabs. Reuses every sign-in method of the core LoginV2Component
+ * "Sign in / Create account" tabs. Reuses every sign-in method of the core LoginComponent
  * and adds self-service sign up through the API "signup" plugin.
  */
 @Component({
@@ -19,7 +19,7 @@ import Swal from 'sweetalert2';
     templateUrl: './free-login.component.html',
     styleUrls: ['./free-login.component.scss'],
 })
-export class FreeLoginComponent extends LoginV2Component implements OnInit, AfterViewChecked {
+export class FreeLoginComponent extends LoginComponent implements OnInit, AfterViewChecked {
 
     // Bar heights (%) of the illustrative dashboard
     readonly sampleBars = [45, 62, 55, 78, 70, 92, 84];
