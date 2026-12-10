@@ -14763,6 +14763,196 @@ Un saludo.</source>
           <context context-type="linenumber">112,113</context>
         </context-group>
       </trans-unit>
-    </body>
+    
+      <trans-unit id="LogsAction" datatype="html">
+        <source>Acción</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-log/dashboard-version-log.component.ts</context>
+          <context context-type="linenumber">52</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.html</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="LogsAuthor" datatype="html">
+        <source>Autor</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-log/dashboard-version-log.component.ts</context>
+          <context context-type="linenumber">53</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.html</context>
+          <context context-type="linenumber">15</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="LogsDashboardVersionsTab" datatype="html">
+        <source>Versiones de informes</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/pages/logs/logs.component.html</context>
+          <context context-type="linenumber">9</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardSidebarVersionManager" datatype="html">
+        <source>Gestor de versiones</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/pages/dashboard/dashboard-sidebar/dashboard-sidebar.component.html</context>
+          <context context-type="linenumber">202,203</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/pages/dashboard/dashboard-sidebar/dashboard-sidebar.component.ts</context>
+          <context context-type="linenumber">306</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionActionCreated" datatype="html">
+        <source>Creado</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-log/dashboard-version-log.component.ts</context>
+          <context context-type="linenumber">12</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.ts</context>
+          <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionActionDeleted" datatype="html">
+        <source>Eliminado</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-log/dashboard-version-log.component.ts</context>
+          <context context-type="linenumber">14</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.ts</context>
+          <context context-type="linenumber">36</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionActionUpdated" datatype="html">
+        <source>Actualizado</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-log/dashboard-version-log.component.ts</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.ts</context>
+          <context context-type="linenumber">35</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionDownload" datatype="html">
+        <source>Descargar</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.html</context>
+          <context context-type="linenumber">25,27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionDownloadTooltip" datatype="html">
+        <source>Descarga esta versión como archivo JSON</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.ts</context>
+          <context context-type="linenumber">39</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionFilterByDashboard" datatype="html">
+        <source>Filtrar por informe</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-log/dashboard-version-log.component.ts</context>
+          <context context-type="linenumber">47</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionLogSubtitle" datatype="html">
+        <source>Histórico de cambios guardados (últimos 1000)</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-log/dashboard-version-log.component.html</context>
+          <context context-type="linenumber">8,11</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionLogTitle" datatype="html">
+        <source>Versiones de informes</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-log/dashboard-version-log.component.html</context>
+          <context context-type="linenumber">7,8</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionNoSnapshot" datatype="html">
+        <source>No hay contenido guardado para esta entrada (el informe fue eliminado).</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.html</context>
+          <context context-type="linenumber">43,49</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionNoneFound" datatype="html">
+        <source>No se encontraron versiones para este periodo.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-log/dashboard-version-log.component.html</context>
+          <context context-type="linenumber">63,66</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionOverwrite" datatype="html">
+        <source>Sobrescribir</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.html</context>
+          <context context-type="linenumber">31,33</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionOverwriteConfirm" datatype="html">
+        <source>Sí, sobrescribir</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.ts</context>
+          <context context-type="linenumber">110</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionOverwriteDisabledTooltip" datatype="html">
+        <source>Esta ya es la versión actual del informe; no hay nada que sobrescribir</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.ts</context>
+          <context context-type="linenumber">42</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionOverwriteEnabledTooltip" datatype="html">
+        <source>Sobrescribe el informe actual con el contenido de esta versión</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.ts</context>
+          <context context-type="linenumber">41</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionOverwriteSuccess" datatype="html">
+        <source>Informe restaurado correctamente</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.ts</context>
+          <context context-type="linenumber">122</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionOverwriteWarning" datatype="html">
+        <source>Vas a sobrescribir el informe actual con esta versión. Se perderán los cambios posteriores.</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.ts</context>
+          <context context-type="linenumber">107</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionReportName" datatype="html">
+        <source>Informe</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-log/dashboard-version-log.component.ts</context>
+          <context context-type="linenumber">51</context>
+        </context-group>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.html</context>
+          <context context-type="linenumber">13</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionSaveAsTooltip" datatype="html">
+        <source>Crea un nuevo informe a partir de esta versión</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="dashboardVersionViewerTitle" datatype="html">
+        <source>Versión del informe</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/module/components/dashboard-version-viewer/dashboard-version-viewer.dialog.ts</context>
+          <context context-type="linenumber">31</context>
+        </context-group>
+      </trans-unit>
+</body>
   </file>
 </xliff>

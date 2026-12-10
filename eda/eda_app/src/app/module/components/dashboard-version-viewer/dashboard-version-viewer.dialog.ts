@@ -1,6 +1,7 @@
 import { Component, EventEmitter, Input, OnChanges, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { DialogModule } from 'primeng/dialog';
+import { TooltipModule } from 'primeng/tooltip';
 import { lastValueFrom } from 'rxjs';
 import { saveAs } from 'file-saver';
 import Swal from 'sweetalert2';
@@ -14,7 +15,7 @@ import { DashboardSaveAsDialog } from '@eda/components/dashboard-save-as/dashboa
     selector: 'app-dashboard-version-viewer',
     templateUrl: './dashboard-version-viewer.dialog.html',
     styleUrls: ['./dashboard-version-viewer.dialog.css'],
-    imports: [CommonModule, DialogModule, DashboardSaveAsDialog]
+    imports: [CommonModule, DialogModule, TooltipModule, DashboardSaveAsDialog]
 })
 export class DashboardVersionViewerDialog implements OnChanges {
 
@@ -34,6 +35,19 @@ export class DashboardVersionViewerDialog implements OnChanges {
         updated: $localize`:@@dashboardVersionActionUpdated:Actualizado`,
         deleted: $localize`:@@dashboardVersionActionDeleted:Eliminado`,
     };
+
+    public downloadTooltip: string = $localize`:@@dashboardVersionDownloadTooltip:Descarga esta versión como archivo JSON`;
+    public saveAsTooltip: string = $localize`:@@dashboardVersionSaveAsTooltip:Crea un nuevo informe a partir de esta versión`;
+    public overwriteEnabledTooltip: string = $localize`:@@dashboardVersionOverwriteEnabledTooltip:Sobrescribe el informe actual con el contenido de esta versión`;
+    public overwriteDisabledTooltip: string = $localize`:@@dashboardVersionOverwriteDisabledTooltip:Esta ya es la versión actual del informe; no hay nada que sobrescribir`;
+
+    public get canOverwrite(): boolean {
+        return !!this.version?.snapshot && !this.version?.isLatest;
+    }
+
+    public get overwriteTooltip(): string {
+        return this.canOverwrite ? this.overwriteEnabledTooltip : this.overwriteDisabledTooltip;
+    }
 
     constructor(
         private dashboardService: DashboardService,
@@ -86,7 +100,7 @@ export class DashboardVersionViewerDialog implements OnChanges {
     }
 
     public overwriteCurrentDashboard() {
-        if (!this.version?.snapshot) return;
+        if (!this.canOverwrite) return;
 
         Swal.fire({
             title: $localize`:@@Sure:¿Estás seguro?`,

@@ -7490,6 +7490,99 @@ Cumprimentos.</target>
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>Ocorreu um erro ao importar o esquema do Mondrian</target>
 </trans-unit>
+
+      <trans-unit id="LogsAction">
+        <source>Acción</source>
+        <target>Ação</target>
+      </trans-unit>
+      <trans-unit id="LogsAuthor">
+        <source>Autor</source>
+        <target>Autor</target>
+      </trans-unit>
+      <trans-unit id="LogsDashboardVersionsTab">
+        <source>Versiones de informes</source>
+        <target>Versões de relatórios</target>
+      </trans-unit>
+      <trans-unit id="dashboardSidebarVersionManager">
+        <source>Gestor de versiones</source>
+        <target>Gestor de versões</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionActionCreated">
+        <source>Creado</source>
+        <target>Criado</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionActionDeleted">
+        <source>Eliminado</source>
+        <target>Eliminado</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionActionUpdated">
+        <source>Actualizado</source>
+        <target>Atualizado</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionDownload">
+        <source>Descargar</source>
+        <target>Transferir</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionDownloadTooltip">
+        <source>Descarga esta versión como archivo JSON</source>
+        <target>Transferir esta versão como ficheiro JSON</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionFilterByDashboard">
+        <source>Filtrar por informe</source>
+        <target>Filtrar por relatório</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionLogSubtitle">
+        <source>Histórico de cambios guardados (últimos 1000)</source>
+        <target>Histórico de alterações guardadas (últimas 1000)</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionLogTitle">
+        <source>Versiones de informes</source>
+        <target>Versões de relatórios</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionNoSnapshot">
+        <source>No hay contenido guardado para esta entrada (el informe fue eliminado).</source>
+        <target>Não há conteúdo guardado para esta entrada (o relatório foi eliminado).</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionNoneFound">
+        <source>No se encontraron versiones para este periodo.</source>
+        <target>Não foram encontradas versões para este período.</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionOverwrite">
+        <source>Sobrescribir</source>
+        <target>Substituir</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionOverwriteConfirm">
+        <source>Sí, sobrescribir</source>
+        <target>Sim, substituir</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionOverwriteDisabledTooltip">
+        <source>Esta ya es la versión actual del informe; no hay nada que sobrescribir</source>
+        <target>Esta já é a versão atual do relatório; não há nada para substituir</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionOverwriteEnabledTooltip">
+        <source>Sobrescribe el informe actual con el contenido de esta versión</source>
+        <target>Substitui o relatório atual pelo conteúdo desta versão</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionOverwriteSuccess">
+        <source>Informe restaurado correctamente</source>
+        <target>Relatório restaurado corretamente</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionOverwriteWarning">
+        <source>Vas a sobrescribir el informe actual con esta versión. Se perderán los cambios posteriores.</source>
+        <target>Está a ponto de substituir o relatório atual por esta versão. As alterações posteriores serão perdidas.</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionReportName">
+        <source>Informe</source>
+        <target>Relatório</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionSaveAsTooltip">
+        <source>Crea un nuevo informe a partir de esta versión</source>
+        <target>Cria um novo relatório a partir desta versão</target>
+      </trans-unit>
+      <trans-unit id="dashboardVersionViewerTitle">
+        <source>Versión del informe</source>
+        <target>Versão do relatório</target>
+      </trans-unit>
 </body>
   </file>
 </xliff>

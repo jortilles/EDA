@@ -303,7 +303,7 @@ export class DashboardSidebarComponent implements AfterViewInit {
       },
       {
         id: 'versionManager',
-        label: $localize`:@@dashboardSidebarVersionManager: Gestor de versiones`,
+        label: $localize`:@@dashboardSidebarVersionManager:Gestor de versiones`,
         icon: "pi pi-history",
         command: () => {
           this.isVersionManagerVisible = true;

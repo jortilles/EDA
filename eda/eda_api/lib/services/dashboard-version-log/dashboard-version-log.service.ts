@@ -66,7 +66,17 @@ export async function listVersions(filter: ListVersionsFilter) {
     return DashboardVersionLog.find(query, '-snapshot').sort({ date: -1 }).exec();
 }
 
-/** Full version document, including the stored snapshot, for the floating viewer. */
+/**
+ * Full version document, including the stored snapshot, for the floating viewer. Also flags
+ * whether this is the newest entry for its dashboard, independent of any date filter the caller
+ * used to list versions, so "Sobrescribir" can be disabled when it would be a no-op.
+ */
 export async function getVersionById(versionId: string) {
-    return DashboardVersionLog.findById(versionId).exec();
+    const version = await DashboardVersionLog.findById(versionId).exec();
+    if (!version) return null;
+
+    const latest = await DashboardVersionLog.findOne({ dashboardId: version.dashboardId }, '_id').sort({ date: -1 }).exec();
+    const isLatest = !!latest && latest._id.toString() === version._id.toString();
+
+    return { ...version.toObject(), isLatest };
 }
