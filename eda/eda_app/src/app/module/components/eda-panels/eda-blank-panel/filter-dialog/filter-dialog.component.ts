@@ -295,11 +295,6 @@ export class FilterDialogComponent {
                 this.filterValue = {};
             }
 
-            if (['=', '!='].includes(filter.value) && this.selectedColumn.valueListSource) {
-                this.filter.switch = true;
-                this.loadDropDrownData();
-            }
-
             if(['in', 'not_in', 'not_null', 'not_null_nor_empty', 'null_or_empty'].includes(filter.value)) {
                 this.whereHavingSwitch({
                     label: 'WHERE',

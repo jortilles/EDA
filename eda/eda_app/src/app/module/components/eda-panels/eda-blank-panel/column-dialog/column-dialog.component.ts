@@ -469,11 +469,6 @@ export class ColumnDialogComponent {
             if (!_.isEqual(filter.value, 'between')) {
                 this.filterValue = {};
             }
-
-            if (['=', '!='].includes(filter.value) && this.selectedColumn.valueListSource) {
-                this.filter.switch = true;
-                this.loadDropDrownData();
-            }
         } else {
             this.resetDisplay();
         }
