@@ -15,7 +15,7 @@ import { ScrollPanelModule } from 'primeng/scrollpanel';
 import { MultiSelectModule } from 'primeng/multiselect';
 import { DropdownModule } from 'primeng/dropdown';
 import { EdaDialog2Component } from '@eda/shared/components/shared-components.index';
-import { AGG_TYPES, AUTO_ENABLE_FILTER_OPTIONS_FOR_EQUAL } from '@eda/configs/customizable/customizable_merged';
+import { AGG_TYPES } from '@eda/configs/customizable/customizable_merged';
 
 const ANGULAR_MODULES = [
     FormsModule,
@@ -295,7 +295,7 @@ export class FilterDialogComponent {
                 this.filterValue = {};
             }
 
-            if (AUTO_ENABLE_FILTER_OPTIONS_FOR_EQUAL && ['=', '!='].includes(filter.value) && this.selectedColumn.valueListSource) {
+            if (['=', '!='].includes(filter.value) && this.selectedColumn.valueListSource) {
                 this.filter.switch = true;
                 this.loadDropDrownData();
             }
