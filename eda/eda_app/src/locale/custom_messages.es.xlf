@@ -1171,6 +1171,10 @@
       <source>Permitir que solo el propietario edite el informe</source>
       <target>Permitir que solo el propietario edite el informe</target>
     </trans-unit>
+    <trans-unit id="NotSavedLeaveWarning">
+      <source>Hay cambios sin guardar. ¿Seguro que quieres salir?</source>
+      <target>Hay cambios sin guardar. ¿Seguro que quieres salir?</target>
+    </trans-unit>
 </body>
   </file>
 </xliff>

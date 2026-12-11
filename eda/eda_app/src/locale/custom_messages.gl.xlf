@@ -1171,6 +1171,10 @@
       <source>Permitir que solo el propietario edite el informe</source>
       <target>Permitir que só o propietario edite o informe</target>
     </trans-unit>
+    <trans-unit id="NotSavedModelWarning">
+      <source>Hay cambios sin guardar en el modelo de datos. ¿Seguro que quieres salir?</source>
+      <target>Hay cambios sin guardar en el modelo de datos. ¿Seguro que quieres salir?</target>
+    </trans-unit>
 </body>
   </file>
 </xliff>

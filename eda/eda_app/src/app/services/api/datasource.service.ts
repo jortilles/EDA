@@ -319,6 +319,7 @@ export class DataSourceService extends ApiService implements OnDestroy {
         //tmp_model[tgTableIndex].relations =  tmp_model[tgTableIndex].relations.filter(r => r.visible === true);
         // Update model
         this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
     }
 
     addRelation(rel: Relation) {
@@ -364,6 +365,7 @@ export class DataSourceService extends ApiService implements OnDestroy {
         }
 
         this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
     }
 
     updateRelation(rel: Relation, newRelation: Relation) {
@@ -532,6 +534,7 @@ export class DataSourceService extends ApiService implements OnDestroy {
 
         tmp_model[tableIndex].columns.push(dialogRes.column);
         this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
         this._treeData.next(this.generateTree(this._modelPanel.getValue().metadata.model_name));
 
     }
@@ -540,6 +543,7 @@ export class DataSourceService extends ApiService implements OnDestroy {
         const tmp_model = this._databaseModel.getValue();
         tmp_model.push(table);
         this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
         this._treeData.next(this.generateTree(this._modelPanel.getValue().metadata.model_name));    
     }
 
@@ -548,6 +552,7 @@ export class DataSourceService extends ApiService implements OnDestroy {
         let elemento = tmp_model.find(e => e.table_name === table.technical_name && e.query === table.query && e.table_type === 'view')
         if(elemento) elemento.query = table.query;
         this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
         this._treeData.next(this.generateTree(this._modelPanel.getValue().metadata.model_name));
     }
 
@@ -581,6 +586,7 @@ export class DataSourceService extends ApiService implements OnDestroy {
 
         //Update model
         this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
 
     }
 
@@ -591,12 +597,14 @@ export class DataSourceService extends ApiService implements OnDestroy {
             table.columns.filter(col => col.column_name === column.col.column_name)[0].linkedMap = linkedMap;
         });
        this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
     }
 
     hideAllTables(){
         let tmp_model = this.getModel();
         tmp_model.forEach(table => table.visible = false);
         this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
       
     }
 
@@ -610,6 +618,7 @@ export class DataSourceService extends ApiService implements OnDestroy {
             }
         });
         this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
       
     }
 
@@ -628,6 +637,7 @@ export class DataSourceService extends ApiService implements OnDestroy {
         const tableIndex = this._databaseModel.getValue().findIndex((table: any) => table.display_name.default === columnPanel.parent);
         tmp_model[tableIndex].columns = tmp_model[tableIndex].columns.filter(col => col.column_name !== columnPanel.technical_name);
         this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
         this._treeData.next(this.generateTree(this._modelPanel.getValue().metadata.model_name, columnPanel.parent));
 
     }
@@ -640,6 +650,7 @@ export class DataSourceService extends ApiService implements OnDestroy {
         const colIndex  =  tmp_model[tableIndex].columns.findIndex((column: any) => column.column_name === columnPanel.technical_name);
         tmp_model[tableIndex].columns[colIndex].valueListSource = null;
         this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
         this._treeData.next(this.generateTree(this._modelPanel.getValue().metadata.model_name, columnPanel.parent));
 
     }
@@ -647,12 +658,14 @@ export class DataSourceService extends ApiService implements OnDestroy {
     deleteView(tableName : string){
         const tmp_model = this._databaseModel.getValue().filter((table: any) => table.table_name !== tableName);
         this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
         this._treeData.next(this.generateTree(this._modelPanel.getValue().metadata.model_name));
     }
 
     addTableToModel(table: any){
         const tmp_model = [...this._databaseModel.getValue(), table];
         this._databaseModel.next(tmp_model);
+        this._unsaved.next(true);
         this._treeData.next(this.generateTree(this._modelPanel.getValue().metadata.model_name));
     }
 
@@ -700,6 +713,7 @@ export class DataSourceService extends ApiService implements OnDestroy {
                 const metadata = data.dataSource.ds.metadata;
                 if (!metadata.ia_visibility) metadata.ia_visibility = 'FULL';
                 this._databaseModel.next(tables);
+        this._unsaved.next(false);
                 this._modelMetadata.next(metadata);
                 this._modelConnection.next(data.dataSource.ds.connection);
                 this._maps.next(data.dataSource.ds.model.maps);

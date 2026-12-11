@@ -1,6 +1,6 @@
 import { SpinnerService } from '../../../../services/shared/spinner.service';
 import { TreeNode } from 'primeng/api';
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, OnInit, OnDestroy, HostListener } from '@angular/core';
 import { ActivatedRoute, Router, NavigationEnd } from '@angular/router';
 import { AlertService, DataSourceService } from '@eda/services/service.index';
 import Swal, { SweetAlertOptions } from 'sweetalert2';
@@ -98,6 +98,30 @@ export class DataSourceListComponent implements OnInit, OnDestroy {
             this.navigationSubscription.unsubscribe();
             this.navigationSubscription.complete();
         }
+    }
+
+    @HostListener('window:beforeunload', ['$event'])
+    onBeforeUnload(event: BeforeUnloadEvent): void {
+        if (this.dataModelService._unsaved.value) {
+            event.preventDefault();
+            event.returnValue = true;
+        }
+    }
+
+    canDeactivate(): boolean | Promise<boolean> {
+        if (!this.dataModelService._unsaved.value) return true;
+        return Swal.fire({
+            text: $localize`:@@NotSavedLeaveWarning:Hay cambios sin guardar. ¿Seguro que quieres salir?`,
+            icon: 'warning',
+            showDenyButton: true,
+            denyButtonText: $localize`:@@cancelarBtn:Cancelar`,
+        } as SweetAlertOptions).then((result) => {
+            if (result.isConfirmed) {
+                this.dataModelService._unsaved.next(false);
+                return true;
+            }
+            return false;
+        });
     }
 
     getDataSourceId() {

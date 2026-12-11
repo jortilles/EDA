@@ -1171,6 +1171,10 @@
       <source>Permitir que solo el propietario edite el informe</source>
       <target>Permet que només el propietari editi l'informe</target>
     </trans-unit>
+    <trans-unit id="NotSavedLeaveWarning">
+      <source>Hay cambios sin guardar. ¿Seguro que quieres salir?</source>
+      <target>Hi ha canvis sense guardar, segur que vols sortir?</target>
+    </trans-unit>
 </body>
   </file>
 </xliff>

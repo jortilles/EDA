@@ -101,6 +101,7 @@ const CORE_CHILDREN: Routes = [
     path: 'data-source/:id',
     component: DataSourceListComponent,
     canActivate: [VerifyTokenGuard],
+    canDeactivate: [(component: DataSourceListComponent) => component.canDeactivate()],
     runGuardsAndResolvers: 'paramsChange'
   },
 ];
