@@ -32,6 +32,34 @@ export const
 
 export class ManagerConnectionService {
 
+    /** Session settings that would weaken the datasource security if a client could change them */
+    private static readonly FORBIDDEN_SESSION_SETTINGS = [
+        'default_transaction_read_only', 'transaction_read_only', 'session_authorization', 'role',
+        'search_path', 'row_security', 'session_replication_role', 'default_transaction_isolation'
+    ];
+
+    /**
+     * Builds the PostgreSQL "options" string (-c key=value) from the connection properties sent by
+     * the client (cnproperties URL param). Keys and values are validated so they cannot inject other
+     * options, and settings that would weaken security are rejected.
+     */
+    static buildPgSessionOptions(properties: any): string {
+        if (typeof properties !== 'object' || Array.isArray(properties)) {
+            throw new Error('Invalid connection properties');
+        }
+        let options = '';
+        for (const prop of Object.keys(properties)) {
+            const value = String(properties[prop]);
+            const validKey = /^[A-Za-z_][A-Za-z0-9_.]{0,62}$/.test(prop);
+            const validValue = /^[A-Za-z0-9_.:@\/-]{0,256}$/.test(value);
+            if (!validKey || !validValue || ManagerConnectionService.FORBIDDEN_SESSION_SETTINGS.includes(prop.toLowerCase())) {
+                throw new Error(`Connection property not allowed: ${prop}`);
+            }
+            options += ` -c ${prop}=${value}`;
+        }
+        return options;
+    }
+
     static async getConnection(id: string, properties?: any): Promise<AbstractConnection> {
         const datasource = await this.getDataSource(id);
         const config = datasource.ds.connection;
@@ -40,11 +68,7 @@ export class ManagerConnectionService {
         // Esto sirve solo para postgres y se pasa con la sintaxis de prostgres. 
         // Si se quisiera implementar para otras bbdd habría que hacerlo.
         if (properties) {
-            config.options = '';
-            for (const prop in properties) {
-                // pasamos las custom properties en el parametro options.
-                config.options += ' -c '+ prop + '=' +properties[prop];
-            }
+            config.options = ManagerConnectionService.buildPgSessionOptions(properties);
         }
 
         switch (config.type) {

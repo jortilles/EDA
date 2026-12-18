@@ -344,7 +344,7 @@ router.post('/grouped-subtotals-query', authGuard, DashboardController.getGroupe
  *     tags:
  *       - Dashboard Routes
  */
-router.post('/view-query', authGuard, DashboardController.execView)
+router.post('/view-query', authGuard, roleGuard, DashboardController.execView)
 
 /**
  *@openapi

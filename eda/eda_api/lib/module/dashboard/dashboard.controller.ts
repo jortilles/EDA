@@ -657,10 +657,14 @@ export class DashboardController {
         // Normalize legacy visibility values
         DashboardController.normalizeVisibility(dashboard);
 
-        // El usuario anónimo es quien abre los enlaces públicos (#/public/:id): siempre puede verlos
+        // The anonymous user opens public links (#/public/:id)
         const isAnonymous = DashboardController.isAnonymousUser(req.user);
         if (DashboardController.isPublicVisibility(dashboard.config.visible) && !isAnonymous && !DashboardController.canManagePublicDashboards(req)) {
           return next(new HttpException(403, 'Only an administrator can view public dashboards'));
+        }
+        // The anonymous user may only open public ("open") dashboards, never "common" or private ones
+        if (isAnonymous && !DashboardController.isPublicVisibility(dashboard.config.visible)) {
+          return next(new HttpException(403, "You don't have permission"));
         }
 
         await DashboardController.initDashboardPanels(dashboard);
@@ -1561,6 +1565,9 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
     let builtQuery = ''
 
     try {
+      const anonymousDenied = await DashboardController.checkAnonymousQueryScope(req);
+      if (anonymousDenied) return next(new HttpException(403, anonymousDenied));
+
       let connectionProps: any;
       if (req.body.dashboard?.connectionProperties !== undefined) connectionProps = req.body.dashboard.connectionProperties;
       const connection = await ManagerConnectionService.getConnection(req.body.model_id, connectionProps);
@@ -1950,6 +1957,9 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
   static async execSqlQuery(req: Request, res: Response, next: NextFunction) {
     let builtQuery = ''
     try {
+      const anonymousDenied = await DashboardController.checkAnonymousQueryScope(req, { sqlMode: true });
+      if (anonymousDenied) return next(new HttpException(403, anonymousDenied));
+
       let connectionProps: any;
       if (req.body.dashboard?.connectionProperties !== undefined) connectionProps = req.body.dashboard.connectionProperties;
 
@@ -2157,6 +2167,9 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
    */
   static async getSourceFieldsData(req: Request, res: Response, next: NextFunction) {
     try {
+      const anonymousDenied = await DashboardController.checkAnonymousQueryScope(req);
+      if (anonymousDenied) return next(new HttpException(403, anonymousDenied));
+
       let connectionProps: any;
       if (req.body.dashboard?.connectionProperties !== undefined) connectionProps = req.body.dashboard.connectionProperties;
 
@@ -2267,6 +2280,9 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
    */
   static async getGroupedSubtotalsData(req: Request, res: Response, next: NextFunction) {
     try {
+      const anonymousDenied = await DashboardController.checkAnonymousQueryScope(req);
+      if (anonymousDenied) return next(new HttpException(403, anonymousDenied));
+
       let connectionProps: any;
       if (req.body.dashboard?.connectionProperties !== undefined) connectionProps = req.body.dashboard.connectionProperties;
 
@@ -2587,6 +2603,9 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
    */
   static async getQuery(req: Request, res: Response, next: NextFunction) {
     try {
+      const anonymousDenied = await DashboardController.checkAnonymousQueryScope(req);
+      if (anonymousDenied) return next(new HttpException(403, anonymousDenied));
+
       let connectionProps: any;
       if (req.body.dashboard?.connectionProperties !== undefined) connectionProps = req.body.dashboard.connectionProperties;
 
@@ -2625,6 +2644,11 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
 
   static async execView(req: Request, res: Response, next: NextFunction) {
     try {
+      // Raw SQL against the datasource: never for the anonymous user (route also requires roleGuard)
+      if (DashboardController.isAnonymousUser(req.user)) {
+        return next(new HttpException(403, 'Sorry, you are not allowed here, contact your administrator'));
+      }
+
       let connectionProps: any;
       if (req.body.dashboard?.connectionProperties !== undefined) connectionProps = req.body.dashboard.connectionProperties;
 
@@ -3042,9 +3066,50 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
   }
 
   /**
-   * El usuario anónimo (edaanonim) es quien abre los enlaces públicos (#/public/:id).
-   * Sobre él no se aplican permisos de modelo, tablas ni columnas.
-   * @param user Usuario de la request
+   * Restricts what the anonymous user (public links #/public/:id) may query. Its credentials are
+   * public, so the server must not trust the body: the request has to name an existing, active,
+   * public dashboard whose datasource is the requested model_id. In SQL mode the SQL text must be
+   * the one saved in a panel of that dashboard, so no free SQL can be sent.
+   * @returns null when allowed (or the user is not anonymous), otherwise the reason it is denied
+   */
+  private static async checkAnonymousQueryScope(req: Request, options: { sqlMode?: boolean } = {}): Promise<string | null> {
+    if (!DashboardController.isAnonymousUser(req.user)) return null;
+
+    const dashboardId = req.body?.dashboard?.dashboard_id;
+    if (!dashboardId || !mongoose.Types.ObjectId.isValid(String(dashboardId))) {
+      return 'Anonymous queries must belong to a public dashboard';
+    }
+
+    const dashboard: any = await Dashboard.findById(dashboardId, 'config.visible config.active config.ds config.panel').lean().exec();
+    if (!dashboard || !DashboardController.isPublicVisibility(dashboard.config?.visible) || dashboard.config?.active === false) {
+      return 'Anonymous queries must belong to a public dashboard';
+    }
+
+    const dashboardModelId = dashboard.config?.ds?._id?.toString();
+    if (!dashboardModelId || dashboardModelId !== String(req.body?.model_id)) {
+      return 'The requested datasource does not belong to this public dashboard';
+    }
+
+    if (options.sqlMode) {
+      const normalizeSql = (sql: any) => (typeof sql === 'string' ? sql.replace(/\s+/g, ' ').trim() : '');
+      const requestedSql = normalizeSql(req.body?.query?.SQLexpression);
+      const panelId = req.body?.dashboard?.panel_id;
+      const panels: any[] = (dashboard.config?.panel || []).filter((panel: any) => !panelId || panel?.id === panelId);
+      const matchesSavedPanel = !!requestedSql && panels.some(
+        (panel: any) => normalizeSql(panel?.content?.query?.query?.SQLexpression) === requestedSql
+      );
+      if (!matchesSavedPanel) {
+        return 'Anonymous users can only run the SQL saved in the public dashboard panels';
+      }
+    }
+
+    return null;
+  }
+
+  /**
+   * The anonymous user (edaanonim) is the one that opens public links (#/public/:id).
+   * Its credentials are shipped with the frontend, so anyone can get its token.
+   * @param user Request user
    */
   private static isAnonymousUser(user: any): boolean {
     return user?._id?.toString() === '135792467811111111111112';

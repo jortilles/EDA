@@ -893,7 +893,7 @@ export class GlobalFilterComponent implements OnInit {
         const queryParams = {
             table: targetTable,
             dataSource: this.dashboard.dataSource._id,
-            dashboard: '',
+            dashboard: this.dashboard.dashboardId, // required by the API for anonymous (public report) queries
             panel: '',
             filters: []
         };
