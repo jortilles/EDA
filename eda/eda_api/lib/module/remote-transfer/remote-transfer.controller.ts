@@ -98,9 +98,13 @@ export class RemoteTransferController {
         };
     }
 
-    /** Destinations running an older version have no import endpoints (Express answers an HTML 404). */
+    /**
+     * Destinations running an older version have no import endpoints. Depending on the server,
+     * the unknown route is answered with an HTML 404 (Express / proxy) or with the EDA catch-all
+     * JSON 404 ({ message: 'Not Found' }, see server.ts). The import endpoints never answer 404 themselves.
+     */
     private static checkImportResponse(response: RemoteResponse, fallback: string) {
-        if (response.status === 404 && !response.isJson) {
+        if (response.status === 404) {
             throw new HttpException(502, 'The remote server does not support receiving objects, Edalitics must be updated there');
         }
         if (response.status !== 200 && response.status !== 201) {
