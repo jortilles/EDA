@@ -192,10 +192,11 @@
                         <span
                           [pTooltip]="isPanelReadOnly(panel) ? 'Panel importado de otro dashboard. Ajusta la configuración desde el mapeador de filtros.' : null"
                           tooltipPosition="top"
+                          class="flex items-center gap-1 min-w-0"
                         >
                           <button
                             (click)="togglePanel(panel)"
-                            class="flex items-center justify-start w-full h-auto py-2 px-3 rounded-md font-medium transition-colors"
+                            class="flex items-center justify-start w-full min-w-0 h-auto py-2 px-3 rounded-md font-medium transition-colors"
                             [ngClass]="{
                               'bg-gray-200 text-gray-600 cursor-not-allowed': isPanelReadOnly(panel),
                               'bg-[var(--corporate-primary)] text-white': isPanelSelected(panel)
@@ -211,6 +212,12 @@
                             }
                             <span class="truncate">{{ panel.title }}</span>
                           </button>
+                          <span class="flex-shrink-0 text-[0.5rem] leading-none uppercase tracking-wide px-1 py-px rounded"
+                                [ngClass]="{
+                                  'bg-purple-100 text-purple-700': getPanelQueryMode(panel) === 'SQL',
+                                  'bg-teal-100 text-teal-700': getPanelQueryMode(panel) === 'TREE',
+                                  'bg-gray-100 text-gray-600': getPanelQueryMode(panel) === 'EDA'
+                                }">{{ getPanelQueryMode(panel) }}</span>
                       </span>
                       }
                     </div>
@@ -260,11 +267,23 @@
                           [disabled]="!panel.avaliable">
                           {{ panel.title }}
                         </button>
+                        <span class="flex-shrink-0 text-[0.5rem] leading-none uppercase tracking-wide px-1 py-px rounded"
+                              [ngClass]="{
+                                'bg-purple-100 text-purple-700': getPanelQueryMode(panel) === 'SQL',
+                                'bg-teal-100 text-teal-700': getPanelQueryMode(panel) === 'TREE',
+                                'bg-gray-100 text-gray-600': getPanelQueryMode(panel) === 'EDA'
+                              }">{{ getPanelQueryMode(panel) }}</span>
                       </div>
 
                       <!-- TreeSelect -->
                       <div class="min-w-0 w-full">
                         @if(globalFilter.pathList[panel.id]){
+                          @if (panel.content?.query?.query?.queryMode === 'SQL') {
+                            <!-- SQL panels receive the filter through ${table.column} marks; no join path needed -->
+                            <span i18n="@@sqlModeFilterPathText"
+                                  class="text-sm text-[#495057] font-semibold"
+                                  [style.opacity]="!panel.active || !panel.avaliable ? 0.4 : 1">En modo SQL, si necesita modificar la ruta, debe hacerlo en la consulta</span>
+                          } @else {
                           <p-treeSelect class="w-full block"
                             [(ngModel)]="globalFilter.pathList[panel.id].selectedTableNodes"
                             [options]="panel.content.globalFilterPaths"
@@ -288,6 +307,7 @@
                               <b>{{node?.label}}</b>
                             </ng-template>
                           </p-treeSelect>
+                          }
                         }
                       </div>
                     </div>

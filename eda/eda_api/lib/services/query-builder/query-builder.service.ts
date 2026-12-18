@@ -1190,7 +1190,97 @@ export abstract class QueryBuilderService {
         //Get sql formated filters ad types
         const formatedFilters: any[] = [];
         filters.forEach(filter => {
-            formatedFilters.push({ string: this.filterToString(filter ), type: filter.filter_type, col: filter.filter_column });
+
+            // Global filter applied to a SQL panel: match filter_column directly against
+            // the SQL marks (e.g. filter_column="type" matches ${c.type}). filter.joins (the
+            // BFS path) is not used for column matching: the BFS may find a path whose join
+            // columns don't include the filter column, while filter_column already holds the
+            // exact column the user selected.
+            if (filter.isGlobal === true && filter.filter_type !== 'between') {
+                const filterCol: string = filter.filter_column;
+                const matchingMark = filterMarks.find((mark: string) => {
+                    const subs = mark.slice(mark.indexOf('{') + 1, mark.indexOf('}'));
+                    const markCol = subs.slice(subs.indexOf('.') + 1);
+                    return markCol.toUpperCase() === filterCol.toUpperCase();
+                });
+                const markHit = !!matchingMark;
+                // 'in' is the only operator the UI sends for non-date columns; other operators
+                // (date-only) are resolved further down.
+                if (markHit && filter.filter_type === 'in') {
+                    const colType: string = filter.filter_column_type;
+                    // Only trust filter_codes when the value list really has an id column and the
+                    // codes carry no legacy nulls; otherwise use the display values (same criteria
+                    // as the value-list guard inside filterToString).
+                    const hasFilterCodes = Array.isArray(filter.filter_codes) && filter.filter_codes.length > 0;
+                    const hasValueListCodeColumn = !!filter.valueListSource?.target_id_column;
+                    const codesHaveNull = hasFilterCodes && filter.filter_codes.some((fc: any) =>
+                        Array.isArray(fc?.value1) && fc.value1.some((v: any) => v == null || v === 'null'));
+                    const rawValues: any[] = (hasFilterCodes && hasValueListCodeColumn && !codesHaveNull)
+                        ? filter.filter_codes[0].value1
+                        : (filter.filter_elements?.[0]?.value1 || []);
+                    let valuesStr: string | null;
+                    if (colType === 'numeric') {
+                        // Filter out 'emptyString' and other non-numeric sentinels before Number()
+                        // conversion: Number('emptyString') is NaN and yields invalid "in (NaN)" SQL.
+                        const validNums: number[] = rawValues
+                            .filter((v: any) => v !== 'emptyString' && v !== null && v !== undefined && v !== '')
+                            .map((v: any) => Number(v))
+                            .filter((n: number) => !isNaN(n));
+                        valuesStr = validNums.length > 0 ? validNums.join(', ') : null;
+                    } else if (colType === 'date') {
+                        // Reuse each connector's own processFilter for a dialect-correct date cast
+                        // (a plain quoted string isn't a safe date literal on every engine).
+                        const validDates: any[] = rawValues.filter((v: any) => v !== 'emptyString' && v !== null && v !== undefined && v !== '');
+                        valuesStr = validDates.length > 0 ? this.processFilter(validDates, 'date') : null;
+                    } else {
+                        const mappedVals = rawValues.map((v: any) => `'${String(v).replace(/'/g, "''")}'`);
+                        valuesStr = mappedVals.length > 0 ? mappedVals.join(', ') : null;
+                    }
+                    if (valuesStr !== null) {
+                        // Build "tableName.filterCol in (values)" so sqlQuery's indexOf('.') always
+                        // finds the table/column separator, not a decimal dot inside the values.
+                        // filter_table may be a child_id ("table.col.col") — take only the first segment.
+                        const tablePrefix: string = ((filter.filter_table as string) || filterCol).split('.')[0];
+                        formatedFilters.push({ string: `${tablePrefix}.${filterCol} in (${valuesStr})`, type: filter.filter_type, col: filterCol });
+                    } else {
+                        // Only non-numeric sentinels selected (e.g. 'emptyString' = NULL).
+                        // Substitute the matching mark directly with IS NULL; sqlQuery would try to
+                        // replace the mark anyway but cannot express NULL for SQL panels.
+                        for (const mark of filterMarks) {
+                            const subs = mark.slice(mark.indexOf('{') + 1, mark.indexOf('}'));
+                            const markCol = subs.slice(subs.indexOf('.') + 1);
+                            if (markCol.toUpperCase() === filterCol.toUpperCase()) {
+                                query = query.replace(mark, `${subs} IS NULL`);
+                            }
+                        }
+                    }
+                } else if (markHit) {
+                    // Built directly against the mark's column (subs), not through formatedFilters/
+                    // sqlQuery(): that path only swaps a single leading column token, which breaks for
+                    // operators whose fragment repeats the column (e.g. date '=' and '!=').
+                    const subs = matchingMark.slice(matchingMark.indexOf('{') + 1, matchingMark.indexOf('}'));
+                    const colType: string = filter.filter_column_type;
+                    const noValueOps = ['not_null', 'not_null_nor_empty', 'null_or_empty'];
+                    let fragment: string;
+                    if (noValueOps.includes(filter.filter_type)) {
+                        fragment = filter.filter_type === 'null_or_empty' ? `${subs} is null` : `${subs} is not null`;
+                    } else if (colType === 'date') {
+                        // '<'/'>=' fall back to a plain comparison (dateFilterToString doesn't cover them).
+                        fragment = this.dateFilterToString(filter, subs, 'date')
+                            ?? `${subs} ${filter.filter_type} ${this.processFilter(filter.filter_elements[0].value1, colType)}`;
+                    } else {
+                        // Not reachable today (non-date global filters are always 'in'); safe fallback.
+                        const op = filter.filter_type === '!=' ? '<>' : filter.filter_type === 'not_in' ? 'not in' : filter.filter_type;
+                        const vals = this.processFilter(filter.filter_elements[0].value1, colType);
+                        fragment = ['in', 'not_in'].includes(filter.filter_type) ? `${subs} ${op} (${vals})` : `${subs} ${op} ${vals}`;
+                    }
+                    query = query.replace(matchingMark, fragment);
+                } else {
+                    formatedFilters.push({ string: this.filterToString(filter), type: filter.filter_type, col: filter.filter_column });
+                }
+            } else {
+                formatedFilters.push({ string: this.filterToString(filter), type: filter.filter_type, col: filter.filter_column });
+            }
         });
 
         return this.sqlQuery(query, formatedFilters, filterMarks);

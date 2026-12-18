@@ -20,6 +20,7 @@ import { CommonModule } from '@angular/common';
 import { DragDropModule } from '@angular/cdk/drag-drop';
 import { AutoCompleteModule } from "primeng/autocomplete";
 import { SHOW_EMPTY_VALUE_IN_FILTERS } from '@eda/configs/customizable/customizable_merged';
+import { resolveQueryMode } from '@eda/shared/utils/query-mode.util';
 
 const ANGULAR_MODULES = [
     CommonModule,
@@ -239,18 +240,29 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
         return panel.active_readonly && panels.includes(panel.id);
     }
 
+    /** Effective query mode of the panel ('SQL' | 'TREE' | 'EDA'), shown as a badge next to its name */
+    public getPanelQueryMode(panel: any): string {
+        return resolveQueryMode(panel.content?.query?.query?.queryMode, panel.content?.query?.query?.modeSQL);
+    }
+
     public initPanels() {
         this.allPanels = this.globalFilterService.filterPanels(this.modelTables, this.panels);
         this.allPanels = this.allPanels.sort(this.sortByTittle);
 
+        // SQL panels receive dashboard filters through ${table.column} marks in their SQL
+        // expression, so no join path is needed: always offer them in the dialog.
+        for (const panel of this.allPanels) {
+            if (panel.content?.query?.query?.queryMode === 'SQL') {
+                panel.avaliable = true;
+                panel.active = true;
+            }
+            if (panel.content && panel.content.globalFilterPaths === undefined) {
+                panel.content.globalFilterPaths = [];
+            }
+        }
+
         if (this.globalFilter.isnew) {
             for (const panel of this.allPanels) {
-
-                // Disabling the panel if it is in SQL mode.
-                if(panel.content.query.query.queryMode === 'SQL') {
-                    panel.active = false;
-                }
-
                 this.globalFilter.pathList[panel.id] = {
                     selectedTableNodes: {},
                     path: []
@@ -319,9 +331,12 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
             ? this.filteredPanels.filter((p: any) => !p.active_readonly)
             : this.allPanels;
 
-        // Tables used in queries (we use a Set to avoid duplicate includes)
+        // Tables used in queries (we use a Set to avoid duplicate includes).
+        // SQL panels are handled separately below: their origin tables never contaminate
+        // the shared BFS (relatedTables returns an empty Map if any table is unreachable).
         const queryTables = new Set<string>();
         for (const panel of panels) {
+            if (panel.content?.query?.query?.queryMode === 'SQL') continue;
             const fields = panel.content.query.query.fields ?? [];
             for (const field of fields) {
                 if (field.table_id) queryTables.add(field.table_id.split(".")[0]);
@@ -336,6 +351,19 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
             }
         });
 
+        // SQL panels: add tables reachable from each panel's origin table (BFS from that origin).
+        for (const panel of this.allPanels) {
+            if (panel.content?.query?.query?.queryMode !== 'SQL') continue;
+            const sqlOrigin: string = panel.content.query.query.fields?.[0]?.table_id?.split('.')[0];
+            if (!sqlOrigin || excludedTables.includes(sqlOrigin)) continue;
+            const sqlRelatedMap = this.globalFilterService.relatedTables([sqlOrigin], this.modelTables);
+            sqlRelatedMap.forEach((value: any, key: string) => {
+                if (!excludedTables.includes(key) && !this.tables.some((t: any) => t.table_name === key)) {
+                    this.tables.push(value);
+                }
+            });
+        }
+
         // Sort by display_name
         this.tables.sort((a, b) =>
             a.display_name.default.localeCompare(b.display_name.default)
@@ -345,9 +373,7 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
     public onAddPanelForFilter(panel: any) {
 
         if (panel.avaliable) {
-            if(panel.content.query.query.queryMode != 'SQL') { // SQL panels cannot be activated
-                panel.active = !panel.active;
-            }
+            panel.active = !panel.active;
             this.filteredPanels = this.allPanels.filter((p: any) => p.avaliable && p.active);
 
             if (panel.active) {
@@ -546,7 +572,14 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
         if (this.globalFilter.queryMode !== 'TREE') return;
 
         for (const panel of this.filteredPanels) {
-            if (panel.content?.query?.query?.queryMode === 'SQL') continue;
+            if (panel.content?.query?.query?.queryMode === 'SQL') {
+                // SQL panels receive the filter through ${table.column} marks in their SQL
+                // expression, so they join the filter without any join path.
+                if (!this.globalFilter.panelList.includes(panel.id)) {
+                    this.globalFilter.panelList.push(panel.id);
+                }
+                continue;
+            }
 
             panel.content.globalFilterPaths = this.globalFilterService.loadTablePaths(this.modelTables, panel);
 
@@ -796,6 +829,8 @@ export class GlobalFilterDialogComponent implements OnInit, OnDestroy {
 
         if (!this.globalFilter.isdeleted) {
             for (const key in this.globalFilter.pathList) {
+                const panel = this.filteredPanels.find((p: any) => p.id === key);
+                if (panel?.content?.query?.query?.queryMode === 'SQL') continue; // SQL panels have no path to validate
                 if (availablePanels.includes(key) && _.isEmpty(this.globalFilter.pathList[key].selectedTableNodes)) {
                     valid = false;
                 }

@@ -1934,6 +1934,17 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
   }
 
   /**
+   * Tells whether a SQL expression references a table. The name is matched as a whole identifier
+   * (not as a substring): with indexOf, a forbidden table "orders" blocked "v_orders", and tables
+   * named "a" or "b" blocked any query containing those letters.
+   */
+  static sqlReferencesTable(sql: string, table: string): boolean {
+    if (!sql || !table) return false;
+    const escaped = table.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(?<![A-Za-z0-9_$])${escaped}(?![A-Za-z0-9_$])`, 'i').test(sql);
+  }
+
+  /**
    * Executa una consulta SQL  per un dashboard
    */
   static async execSqlQuery(req: Request, res: Response, next: NextFunction) {
@@ -1971,15 +1982,12 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
         uniquesForbiddenTables = [];
       }
 
-      let notAllowedQuery = false
-      uniquesForbiddenTables.forEach(table => {
-        if (req.body.query.SQLexpression.indexOf(table) >= 0) {
-          notAllowedQuery = true
-        }
-      })
+      const notAllowedQuery = uniquesForbiddenTables.some(table =>
+        DashboardController.sqlReferencesTable(req.body.query.SQLexpression, table)
+      )
       if (notAllowedQuery) {
         console.log('Not allowed table in query')
-        return res.status(200).json("[['noDataAllowed'],[]]")
+        return res.status(200).json([['noDataAllowed'], [[]]])
       }
 
       if (!req.body.query?.forSelector) {
@@ -1991,7 +1999,7 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
         );
         if (mandatoryFilterMissing) {
           console.log('a mandatory global filter has no value, query blocked')
-          return res.status(200).json("[['mandatoryFilterMissing'],[]]")
+          return res.status(200).json([['mandatoryFilterMissing'], [[]]])
         }
       }
 

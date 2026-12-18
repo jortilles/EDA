@@ -1570,8 +1570,12 @@ public tableNodeExpand(event: any): void {
         const globalFilter = _.cloneDeep(_filter);
 
         if (_filter.pathList && _filter.pathList[this.panel.id]) {
-            globalFilter.joins = _filter.pathList[this.panel.id].path
-            globalFilter.filter_table = _filter.pathList[this.panel.id].table_id;
+            globalFilter.joins = _filter.pathList[this.panel.id].path;
+            // SQL panels have no join path: keep the filter's own filter_table so the
+            // backend can still match the ${table.column} marks in the panel's SQL.
+            if (_filter.pathList[this.panel.id].table_id) {
+                globalFilter.filter_table = _filter.pathList[this.panel.id].table_id;
+            }
         }
         const filterInx = this.globalFilters.findIndex((gf: any) => gf.filter_id === globalFilter.filter_id)
 
@@ -1594,7 +1598,11 @@ public tableNodeExpand(event: any): void {
 
         if (_filter.pathList && _filter.pathList[this.panel.id]) {
             globalFilter.joins = _filter.pathList[this.panel.id].path;
-            globalFilter.filter_table = _filter.pathList[this.panel.id].table_id;
+            // SQL panels have no join path: keep the filter's own filter_table so the
+            // backend can still match the ${table.column} marks in the panel's SQL.
+            if (_filter.pathList[this.panel.id].table_id) {
+                globalFilter.filter_table = _filter.pathList[this.panel.id].table_id;
+            }
         }
         const filterInx = this.globalFilters.findIndex((gf: any) => gf.filter_id === globalFilter.filter_id);
 

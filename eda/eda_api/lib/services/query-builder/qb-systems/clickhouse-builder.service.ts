@@ -782,6 +782,7 @@ export class ClickHouseBuilderService extends QueryBuilderService {
         }
         return `${colname} ${filterObject.filter_type} (${this.processFilter(filterObject.filter_elements[0].value1, colType)}) `;
       case 2:
+        if (filterObject.filter_type === 'not_between') { filterObject.filter_type = 'not between' }
         return `${colname} ${filterObject.filter_type}
                 ${this.processFilter(filterObject.filter_elements[0].value1, colType)} AND ${this.processFilterEndRange(filterObject.filter_elements[1].value2, colType)}`;
       case 3:
@@ -888,6 +889,7 @@ export class ClickHouseBuilderService extends QueryBuilderService {
         }
         return `${colname} ${filterObject.filter_type} (${this.processFilter(filterObject.filter_elements[0].value1, colType)}) `;
       case 2:
+        if (filterObject.filter_type === 'not_between') { filterObject.filter_type = 'not between' }
         return `${colname} ${filterObject.filter_type}
                 ${this.processFilter(filterObject.filter_elements[0].value1, colType)} AND ${this.processFilterEndRange(filterObject.filter_elements[1].value2, colType)}`;
       case 3:
@@ -965,9 +967,12 @@ export class ClickHouseBuilderService extends QueryBuilderService {
   sqlQuery(query: string, filters: any[], filterMarks: string[]): string {
     const colsInFilters = [];
     filters.forEach((filter, i) => {
-      let col = filter.type === 'in'
-        ? filter.string.slice(filter.string.indexOf('.') + 1, filter.string.indexOf(' in ')).replace(/`/g, '')
-        : filter.string.slice(filter.string.indexOf('.') + 1, filter.string.indexOf('between')).replace(/`/g, '');
+      // Prefer the column name carried by the formatted filter; fall back to parsing the SQL fragment.
+      let col = filter.col;
+      if (!col) {
+        const firstToken = (filter.string || '').trim().split(/\s+/)[0] || '';
+        col = firstToken.slice(firstToken.lastIndexOf('.') + 1).replace(/[`"\[\]]/g, '');
+      }
       colsInFilters.push({ col, index: i });
     });
 
