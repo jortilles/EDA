@@ -16,6 +16,7 @@ import mongoose, { QueryOptions } from 'mongoose'
 import ServerLogService from '../../services/server-log/server-log.service'
 import { DateUtil } from '../../utils/date.util'
 import { QueryModeUtil } from '../../utils/query-mode.util'
+import { SqlGuardUtil } from '../../utils/sql-guard.util'
 import _ from 'lodash'
 import { getDbErrorMessage, resolveDbLang } from './DbErrorMessages'
 import { formatDbError } from '../../services/connection/db-error-format'
@@ -1567,6 +1568,8 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
     try {
       const anonymousDenied = await DashboardController.checkAnonymousQueryScope(req);
       if (anonymousDenied) return next(new HttpException(403, anonymousDenied));
+      const ddlKeyword = SqlGuardUtil.findDdlInQuery(req.body.query);
+      if (ddlKeyword) return next(new HttpException(400, `DDL and data-modifying statements are not allowed in queries (${ddlKeyword})`));
 
       let connectionProps: any;
       if (req.body.dashboard?.connectionProperties !== undefined) connectionProps = req.body.dashboard.connectionProperties;
@@ -1959,6 +1962,8 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
     try {
       const anonymousDenied = await DashboardController.checkAnonymousQueryScope(req, { sqlMode: true });
       if (anonymousDenied) return next(new HttpException(403, anonymousDenied));
+      const ddlKeyword = SqlGuardUtil.findDdlInQuery(req.body.query);
+      if (ddlKeyword) return next(new HttpException(400, `DDL and data-modifying statements are not allowed in queries (${ddlKeyword})`));
 
       let connectionProps: any;
       if (req.body.dashboard?.connectionProperties !== undefined) connectionProps = req.body.dashboard.connectionProperties;
@@ -2169,6 +2174,8 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
     try {
       const anonymousDenied = await DashboardController.checkAnonymousQueryScope(req);
       if (anonymousDenied) return next(new HttpException(403, anonymousDenied));
+      const ddlKeyword = SqlGuardUtil.findDdlInQuery(req.body.query);
+      if (ddlKeyword) return next(new HttpException(400, `DDL and data-modifying statements are not allowed in queries (${ddlKeyword})`));
 
       let connectionProps: any;
       if (req.body.dashboard?.connectionProperties !== undefined) connectionProps = req.body.dashboard.connectionProperties;
@@ -2282,6 +2289,8 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
     try {
       const anonymousDenied = await DashboardController.checkAnonymousQueryScope(req);
       if (anonymousDenied) return next(new HttpException(403, anonymousDenied));
+      const ddlKeyword = SqlGuardUtil.findDdlInQuery(req.body.query);
+      if (ddlKeyword) return next(new HttpException(400, `DDL and data-modifying statements are not allowed in queries (${ddlKeyword})`));
 
       let connectionProps: any;
       if (req.body.dashboard?.connectionProperties !== undefined) connectionProps = req.body.dashboard.connectionProperties;
@@ -2654,6 +2663,8 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
 
       const connection = await ManagerConnectionService.getConnection(req.body.model_id, connectionProps);
       const query = req.body.query
+      const ddlKeyword = SqlGuardUtil.findDdl(query);
+      if (ddlKeyword) return next(new HttpException(400, `DDL and data-modifying statements are not allowed in queries (${ddlKeyword})`));
       connection.client = await connection.getclient()
       const getResults = await connection.execQuery(query)
       const results = []
@@ -3072,7 +3083,7 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
    * the one saved in a panel of that dashboard, so no free SQL can be sent.
    * @returns null when allowed (or the user is not anonymous), otherwise the reason it is denied
    */
-  private static async checkAnonymousQueryScope(req: Request, options: { sqlMode?: boolean } = {}): Promise<string | null> {
+  static async checkAnonymousQueryScope(req: Request, options: { sqlMode?: boolean } = {}): Promise<string | null> {
     if (!DashboardController.isAnonymousUser(req.user)) return null;
 
     const dashboardId = req.body?.dashboard?.dashboard_id;

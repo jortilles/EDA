@@ -4,6 +4,7 @@ import ManagerConnectionService from "../../services/connection/manager-connecti
 import { DashboardController, buildPanelQueryErrorType } from "../dashboard/dashboard.controller";
 import formatDate from '../../services/date-format/date-format.service'
 import { QueryModeUtil } from '../../utils/query-mode.util';
+import { SqlGuardUtil } from '../../utils/sql-guard.util';
 import { insertServerLog } from '../../services/server-log/server-log.service';
 import { formatDbError } from '../../services/connection/db-error-format';
 
@@ -14,6 +15,11 @@ export class QueryController {
     static async execAnalizedQuery(req: Request, res: Response, next: NextFunction) {
         let builtQuery = '';
         try {
+            const anonymousDenied = await DashboardController.checkAnonymousQueryScope(req);
+            if (anonymousDenied) return next(new HttpException(403, anonymousDenied));
+            const ddlKeyword = SqlGuardUtil.findDdlInQuery(req.body.query);
+            if (ddlKeyword) return next(new HttpException(400, `DDL and data-modifying statements are not allowed in queries (${ddlKeyword})`));
+
             const connection = await ManagerConnectionService.getConnection(req.body.model_id, req.body.dashboard?.connectionProperties);
             const dataSource = await connection.getDataSource(req.body.model_id, req.qs.properties);
 
