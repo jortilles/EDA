@@ -3,6 +3,7 @@ import https from 'node:https'; //TEST CH
 import { ClickHouseBuilderService } from '../../query-builder/qb-systems/clickhouse-builder.service';
 import { AbstractConnection } from '../abstract-connection';
 import { AggregationTypes } from '../../../module/global/model/aggregation-types';
+import { formatDbError } from '../db-error-format';
 
 export class ClickHouseConnection extends AbstractConnection {
 
@@ -48,6 +49,7 @@ export class ClickHouseConnection extends AbstractConnection {
             await client.close();
             return;
         } catch (err) {
+            console.error(formatDbError(err, `targetHost=${this.config?.host} targetPort=${this.config?.port} database=${this.getDatabase()}`));
             if (client) await client.close().catch(() => {});
             throw err;
         }
@@ -133,7 +135,7 @@ export class ClickHouseConnection extends AbstractConnection {
             await client.close();
             return rows;
         } catch (err) {
-            console.log(err);
+            console.error(formatDbError(err, `targetHost=${this.config?.host} targetPort=${this.config?.port} database=${this.getDatabase()}`));
             await client.close().catch(() => {});
             throw err;
         }

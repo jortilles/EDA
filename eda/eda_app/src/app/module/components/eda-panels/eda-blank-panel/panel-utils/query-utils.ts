@@ -158,7 +158,11 @@ export const QueryUtils = {
       const livePath = liveGlobalFilterDefs.find((d: any) => d.id === filter.filter_id)?.pathList?.[ebp.panel.id];
       if (livePath) {
         filter.joins = livePath.path;
-        filter.filter_table = livePath.table_id;
+        // SQL panels have no join path: keep the filter's own filter_table so the
+        // backend can still match the ${table.column} marks in the panel's SQL.
+        if (livePath.table_id) {
+          filter.filter_table = livePath.table_id;
+        }
       }
     }
   },
@@ -175,7 +179,7 @@ export const QueryUtils = {
 
     if(ebp.sortedFilters === undefined) ebp.sortedFilters = []; // if it is an old report, we define the report as empty
 
-    for(let i=0; i<ebp.sortedFilters.length; i++){
+    for(let i = ebp.sortedFilters.length - 1; i >= 0; i--){
       if(ebp.sortedFilters[i].isGlobal) {
         const liveGlobalFilter = ebp.globalFilters.find((globalFilter: any) => globalFilter.filter_id === ebp.sortedFilters[i].filter_id);
         if (liveGlobalFilter) {
@@ -185,6 +189,10 @@ export const QueryUtils = {
           // filter's operator changing from 'between' to '=' changes it from 2 elements to 1) —
           // it was only ever set once, when the filter was first added to the AND/OR tree.
           ebp.sortedFilters[i].filter_type = liveGlobalFilter.filter_type;
+        } else {
+          // The filter no longer applies to this panel (removed from its panelList):
+          // drop the stale AND/OR entry instead of feeding the query a dead filter.
+          ebp.sortedFilters.splice(i, 1);
         }
       }
     }

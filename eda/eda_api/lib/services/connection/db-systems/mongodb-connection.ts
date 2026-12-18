@@ -2,6 +2,7 @@ import { MongoDBBuilderService } from '../../query-builder/qb-systems/mongodb-bu
 import { AbstractConnection } from '../abstract-connection';
 import { MongoClient } from "mongodb";
 import _ from 'lodash';
+import { formatDbError } from '../db-error-format';
 const databaseUrl = require('../../../../config/database.config');
 
 
@@ -55,6 +56,7 @@ export class MongoDBConnection extends AbstractConnection {
             await this.client.close();
             return;
         } catch (err) {
+            console.error(formatDbError(err, `targetHost=${this.config?.host} targetPort=${this.config?.port} database=${this.config?.database}`));
             throw err;
         }
     }
@@ -149,7 +151,7 @@ export class MongoDBConnection extends AbstractConnection {
         //console.log(formatData);
             return formatData;
         } catch (err) {
-            console.error(err);
+            console.error(formatDbError(err, `targetHost=${this.config?.host} targetPort=${this.config?.port} database=${this.config?.database}`));
             throw err;
         } finally {
             await client.close();

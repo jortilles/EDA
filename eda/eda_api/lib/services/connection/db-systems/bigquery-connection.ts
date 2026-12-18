@@ -2,6 +2,7 @@ import { BigQueryBuilderService } from '../../query-builder/qb-systems/bigquery-
 import { AggregationTypes } from '../../../module/global/model/aggregation-types';
 import { AbstractConnection } from "../abstract-connection";
 import DataSource from '../../../module/datasource/model/datasource.model';
+import { formatDbError } from '../db-error-format';
 const { BigQuery } = require('@google-cloud/bigquery');
 
 export class BigQueryConnection extends AbstractConnection {
@@ -21,7 +22,7 @@ export class BigQueryConnection extends AbstractConnection {
       return;
 
     } catch (err) {
-
+      console.error(formatDbError(err, `projectId=${this.config?.project_id}`));
       throw err;
 
     }
@@ -197,7 +198,7 @@ export class BigQueryConnection extends AbstractConnection {
       return results[0];
 
     } catch (err) {
-      console.log(err);
+      console.error(formatDbError(err, `projectId=${this.config?.project_id}`));
       throw err;
     }
   }

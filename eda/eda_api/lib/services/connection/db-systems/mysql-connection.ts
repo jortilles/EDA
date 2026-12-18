@@ -5,6 +5,7 @@ import { AggregationTypes } from "../../../module/global/model/aggregation-types
 import { ConnectionOptions, PoolOptions } from 'mysql2/typings/mysql';
 import { Pool } from 'mysql2/promise';
 import { PoolManagerConnectionSingleton } from '../pool-manager-connection';
+import { formatDbError } from '../db-error-format';
 const EDA_API_CONFIG = require('../../../../config/eda_api_config');
 
 
@@ -85,6 +86,7 @@ export class MysqlConnection extends AbstractConnection {
             await connection.end();
             return connection;
         } catch (err) {
+            console.error(formatDbError(err, `targetHost=${this.config?.host} targetPort=${this.config?.port} database=${this.config?.database}`));
             throw err;
         }
     }
@@ -207,7 +209,7 @@ async execQuery(query: string): Promise<any> {
                 // Visualizar errores de timeout
                 console.error('Query timeout:', query);
             }
-            console.log(err);
+            console.error(formatDbError(err, `targetHost=${this.config?.host} targetPort=${this.config?.port} database=${this.config?.database}`));
             throw err;
         }
     }
