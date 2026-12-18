@@ -9797,8 +9797,8 @@ OR<ph id="5"/>
         <target>AOC data source created successfully</target>
       </trans-unit>
       <trans-unit id="aocSelectedAmbitos" datatype="html">
-        <source>{0} ámbitos seleccionados</source>
-        <target>{0} scopes selected</target>
+        <source>&#123;0&#125; ámbitos seleccionados</source>
+        <target>&#123;0&#125; scopes selected</target>
       </trans-unit>
       <trans-unit id="aocSelectAllAmbitos" datatype="html">
         <source>Todos</source>
@@ -10104,6 +10104,7 @@ OR<ph id="5"/>
       <trans-unit id="dashboardVersionViewerTitle">
         <source>Versión del informe</source>
         <target>Dashboard version</target>
+      </trans-unit>
       <trans-unit id="sendToRemoteTitle" datatype="html">
         <source>Enviar a otro servidor Edalitics</source>
         <target>Send to another Edalitics server</target>

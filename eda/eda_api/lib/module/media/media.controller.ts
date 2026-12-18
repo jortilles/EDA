@@ -308,7 +308,9 @@ export class MediaController {
             if (fs.existsSync(imgPath)) {
                 res.sendFile(imgPath);
             } else {
-                const noImagePath = path.resolve(__dirname, '../../assets/no-img.jpg');
+                // Resolved from the project root (like MEDIA_STORAGE_PATH): tsc does not copy
+                // lib/assets into dist, so a __dirname-relative path breaks in compiled builds.
+                const noImagePath = path.join(process.cwd(), 'lib/assets/no-img.jpg');
                 res.sendFile(noImagePath);
             }
         } catch (err) {

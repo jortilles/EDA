@@ -451,8 +451,8 @@
         <target>Aggiungi pannello...</target>
       </trans-unit>
       <trans-unit id="panelsSelectedLabel" datatype="html">
-        <source>{0} paneles seleccionados</source>
-        <target>undefined pannelli selezionati</target>
+        <source>&#123;0&#125; paneles seleccionados</source>
+        <target>&#123;0&#125; pannelli selezionati</target>
       </trans-unit>
       <trans-unit id="agregacionesH4" datatype="html">
         <source>Agregaciones</source>
@@ -7263,7 +7263,7 @@
       </trans-unit>
       <trans-unit id="panelsSelectedLabel" datatype="html">
         <source>&#123;0&#125; paneles seleccionados</source>
-        <target>undefined pannelli selezionati</target>
+        <target>&#123;0&#125; pannelli selezionati</target>
       </trans-unit>
       <trans-unit id="resumenAtrH6Hover" datatype="html">
         <source>¿Qué estoy viendo?</source>
@@ -8880,8 +8880,8 @@ Cordiali saluti.</target>
         <target>Fonte dati AOC creata correttamente</target>
       </trans-unit>
       <trans-unit id="aocSelectedAmbitos" datatype="html">
-        <source>{0} ámbitos seleccionados</source>
-        <target>{0} ambiti selezionati</target>
+        <source>&#123;0&#125; ámbitos seleccionados</source>
+        <target>&#123;0&#125; ambiti selezionati</target>
       </trans-unit>
       <trans-unit id="aocSelectAllAmbitos" datatype="html">
         <source>Todos</source>
@@ -9140,7 +9140,6 @@ Cordiali saluti.</target>
         <source>Versión del informe</source>
         <target>Versione del report</target>
       </trans-unit>
-</body>
       <trans-unit id="sendToRemoteTitle" datatype="html">
         <source>Enviar a otro servidor Edalitics</source>
         <target>Invia a un altro server Edalitics</target>
