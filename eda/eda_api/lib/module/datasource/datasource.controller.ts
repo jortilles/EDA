@@ -451,11 +451,33 @@ export class DataSourceController {
         }
     }
 
+    /** Built-in connection types whose credentials can be checked before saving the datasource */
+    private static readonly CHECKABLE_CONNECTION_TYPES = ['postgres', 'mysql', 'vertica', 'sqlserver', 'oracle', 'bigquery', 'snowflake', 'jsonwebservice', 'mongodb', 'clickhouse'];
+
+    /**
+     * Returns an error when the connection type cannot be checked, or null when it can.
+     * Besides the built-in types, any datasource plugin registered on this server (AOC...) is accepted:
+     * ManagerConnectionService.testConnection resolves those through the PluginRegistry.
+     */
+    private static checkConnectionType(type: string): HttpException | null {
+        if (DataSourceController.CHECKABLE_CONNECTION_TYPES.includes(type) || PluginRegistry.getDatasource(type)) {
+            return null;
+        }
+        // A plugin can be registered without its connection when it is disabled (e.g. AOC without the ODBC driver)
+        if (type && PluginRegistry.get(type)) {
+            return new HttpException(400, `The ${type} connector is not available on this server`);
+        }
+        const pluginTypes = PluginRegistry.getDatasourcePlugins().map(plugin => plugin.type);
+        const accepted = [...DataSourceController.CHECKABLE_CONNECTION_TYPES, ...pluginTypes].join(', ');
+        return new HttpException(400, `Connection type "${type}" is not supported. Accepted types: ${accepted}`);
+    }
+
     static async CheckConnection(req: Request, res: Response, next: NextFunction) {
 
-        if (!['postgres', 'mysql', 'vertica', 'sqlserver', 'oracle', 'bigquery', 'snowflake', 'jsonwebservice', 'mongodb', 'clickhouse'].includes(req.qs.type)) {
+        const typeError = DataSourceController.checkConnectionType(req.qs.type);
+        if (typeError) {
 
-            next(new HttpException(404, '"Only" postgres, MySQL, oracle, SqlServer, Google BigQuery, Snowflake, Vertica and ClickHouse are accepted'));
+            next(typeError);
 
         } else {
             try {
@@ -463,7 +485,7 @@ export class DataSourceController {
 
                 const cn = req.qs.type !== 'bigquery' ? new ConnectionModel(req.qs.user, req.qs.host, req.qs.database,
                     req.qs.password, req.qs.port, req.qs.type,
-                    req.body.poolLimit, req.qs.schema, req.qs.sid, req.qs.warehouse, req.qs.ssl)
+                    req.qs.schema, req.body.poolLimit, req.qs.sid, req.qs.warehouse, req.qs.ssl)
                     : new BigQueryConfig(req.qs.type, req.qs.database, req.qs.project_id);
                 const manager = await ManagerConnectionService.testConnection(cn);
                 await manager.tryConnection();
@@ -478,14 +500,15 @@ export class DataSourceController {
 
     static async CheckStoredConnection(req: Request, res: Response, next: NextFunction) {
 
-        if (!['postgres', 'mysql', 'vertica', 'sqlserver', 'oracle', 'bigquery', 'snowflake', 'jsonwebservice', 'mongodb', 'clickhouse'].includes(req.qs.type)) {
-            next(new HttpException(404, 'Only postgres, MySQL, oracle, SqlServer, Vertica and ClickHouse are accepted'));
+        const typeError = DataSourceController.checkConnectionType(req.qs.type);
+        if (typeError) {
+            next(typeError);
         } else {
             try {
                 const actualDS = await DataSourceController.getMongoDataSource(req.params.id);
                 const passwd = req.qs.password === '__-(··)-__' ? EnCrypterService.decode(actualDS.ds.connection.password) : req.qs.password;
                 const cn = new ConnectionModel(req.qs.user, req.qs.host, req.qs.database, passwd,
-                    req.qs.port, req.qs.type, req.qs.schema, req.body.poolLimit, req.qs.sidm, req.qs.warehouse, req.qs.ssl);
+                    req.qs.port, req.qs.type, req.qs.schema, req.body.poolLimit, req.qs.sid, req.qs.warehouse, req.qs.ssl);
                 const manager = await ManagerConnectionService.testConnection(cn);
                 await manager.tryConnection();
                 return res.status(200).json({ ok: true });
