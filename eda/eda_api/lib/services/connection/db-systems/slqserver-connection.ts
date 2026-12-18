@@ -2,6 +2,7 @@ import { AbstractConnection } from '../abstract-connection';
 import { AggregationTypes } from '../../../module/global/model/aggregation-types';
 import { SQLserviceBuilderService } from '../../query-builder/qb-systems/sqlserver-builder.service';
 import DataSource from '../../../module/datasource/model/datasource.model';
+import { formatDbError } from '../db-error-format';
 
 const SQLservice = require('mssql')
 
@@ -48,7 +49,7 @@ export class SQLserverConnection extends AbstractConnection {
             this.itsConnected();
             return this.client;
         } catch (err) {
-            console.log(err)
+            console.error(formatDbError(err, `targetHost=${this.config?.host} targetPort=${this.config?.port} database=${this.config?.database}`));
             throw err;
         }
     }

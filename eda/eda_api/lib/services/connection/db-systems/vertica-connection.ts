@@ -2,6 +2,7 @@ import { PgBuilderService } from '../../query-builder/qb-systems/pg-builder.serv
 import { AbstractConnection } from '../abstract-connection';
 import { AggregationTypes } from '../../../module/global/model/aggregation-types';
 import DataSource from '../../../module/datasource/model/datasource.model';
+import { formatDbError } from '../db-error-format';
 const Vertica = require('vertica');
 
 
@@ -34,7 +35,7 @@ export class VerticaConnection extends AbstractConnection {
             this.itsConnected();
             return this.client;
         } catch (err) {
-            console.log(err)
+            console.error(formatDbError(err, `targetHost=${this.config?.host} targetPort=${this.config?.port} database=${this.config?.database}`));
             throw err;
         }
     }

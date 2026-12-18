@@ -3,6 +3,7 @@ import { AggregationTypes } from '../../../module/global/model/aggregation-types
 import https from 'https'
 import http from 'http'
 import { collapseTextChangeRangesAcrossMultipleVersions } from 'typescript'
+import { formatDbError } from '../db-error-format'
 
 export class JSONWebServiceConnection extends AbstractConnection {
 	public dataModel: any
@@ -254,7 +255,7 @@ export class JSONWebServiceConnection extends AbstractConnection {
 			return response;
 
 		} catch (err) {
-			console.log(err)
+			console.error(formatDbError(err, `url=${this.config?.host}`))
 			throw err
 		}
 	}

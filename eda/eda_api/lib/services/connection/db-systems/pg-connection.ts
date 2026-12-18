@@ -2,6 +2,7 @@ import { Client as PgClient } from 'pg';
 import { PgBuilderService } from '../../query-builder/qb-systems/pg-builder.service';
 import { AbstractConnection } from '../abstract-connection';
 import { AggregationTypes } from '../../../module/global/model/aggregation-types';
+import { formatDbError } from '../db-error-format';
 
 var types = require('pg').types;
 types.setTypeParser(1700, 'text', parseFloat);
@@ -45,6 +46,7 @@ export class PgConnection extends AbstractConnection {
             await this.client.end();
             return;
         } catch (err) {
+            console.error(formatDbError(err, `targetHost=${this.config?.host} targetPort=${this.config?.port} database=${this.config?.database}`));
             throw err;
         }
     }
@@ -155,7 +157,7 @@ export class PgConnection extends AbstractConnection {
             const result = await client.query(query);
             return result.rows;
         } catch (err) {
-            console.log(err);
+            console.error(formatDbError(err, `targetHost=${this.config?.host} targetPort=${this.config?.port} database=${this.config?.database}`));
             throw err;
         } finally {
             try {

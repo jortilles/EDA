@@ -5,6 +5,7 @@ import { DashboardController, buildPanelQueryErrorType } from "../dashboard/dash
 import formatDate from '../../services/date-format/date-format.service'
 import { QueryModeUtil } from '../../utils/query-mode.util';
 import { insertServerLog } from '../../services/server-log/server-log.service';
+import { formatDbError } from '../../services/connection/db-error-format';
 
 
 /** Esta clase sirve para analizar los datos de una consulta si hay duplicados, etc. */
@@ -136,8 +137,9 @@ export class QueryController {
 
             return res.status(200).json(results)
         } catch (err) {
+            console.error(formatDbError(err, `dashboard=${req.body?.dashboard?.dashboard_id} panel=${req.body?.dashboard?.panel_id} mode=EDA`));
             insertServerLog(req, 'error', 'PanelQueryFailed', req.user?.name, await buildPanelQueryErrorType(req.body?.dashboard, err, 'EDA', builtQuery));
-            throw err;
+            next(new HttpException(500, await DashboardController.buildDbErrorMessageForRequest(err, req)));
         }
     }
 
