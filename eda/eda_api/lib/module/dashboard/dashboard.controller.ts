@@ -583,8 +583,8 @@ export class DashboardController {
 
     const userGroups = req.user.role;
     const includesAdmin = req.user.role.includes("135792467811111111111110");
-    // El usuario anónimo es quien abre los enlaces públicos (#/public/:id): no tiene tablas ni columnas prohibidas
-    const isAnonymous = DashboardController.isAnonymousUser(req.user);
+    // Anonymous user opens public links (#/public/:id): skips forbidden tables/columns only when ANONYMOUS_USER_VISIBILITY_RESTRICTED is false
+    const isAnonymous = DashboardController.isUnrestrictedAnonymousUser(req.user);
 
     // Filtrar tablas y columnas prohibidas
     const uniquesForbiddenTables = isAnonymous ? [] : DashboardController.getForbiddenTables(toJson, userGroups, req.user._id);
@@ -1977,8 +1977,8 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
       )
 
       const includesAdmin = req['user'].role.includes("135792467811111111111110")
-      if (includesAdmin || DashboardController.isAnonymousUser(req.user)) {
-        // el admin ve todo, y el usuario anónimo (informes públicos) también
+      if (includesAdmin || DashboardController.isUnrestrictedAnonymousUser(req.user)) {
+        // admin sees everything; the anonymous user (public reports) too, only when ANONYMOUS_USER_VISIBILITY_RESTRICTED is false
         uniquesForbiddenTables = [];
       }
 
@@ -2177,7 +2177,7 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
       const dataModelObject = JSON.parse(JSON.stringify(dataModel));
 
       const includesAdmin = req['user'].role.includes("135792467811111111111110");
-      const isAnonymous = DashboardController.isAnonymousUser(req.user);
+      const isAnonymous = DashboardController.isUnrestrictedAnonymousUser(req.user);
 
       /** Oculta columnas prohibidas para que sourceFieldsQuery() no las incluya en el SELECT. */
       if (!includesAdmin && !isAnonymous) {
@@ -2307,7 +2307,7 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
         req.user._id
       )
       const includesAdmin = req['user'].role.includes("135792467811111111111110")
-      if (includesAdmin || DashboardController.isAnonymousUser(req.user)) uniquesForbiddenTables = [];
+      if (includesAdmin || DashboardController.isUnrestrictedAnonymousUser(req.user)) uniquesForbiddenTables = [];
 
       const allFields: any[] = req.body.query.fields || [];
       const groupBy = req.body.groupBy || {};
@@ -2537,8 +2537,8 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
     if (user.role.includes('135792467811111111111110')) {
       return true;
     }
-    /** el usuario anónimo (informes públicos) también */
-    if (DashboardController.isAnonymousUser(user)) {
+    /** the anonymous user (public reports) too, only when ANONYMOUS_USER_VISIBILITY_RESTRICTED is false */
+    if (DashboardController.isUnrestrictedAnonymousUser(user)) {
       return true;
     }
     if (dataModel.ds.metadata.model_granted_roles.length > 0) {
@@ -2786,8 +2786,8 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
     );
 
     const includesAdmin = user.role.includes("135792467811111111111110");
-    if (includesAdmin || DashboardController.isAnonymousUser(user)) {
-      // el admin ve todo, y el usuario anónimo (informes públicos) también
+    if (includesAdmin || DashboardController.isUnrestrictedAnonymousUser(user)) {
+      // admin sees everything; the anonymous user (public reports) too, only when ANONYMOUS_USER_VISIBILITY_RESTRICTED is false
       uniquesForbiddenTables = [];
     }
 
@@ -3048,6 +3048,15 @@ static  convertColumnToForbiddenColumn(columns: any[], sample: any): any[] {
    */
   private static isAnonymousUser(user: any): boolean {
     return user?._id?.toString() === '135792467811111111111112';
+  }
+
+  /**
+   * True when the user is the anonymous user and custom_behaviour.ANONYMOUS_USER_VISIBILITY_RESTRICTED is false,
+   * i.e. the anonymous user sees the whole model like an admin. Missing setting defaults to restricted (true).
+   */
+  private static isUnrestrictedAnonymousUser(user: any): boolean {
+    const restricted = eda_api_config.custom_behaviour?.ANONYMOUS_USER_VISIBILITY_RESTRICTED !== false;
+    return !restricted && DashboardController.isAnonymousUser(user);
   }
 
 }
