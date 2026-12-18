@@ -1,4 +1,5 @@
 import { HttpException } from '../global/model/index';
+import { RemoteApiDetector } from './remote-api-detector';
 
 /** Models travel with their maps (GeoJSON), which can be large */
 const REQUEST_TIMEOUT_MS = 300000;
@@ -92,15 +93,41 @@ export class RemoteTransferService {
             // Not an EDA API (e.g. the SPA index.html or a proxy 404 page): try the next candidate
             if (!response.isJson) continue;
 
-            if (response.status === 200 && response.body?.token) {
-                return { apiUrl, token: response.body.token, user: response.body.user };
-            }
-            // Never answer 401/403 for remote errors: the client would close the local session
-            const status = response.status === 401 || response.status === 400 ? 400 : 502;
-            throw new HttpException(status, response.body?.message || 'Remote login failed');
+            return RemoteTransferService.handleLoginResponse(apiUrl, response);
+        }
+
+        // Fallback: the API may live under a custom path (e.g. /demoapi). Discover it from the app bundles.
+        const appUrl = candidates[candidates.length - 1].replace(/\/edapi$/i, '');
+        const detectedApiUrl = await RemoteApiDetector.detect(appUrl, RemoteTransferService.isEdaApi);
+        if (detectedApiUrl) {
+            const response = await RemoteTransferService.request('POST', `${detectedApiUrl}/admin/user/login`, undefined, { email, password });
+            if (response.isJson) return RemoteTransferService.handleLoginResponse(detectedApiUrl, response);
         }
 
         throw lastError || new HttpException(502, 'The URL does not point to an Edalitics server');
+    }
+
+    /** Turns the destination login response into the session data, or into a meaningful error. */
+    private static handleLoginResponse(apiUrl: string, response: RemoteResponse): { apiUrl: string; token: string; user: any } {
+        if (response.status === 200 && response.body?.token) {
+            return { apiUrl, token: response.body.token, user: response.body.user };
+        }
+        // Never answer 401/403 for remote errors: the client would close the local session
+        const status = response.status === 401 || response.status === 400 ? 400 : 502;
+        throw new HttpException(status, response.body?.message || 'Remote login failed');
+    }
+
+    /**
+     * Credential-less probe: an Edalitics API answers an empty login request with a JSON error,
+     * while anything else (SPA index.html, web server 404 page...) answers HTML.
+     */
+    private static async isEdaApi(apiUrl: string): Promise<boolean> {
+        try {
+            const response = await RemoteTransferService.request('POST', `${apiUrl}/admin/user/login`, undefined, {});
+            return response.isJson && response.status < 500;
+        } catch {
+            return false;
+        }
     }
 
     /** Validates the API base URL that the client sends back after the login. */

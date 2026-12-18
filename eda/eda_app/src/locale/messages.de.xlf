@@ -7362,8 +7362,8 @@ Un saludo.</source>
         <target>AOC-Datenquelle erfolgreich erstellt</target>
       </trans-unit>
       <trans-unit id="aocSelectedAmbitos" datatype="html">
-        <source>{0} ámbitos seleccionados</source>
-        <target>{0} Bereiche ausgewählt</target>
+        <source>&#123;0&#125; ámbitos seleccionados</source>
+        <target>&#123;0&#125; Bereiche ausgewählt</target>
       </trans-unit>
       <trans-unit id="aocSelectAllAmbitos" datatype="html">
         <source>Todos</source>
@@ -7604,7 +7604,6 @@ Un saludo.</source>
         <source>Versión del informe</source>
         <target>Berichtsversion</target>
       </trans-unit>
-</body>
       <trans-unit id="sendToRemoteTitle" datatype="html">
         <source>Enviar a otro servidor Edalitics</source>
         <target>An einen anderen Edalitics-Server senden</target>

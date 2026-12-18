@@ -9245,8 +9245,8 @@ Salutacions.</target>
         <target>Font de dades AOC creada correctament</target>
       </trans-unit>
       <trans-unit id="aocSelectedAmbitos" datatype="html">
-        <source>{0} ámbitos seleccionados</source>
-        <target>{0} àmbits seleccionats</target>
+        <source>&#123;0&#125; ámbitos seleccionados</source>
+        <target>&#123;0&#125; àmbits seleccionats</target>
       </trans-unit>
       <trans-unit id="aocSelectAllAmbitos" datatype="html">
         <source>Todos</source>
@@ -9553,6 +9553,7 @@ Salutacions.</target>
       <trans-unit id="dashboardVersionViewerTitle">
         <source>Versión del informe</source>
         <target>Versió de l'informe</target>
+      </trans-unit>
       <trans-unit id="sendToRemoteTitle" datatype="html">
         <source>Enviar a otro servidor Edalitics</source>
         <target>Enviar a un altre servidor Edalitics</target>

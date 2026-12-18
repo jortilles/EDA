@@ -9720,8 +9720,8 @@ Pozdrawiam.</target>
         <target>Źródło danych AOC zostało utworzone poprawnie</target>
       </trans-unit>
       <trans-unit id="aocSelectedAmbitos" datatype="html">
-        <source>{0} ámbitos seleccionados</source>
-        <target>Wybrane zakresy: {0}</target>
+        <source>&#123;0&#125; ámbitos seleccionados</source>
+        <target>Wybrane zakresy: &#123;0&#125;</target>
       </trans-unit>
       <trans-unit id="aocSelectAllAmbitos" datatype="html">
         <source>Todos</source>
@@ -10026,6 +10026,7 @@ Pozdrawiam.</target>
       <trans-unit id="dashboardVersionViewerTitle">
         <source>Versión del informe</source>
         <target>Wersja raportu</target>
+      </trans-unit>
       <trans-unit id="sendToRemoteTitle" datatype="html">
         <source>Enviar a otro servidor Edalitics</source>
         <target>Wyślij na inny serwer Edalitics</target>
