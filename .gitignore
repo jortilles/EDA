@@ -52,3 +52,4 @@ eda/testing/playwright-report
 eda/testing/blob-report
 eda/testing/coverage-report
 eda/testing/.tools
+eda/eda_api/config/seed.js
