@@ -1,4 +1,3 @@
-import { UserController } from './../../module/admin/users/user.controller';
 
 import { ManagerConnectionService } from '../../services/connection/manager-connection.service';
 import Dashboard from '../../module/dashboard/model/dashboard.model';
@@ -162,9 +161,7 @@ export class MailingService {
               const subject = await MailingService.resolveMailTemplate(cfg.mailSubject || '', dashboard, mailUser);
               const message = await MailingService.resolveMailTemplate(cfg.mailMessage || '', dashboard, mailUser);
               const aiText = cfg.aiAnalysis ? await MailingService.generateAiAnalysis(dashboard, mailUser) : '';
-              // Minted per-recipient, not once for the whole batch, so it can't go stale mid-batch.
-              const token = await UserController.provideFakeToken();
-              await MailDashboardsController.sendDashboard(dashboardID, mail, transporter, message, token, senderEmail, subject, aiText, mail).catch(errLog(mail));
+              await MailDashboardsController.sendDashboard(dashboardID, mail, transporter, message, senderEmail, subject, aiText, mail).catch(errLog(mail));
             });
 
             // Hand-typed external addresses: rendered as the dashboard owner (same content for all).
@@ -174,8 +171,7 @@ export class MailingService {
               const message = await MailingService.resolveMailTemplate(cfg.mailMessage || '', dashboard, ownerUser);
               const aiText = cfg.aiAnalysis ? await MailingService.generateAiAnalysis(dashboard, ownerUser) : '';
               await MailingService.runBatched(manualMails, async (mail) => {
-                const token = await UserController.provideFakeToken();
-                await MailDashboardsController.sendDashboard(dashboardID, mail, transporter, message, token, senderEmail, subject, aiText, ownerEmail).catch(errLog(mail));
+                await MailDashboardsController.sendDashboard(dashboardID, mail, transporter, message, senderEmail, subject, aiText, ownerEmail).catch(errLog(mail));
               });
             }
             if (updateTimestamp) {
@@ -492,7 +488,6 @@ export class MailingService {
    * if they can't see the dashboard); `externalRecipients` are hand-typed addresses (rendered as
    * `configuredByEmail`, the user who pressed Enviar, so they get exactly what the sender sees). */
   static async sendDashboardNow(dashboardID: string, recipients: string[], externalRecipients: string[], subject: string, message: string, transporter: any, senderEmail: string, aiAnalysis = false, configuredByEmail = '') {
-    const token = await UserController.provideFakeToken();
     const dashboard = await Dashboard.findById(dashboardID);
     const fallbackEmail = configuredByEmail || await MailingService.dashboardOwnerEmail(dashboard);
     console.log(`[sendDashboardNow] informe "${dashboardID}" | usuarios: ${recipients.length} | externos: ${externalRecipients.length} | aiAnalysis: ${aiAnalysis} | render externos como: ${fallbackEmail || '-'}`);
@@ -502,7 +497,7 @@ export class MailingService {
       const resolvedSubject = await MailingService.resolveMailTemplate(subject || '', dashboard, mailUser);
       const resolvedMessage = await MailingService.resolveMailTemplate(message || '', dashboard, mailUser);
       const aiText = aiAnalysis ? await MailingService.generateAiAnalysis(dashboard, mailUser) : '';
-      await MailDashboardsController.sendDashboard(dashboardID, deliverTo, transporter, resolvedMessage, token, senderEmail, resolvedSubject, aiText, renderAs);
+      await MailDashboardsController.sendDashboard(dashboardID, deliverTo, transporter, resolvedMessage, senderEmail, resolvedSubject, aiText, renderAs);
     };
 
     for (const mail of recipients) {
@@ -527,7 +522,7 @@ export class MailingService {
       const aiText = aiAnalysis ? await MailingService.generateAiAnalysis(dashboard, mailUser) : '';
       for (const mail of externalRecipients) {
         try {
-          await MailDashboardsController.sendDashboard(dashboardID, mail, transporter, resolvedMessage, token, senderEmail, resolvedSubject, aiText, renderAs);
+          await MailDashboardsController.sendDashboard(dashboardID, mail, transporter, resolvedMessage, senderEmail, resolvedSubject, aiText, renderAs);
         } catch (err: any) {
           console.error(`[sendDashboardNow] ERROR enviando "${dashboardID}" a ${mail}:`, err?.message || err);
         }

@@ -1,11 +1,11 @@
 import { MailingService } from "../mailingService/mailing.service";
+import { UserController } from "../../module/admin/users/user.controller";
 import { chromium } from 'playwright';
 import PDFDocument = require('pdfkit');
 import sharp = require('sharp');
 import * as fs from 'fs';
 import * as path from 'path';
 
-const serverConfig = require('../../../config/mailing.config');
 
 // A4 dimensions in PDF points (72pt = 1 inch)
 const A4_WIDTH_PT = 595.28;
@@ -18,7 +18,6 @@ export class MailDashboardsController {
     userMail: string,
     transporter: any,
     message: string,
-    token: string,
     senderEmail: string,
     subject: string = '',
     aiText: string = '',
@@ -44,46 +43,14 @@ export class MailDashboardsController {
     }
 
     try {
-      // 1. Obtain a real JWT via fake-login
-      const loginUrl = `${serverConfig.server_apiURL}/admin/user/fake-login/${renderMail}/${token}`;
-      const loginContext = await browser.newContext();
-      const loginPage = await loginContext.newPage();
-
-      let authToken: string | null = null;
-      let authUser: object | null = null;
-      let loginFailureDetail: string | null = null;
-
-      loginPage.on('response', async (response: any) => {
-        if (!response.url().includes('/admin/user/fake-login/')) return;
-        try {
-          const contentType = response.headers()['content-type'] || '';
-          if (!contentType.includes('application/json')) {
-            loginFailureDetail = `status ${response.status()}, content-type: ${contentType}`;
-            return;
-          }
-          const body = await response.json();
-          if (body?.token && body?.user?._id) {
-            authToken = body.token;
-            authUser = body.user;
-          } else {
-            loginFailureDetail = `status ${response.status()}, body: ${JSON.stringify(body)}`;
-          }
-        } catch (err: any) { loginFailureDetail = `error reading response: ${err.message}`; }
-      });
-
-      await loginPage.goto(loginUrl, { waitUntil: 'networkidle' });
-
-      // Grace window: networkidle doesn't guarantee the 'response' handler's async read finished.
-      const loginDeadline = Date.now() + 5000;
-      while (!authToken && !loginFailureDetail && Date.now() < loginDeadline) {
-        await new Promise(r => setTimeout(r, 100));
+      // 1. Build the render identity's session in-process (no HTTP endpoint is involved, so it
+      // cannot be requested from outside the server).
+      const session = await UserController.buildRenderSession(renderMail);
+      if (!session) {
+        throw new Error(`[Dashboard] No se pudo obtener token para ${renderMail} (usuario no encontrado)`);
       }
-
-      await loginContext.close();
-
-      if (!authToken || !authUser) {
-        throw new Error(`[Dashboard] No se pudo obtener token para ${renderMail}${loginFailureDetail ? ` (${loginFailureDetail})` : ''}`);
-      }
+      const authToken = session.token;
+      const authUser = session.user;
       console.log(`[Dashboard] Token obtenido para ${renderMail}`);
 
       // 2. Open dashboard with credentials pre-injected into localStorage

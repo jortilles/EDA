@@ -1,8 +1,7 @@
 
 import * as  express from 'express';
 import { authGuard } from '../../../guards/auth-guard';
-import { adminGuard, roleGuard } from '../../../guards/role-guard';
-import {originGuard} from '../../../guards/origin-guard';
+import { adminGuard } from '../../../guards/role-guard';
 import { UserController } from './user.controller';
 const router = express.Router();
 
@@ -33,7 +32,8 @@ const router = express.Router();
  *       - User Routes
  */
 router.post('/login', UserController.login);
-router.get('/fake-login/:usermail/:token', originGuard, UserController.provideToken );
+// Note: there is intentionally no "fake-login" route. Mailing PDF renders obtain the
+// recipient's session in-process via UserController.buildRenderSession.
 
 
 
@@ -167,12 +167,15 @@ router.post('', authGuard, adminGuard, UserController.create);
  *     responses:
  *       200:
  *         description: Returns true, the process of returning the user has been successful.
+ *       403:
+ *         description: Admin role required.
  *       500:
  *         description: Can not find the user or role.
  *     tags:
  *       - User Routes
  */
-router.get('/:id', authGuard,  roleGuard,  UserController.getUser);
+// Admins only: returns any user's profile and groups
+router.get('/:id', authGuard, adminGuard, UserController.getUser);
 
 /**
  * @openapi
@@ -214,12 +217,17 @@ router.get('/:id', authGuard,  roleGuard,  UserController.getUser);
  *     responses:
  *       200:
  *         description: Returns true and saves the user.
+ *       400:
+ *         description: Invalid name, email or password.
+ *       403:
+ *         description: The id is not the authenticated user's own id, or it is the anonymous user. Roles are ignored here.
  *       500:
  *         description: Can not find the user/role.
  *     tags:
  *       - User Routes
  */
-router.put('/me/:id', authGuard, UserController.update);
+// Own profile only (checked in the controller); roles in the body are ignored
+router.put('/me/:id', authGuard, UserController.updateMe);
 
 // Role Guard
 /**
@@ -262,12 +270,17 @@ router.put('/me/:id', authGuard, UserController.update);
  *     responses:
  *       200:
  *         description: Returns true and saves the user.
+ *       400:
+ *         description: Invalid name, email, password or roles.
+ *       403:
+ *         description: Admin role required.
  *       500:
  *         description: Can not find the user/role.
  *     tags:
  *       - User Routes
  */
-router.put('/management/:id', authGuard, roleGuard, UserController.update);
+// Admins only: this endpoint can change any user's password and groups
+router.put('/management/:id', authGuard, adminGuard, UserController.manageUpdate);
 
 /**
  * @openapi
@@ -284,12 +297,15 @@ router.put('/management/:id', authGuard, roleGuard, UserController.update);
  *         description: Returns true, meaning the successful deletion of the user
  *       400:
  *         description: The user was not found in the deleting process
+ *       403:
+ *         description: Admin role required.
  *       500:
  *         description: Can't delete this user
  *     tags:
  *       - User Routes
  */
-router.delete('/:id', authGuard, roleGuard, UserController.delete);
+// Admins only: datasource creators must not be able to delete users (admins included)
+router.delete('/:id', authGuard, adminGuard, UserController.delete);
 
 
 export default router;

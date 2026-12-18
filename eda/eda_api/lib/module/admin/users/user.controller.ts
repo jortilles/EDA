@@ -347,67 +347,104 @@ export class UserController {
         }
     };
 
-    static async update(req: Request, res: Response, next: NextFunction) {
+    /**
+     * PUT /admin/user/me/:id — a user updates their own profile.
+     * Only name, email and password can change: roles/groups sent in the body are ignored,
+     * otherwise any user could add themselves to the admin group.
+     */
+    static async updateMe(req: Request, res: Response, next: NextFunction) {
         try {
-            const body = req.body;
-
-            // Buscar el usuario
-            const user = await User.findById(req.params.id);
-
-            if (!user) {
-                return next(new HttpException(400, `User with this id not found`));
+            if (String(req.params.id) !== String(req.user?._id)) {
+                return next(new HttpException(403, 'You can only update your own profile'));
             }
-
-            // Capturamos valores previos para auditar cambios sensibles
-            const previousEmail = user.email;
-            const previousName = user.name;
-            const previousRoles = ((user.role || []) as any[]).map(role => String(role)).filter(r => r).sort();
-            const isPasswordUpdated = !!(body.password && body.password !== '');
-
-            // Actualizar campos
-            user.name = body.name;
-            user.email = body.email;
-            user.role = body.role;
-
-            // Actualizar password si existe
-            if (body.password && body.password !== '') {
-                user.password = bcrypt.hashSync(body.password, 10);
+            // The anonymous user is shared by every public report: nobody may change its credentials
+            if (String(req.user._id) === ANONYMOUS_USER_ID) {
+                return next(new HttpException(403, 'The anonymous user cannot be modified'));
             }
-
-            // Guardar cambios
-            const userSaved = await user.save();
-
-            // Eliminar el usuario de todos los grupos
-            await Group.updateMany(
-                {},
-                { $pull: { users: req.params.id } }
-            );
-
-            // Agregar el usuario a los grupos seleccionados
-            await Group.updateMany(
-                { _id: { $in: body.role } },
-                { $push: { users: req.params.id } }
-            );
-
-            // No devolver el password real
-            userSaved.password = ':)';
-
-            const currentRoles = body.role !== undefined
-                ? ((body.role || []) as any[]).map(role => role && role._id ? String(role._id) : String(role)).filter(r => r).sort()
-                : previousRoles;
-            insertServerLog(req, 'info', 'UserUpdated', req.user.name.toString(), buildUserLogType(userSaved?._id, userSaved?.email, userSaved?.name, `updated_from:${previousEmail}`));
-            if (!areStringArraysEqual(previousRoles, currentRoles)) {
-                insertServerLog(req, 'info', 'UserRolesChanged', req.user.name.toString(), buildUserLogType(userSaved?._id, userSaved?.email, userSaved?.name, `roles:${previousRoles.length}->${currentRoles.length}`));
-            }
-            if (isPasswordUpdated) {
-                insertServerLog(req, 'info', 'UserPasswordChanged', req.user.name.toString(), buildUserLogType(userSaved?._id, userSaved?.email, userSaved?.name, `password_changed_for:${previousName}`));
-            }
-
-            return res.status(200).json({ ok: true, user: userSaved });
-
+            return await UserController.applyUserUpdate(req, res, next, false);
         } catch (err) {
             return next(new HttpException(500, 'Error updating user'));
         }
+    }
+
+    /**
+     * PUT /admin/user/management/:id — an admin updates any user, including their groups.
+     * Protected by adminGuard in the router.
+     */
+    static async manageUpdate(req: Request, res: Response, next: NextFunction) {
+        try {
+            return await UserController.applyUserUpdate(req, res, next, true);
+        } catch (err) {
+            return next(new HttpException(500, 'Error updating user'));
+        }
+    }
+
+    /**
+     * Shared update logic. Role/group changes are applied only when allowRoleChange is true.
+     */
+    private static async applyUserUpdate(req: Request, res: Response, next: NextFunction, allowRoleChange: boolean) {
+        const body = req.body || {};
+
+        // Validate input types before touching the database
+        if (typeof body.name !== 'string' || body.name.trim() === '' || body.name.length > 200) {
+            return next(new HttpException(400, 'Invalid user name'));
+        }
+        if (typeof body.email !== 'string' || !USER_EMAIL_REGEX.test(body.email.trim()) || body.email.length > 320) {
+            return next(new HttpException(400, 'Invalid email'));
+        }
+        const hasPassword = body.password !== undefined && body.password !== null && body.password !== '';
+        if (hasPassword && (typeof body.password !== 'string' || body.password.length > 200)) {
+            return next(new HttpException(400, 'Invalid password'));
+        }
+
+        let newRoles: string[] | undefined;
+        if (allowRoleChange && body.role !== undefined) {
+            newRoles = normalizeRoleIds(body.role);
+            if (newRoles === null) {
+                return next(new HttpException(400, 'Invalid roles'));
+            }
+        }
+
+        const user = await User.findById(req.params.id);
+        if (!user) {
+            return next(new HttpException(400, `User with this id not found`));
+        }
+
+        // Capture previous values to audit sensitive changes
+        const previousEmail = user.email;
+        const previousName = user.name;
+        const previousRoles = ((user.role || []) as any[]).map(role => String(role)).filter(r => r).sort();
+
+        user.name = body.name.trim();
+        user.email = body.email.trim();
+        if (newRoles !== undefined) {
+            user.role = newRoles as any;
+        }
+        if (hasPassword) {
+            user.password = bcrypt.hashSync(body.password, 10);
+        }
+
+        const userSaved = await user.save();
+
+        if (newRoles !== undefined) {
+            // Sync group membership with the new roles
+            await Group.updateMany({}, { $pull: { users: user._id } });
+            await Group.updateMany({ _id: { $in: newRoles } }, { $push: { users: user._id } });
+        }
+
+        // Never return the real password hash
+        userSaved.password = ':)';
+
+        const currentRoles = newRoles !== undefined ? [...newRoles].sort() : previousRoles;
+        insertServerLog(req, 'info', 'UserUpdated', req.user.name.toString(), buildUserLogType(userSaved?._id, userSaved?.email, userSaved?.name, `updated_from:${previousEmail}`));
+        if (!areStringArraysEqual(previousRoles, currentRoles)) {
+            insertServerLog(req, 'info', 'UserRolesChanged', req.user.name.toString(), buildUserLogType(userSaved?._id, userSaved?.email, userSaved?.name, `roles:${previousRoles.length}->${currentRoles.length}`));
+        }
+        if (hasPassword) {
+            insertServerLog(req, 'info', 'UserPasswordChanged', req.user.name.toString(), buildUserLogType(userSaved?._id, userSaved?.email, userSaved?.name, `password_changed_for:${previousName}`));
+        }
+
+        return res.status(200).json({ ok: true, user: userSaved });
     }
 
 
@@ -423,47 +460,41 @@ export class UserController {
 
             insertServerLog(req, 'info', 'UserDeleted', req.user.name.toString(), buildUserLogType(userRemoved?._id, userRemoved?.email, userRemoved?.name, `deleted--id:${userRemoved?._id}`));
 
+            // Never return the password hash of the deleted user
+            userRemoved.password = ':)';
             return res.status(200).json({ ok: true, user: userRemoved });
         } catch (err) {
             return next(new HttpException(500, 'Error removing an user'));
         }
     }
 
-    static async provideToken(req: Request, res: Response, next: NextFunction) {
-        try {
-            // Buscar el usuario
-            const userDoc = await User.findOne(
-                { email: req.params.usermail },
-                'name email img role google'
-            );
+    /**
+     * Server-side only: builds a session (JWT + user) for the user with the given email, so the
+     * headless browser that renders mailing PDFs sees the dashboard with that user's permissions.
+     *
+     * SECURITY: it issues a token without a password. It must never be exposed through an HTTP
+     * route (it replaced the former /admin/user/fake-login endpoint, which could be abused to
+     * impersonate any user). Callers must decide the identity themselves.
+     *
+     * @returns the session, or null when no user has that email
+     */
+    static async buildRenderSession(email: string): Promise<{ token: string, user: any } | null> {
+        if (typeof email !== 'string' || email.trim() === '') return null;
 
-            if (!userDoc) {
-                return next(new HttpException(404, `User with this email not found`));
-            }
+        const userDoc = await User.findOne({ email }, 'name email img role google');
+        if (!userDoc) return null;
 
-            // fake-login sólo lo usa el render del PDF de mailing: el destinatario debe ver el
-            // informe con los mismos permisos de grupo que tendría al hacer login. User.role puede
-            // estar desactualizado, así que añadimos todo grupo cuya lista `users` lo contenga.
-            const memberGroups = await Group.find({ users: userDoc._id }, '_id');
-            const roleIds = new Set<string>((userDoc.role || []).map((r: any) => String(r)));
-            memberGroups.forEach(g => roleIds.add(String(g._id)));
-            const user = { ...userDoc.toObject(), role: Array.from(roleIds) };
+        // The recipient must see the report with the same group permissions they would get at
+        // login. User.role can be stale, so add every group whose `users` list contains them.
+        const memberGroups = await Group.find({ users: userDoc._id }, '_id');
+        const roleIds = new Set<string>((userDoc.role || []).map((r: any) => String(r)));
+        memberGroups.forEach(g => roleIds.add(String(g._id)));
+        // JSON round-trip: same plain shape (ObjectIds as strings) the frontend gets from /login
+        const user = JSON.parse(JSON.stringify({ ...userDoc.toObject(), role: Array.from(roleIds) }));
 
-            // Crear token JWT
-            const token = jwt.sign({ user }, SEED, { expiresIn: 3600 }); // 1 hora
-
-            return res.status(200).json({ user, token, id: user._id });
-
-        } catch (err) {
-            return next(new HttpException(500, 'Error generating token'));
-        }
-    }
-
-
-    static async provideFakeToken(){
-        // 1800s = 30 min (expiresIn is seconds, not minutes) — a Playwright render can take minutes.
-        let token = await jwt.sign({ name:'fakeuser' }, SEED, { expiresIn: 1800 });
-        return token;
+        // 1 hour: a Playwright render can take several minutes
+        const token = jwt.sign({ user }, SEED, { expiresIn: 3600 });
+        return { token, user };
     }
 
 }
@@ -476,6 +507,25 @@ function buildUserLogType(targetUserId: any, targetUserEmail: any, targetUserNam
     if (!extra) return `${safeId}--${safeEmail}--${safeName}`;
     const safeExtra = extra.toString().replace(/\|,\|/g, ' ');
     return `${safeId}--${safeEmail}--${safeName}--${safeExtra}`;
+}
+
+// Fixed id of the shared anonymous user used by public reports
+const ANONYMOUS_USER_ID = '135792467811111111111112';
+
+const USER_EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const OBJECT_ID_REGEX = /^[a-f0-9]{24}$/i;
+
+// Normalize roles sent by the UI (group ids or group objects) to an array of ObjectId strings.
+// Returns null when the value is not an array or contains anything that is not a valid id.
+function normalizeRoleIds(roles: any): string[] | null {
+    if (!Array.isArray(roles)) return null;
+    const ids: string[] = [];
+    for (const role of roles) {
+        const id = role && typeof role === 'object' ? role._id : role;
+        if (typeof id !== 'string' || !OBJECT_ID_REGEX.test(id)) return null;
+        if (!ids.includes(id)) ids.push(id);
+    }
+    return ids;
 }
 
 // Compare two string arrays regardless of order
