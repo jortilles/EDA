@@ -5,6 +5,8 @@ import { PromptService } from "../../services/prompt/prompt-assistant.service";
 import { AIProviderFactory } from "../../services/prompt/providers/ai-provider.factory";
 import { NormalizedMessage } from "../../services/prompt/providers/ai-provider.interface";
 import { generateDashboard } from "./ai-generate-dashboard.service";
+import { validateAiConfig } from "./ai-config.validator";
+import { insertServerLog } from "../../services/server-log/server-log.service";
 import * as fs from 'fs';
 import * as path from 'path';
 
@@ -177,31 +179,47 @@ export class AiController {
 
     static async aIsaveConfig(req: Request, res: Response, next: NextFunction) {
         try {
-            const { PROVIDER, BASE_URL, API_KEY, AWS_ACCESS_KEY, AWS_SECRET_KEY, AWS_REGION, MODEL, CONTEXT, AVAILABLE, LIMIT, MAX_TOKENS, EDA_APP_URL, MCP_URL, MCP_EMAIL, MCP_PASSWORD } = req.body;
-            const configPath = path.resolve(__dirname, '../../../config/ai.config.js');
             const currentConfig = getAiConfig();
-            const finalApiKey = (API_KEY !== undefined && API_KEY !== null) ? API_KEY : currentConfig.API_KEY;
-            const finalProvider = PROVIDER ?? currentConfig.PROVIDER;
-            const finalBaseUrl = BASE_URL ?? currentConfig.BASE_URL ?? '';
-            const finalAwsAccessKey = AWS_ACCESS_KEY ?? currentConfig.AWS_ACCESS_KEY ?? '';
-            const finalAwsSecretKey = (AWS_SECRET_KEY !== undefined && AWS_SECRET_KEY !== null) ? AWS_SECRET_KEY : currentConfig.AWS_SECRET_KEY ?? '';
-            const finalAwsRegion = AWS_REGION ?? currentConfig.AWS_REGION ?? '';
-            const finalModel = MODEL ?? currentConfig.MODEL ?? '';
-            const finalAvailable = AVAILABLE ?? currentConfig.AVAILABLE ?? false;
-            const finalLimit = LIMIT ?? currentConfig.LIMIT ?? 4000;
-            const finalMaxTokens = MAX_TOKENS ?? currentConfig.MAX_TOKENS ?? 1000;
-            const finalEdaAppUrl = EDA_APP_URL ?? currentConfig.EDA_APP_URL ?? '';
-            const finalMcpUrl = MCP_URL ?? currentConfig.MCP_URL ?? '';
-            const finalMcpEmail = MCP_EMAIL ?? currentConfig.MCP_EMAIL ?? '';
-            const finalMcpPassword = MCP_PASSWORD ?? currentConfig.MCP_PASSWORD ?? '';
-            const safeContext = (CONTEXT ?? currentConfig.CONTEXT ?? '').replace(/\\/g, '\\\\').replace(/`/g, '\\`').replace(/\$\{/g, '\\${');
-            const content = `module.exports = { \n    PROVIDER: '${finalProvider}',\n    BASE_URL: '${finalBaseUrl}',\n    API_KEY: '${finalApiKey}',\n    AWS_ACCESS_KEY: '${finalAwsAccessKey}',\n    AWS_SECRET_KEY: '${finalAwsSecretKey}',\n    AWS_REGION: '${finalAwsRegion}',\n    MODEL: '${finalModel}',\n    CONTEXT: \`${safeContext}\`,\n    AVAILABLE: ${finalAvailable},\n    LIMIT: ${finalLimit},\n    MAX_LIMIT: ${currentConfig.MAX_LIMIT},\n    MAX_TOKENS: ${finalMaxTokens},\n    EDA_APP_URL: '${finalEdaAppUrl}',\n    MCP_URL: '${finalMcpUrl}',\n    MCP_EMAIL: '${finalMcpEmail}',\n    MCP_PASSWORD: '${finalMcpPassword}',\n};\n`;
-            fs.writeFile(configPath, content, 'utf8', (err) => {
-                if (err) return next(new HttpException(500, 'Error saving the AI configuration'));
-                return res.status(200).json({ ok: true });
-            });
+            const validation = validateAiConfig(req.body, currentConfig);
+            if (!validation.valid) {
+                return next(new HttpException(400, `Invalid AI configuration: ${validation.errors.join('; ')}`));
+            }
+            const sent = validation.values;
+            // Omitted fields keep the stored value (e.g. secrets the UI does not send back)
+            const pick = (field: string, fallback: any) => sent[field] !== undefined ? sent[field] : (currentConfig[field] ?? fallback);
+
+            const newConfig = {
+                PROVIDER: pick('PROVIDER', ''),
+                BASE_URL: pick('BASE_URL', ''),
+                API_KEY: pick('API_KEY', ''),
+                AWS_ACCESS_KEY: pick('AWS_ACCESS_KEY', ''),
+                AWS_SECRET_KEY: pick('AWS_SECRET_KEY', ''),
+                AWS_REGION: pick('AWS_REGION', ''),
+                MODEL: pick('MODEL', ''),
+                CONTEXT: pick('CONTEXT', ''),
+                AVAILABLE: pick('AVAILABLE', false),
+                LIMIT: pick('LIMIT', 4000),
+                MAX_LIMIT: currentConfig.MAX_LIMIT,
+                MAX_TOKENS: pick('MAX_TOKENS', 1000),
+                EDA_APP_URL: pick('EDA_APP_URL', ''),
+                MCP_URL: pick('MCP_URL', ''),
+                MCP_EMAIL: pick('MCP_EMAIL', ''),
+                MCP_PASSWORD: pick('MCP_PASSWORD', ''),
+            };
+
+            // Never build JS source by string interpolation: JSON.stringify emits plain
+            // literals only, so no value can break out of its string and inject code.
+            const content = `module.exports = ${JSON.stringify(newConfig, null, 4)};\n`;
+            const configPath = path.resolve(__dirname, '../../../config/ai.config.js');
+            // Atomic write: a crash mid-write must not leave a truncated config that breaks require()
+            const tmpPath = `${configPath}.${process.pid}.tmp`;
+            await fs.promises.writeFile(tmpPath, content, { encoding: 'utf8', mode: 0o600 });
+            await fs.promises.rename(tmpPath, configPath);
+
+            insertServerLog(req, 'info', 'AiConfigUpdated', req.user.name.toString(), `fields:${Object.keys(sent).join(',')}`);
+            return res.status(200).json({ ok: true });
         } catch (err) {
-            next(new HttpException(400, 'Error saving the AI configuration'));
+            next(new HttpException(500, 'Error saving the AI configuration'));
         }
     }
 

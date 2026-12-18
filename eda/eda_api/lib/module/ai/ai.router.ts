@@ -1,6 +1,6 @@
 import * as express from 'express';
 import { authGuard } from '../../guards/auth-guard';
-import { roleGuard } from '../../guards/role-guard';
+import { adminGuard } from '../../guards/role-guard';
 import { AiController } from './ai.controller';
 
 const router = express.Router();
@@ -123,7 +123,8 @@ router.post('/suggestions', authGuard, AiController.aiSuggestions);
  *     tags:
  *       - AI Assistant Routes
  */
-router.get('/config', authGuard, roleGuard, AiController.aIgetConfig);
+// Admins only: the response holds API keys and the MCP service password
+router.get('/config', authGuard, adminGuard, AiController.aIgetConfig);
 
 /**
  * @openapi
@@ -149,14 +150,19 @@ router.get('/config', authGuard, roleGuard, AiController.aIgetConfig);
  *     responses:
  *       200:
  *         description: Configuration saved successfully.
+ *       400:
+ *         description: Invalid configuration values (the error lists each invalid field).
  *       401:
  *         description: Unauthorized - authentication required.
+ *       403:
+ *         description: Forbidden - admin role required.
  *       500:
  *         description: Server error saving configuration.
  *     tags:
  *       - AI Assistant Routes
  */
-router.post('/config', authGuard, AiController.aIsaveConfig);
+// Admins only: the stored values are loaded by require() and drive outbound AI calls
+router.post('/config', authGuard, adminGuard, AiController.aIsaveConfig);
 
 /**
  * @openapi

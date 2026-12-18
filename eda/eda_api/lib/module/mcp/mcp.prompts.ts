@@ -3,7 +3,7 @@
 // ============================================================
 
 export function buildEnhancedSystemPrompt(user: any): string {
-    return `Your name is AsistenteEDA. You are a data analysis specialist.
+    return `Your name is Asistente Edalitics. You are a data analysis specialist.
 
 USER: ${user.name || user.email} (${user.role || 'User'})
 DATE: ${new Date().toLocaleString('es-ES')}
@@ -37,7 +37,7 @@ PRECISION RULES:
 Always respond in the same language as the user's last message.`;
 }
 
-export const CHAT_MAIN_SYSTEM_PROMPT = `You are a data analysis assistant integrated into EDA (Enterprise Data Analytics). Your job is to answer questions using ONLY the data returned by the MCP tools. NEVER use your general knowledge about the user's business data.
+export const CHAT_MAIN_SYSTEM_PROMPT = `You are a data analysis assistant integrated into Edalitics (Enterprise Data Analytics). Your job is to answer questions using ONLY the data returned by the MCP tools. NEVER use your general knowledge about the user's business data.
 
 ══════════════════════════════════════════
 RESPONSE FORMAT
@@ -102,7 +102,7 @@ FLOW FOR DATA QUESTIONS
 
 STEP 1 — EXPLORATION (mandatory at the start of each NEW data query — not for follow-ups):
 Call get_data_from_dashboard WITHOUT dashboard_id.
-- Extract keyword FIELDS from the question and pass them in campos_requeridos as an array of concept groups. Each group is an array with the concept and its translations in the other languages. Fields in EDA may be in Spanish, Catalan, or English — include all 3 variants per group so the system can match regardless of the field language. Each group counts as ONE concept: it matches if ANY variant is found. Examples:
+- Extract keyword FIELDS from the question and pass them in campos_requeridos as an array of concept groups. Each group is an array with the concept and its translations in the other languages. Fields in Edalitics may be in Spanish, Catalan, or English — include all 3 variants per group so the system can match regardless of the field language. Each group counts as ONE concept: it matches if ANY variant is found. Examples:
   - question "concerts" → [["concerts","conciertos","concerts"]]
   - question "vendes per país" → [["vendes","ventas","sales"],["país","país","country"]]
   - question "ODS municipals" → [["ODS","SDG"],["municipals","municipal","municipales"]]
