@@ -7256,7 +7256,7 @@ Que suis-je en train de voir ?
         <target>Sélectionner les colonnes...</target>
       </trans-unit><trans-unit id="hidePaginator" datatype="html">
   <source>Ocultar paginador</source>
-  <target>Masquer le paginateur</target>
+  <target>Masquer la pagination</target>
 </trans-unit>
       <trans-unit id="groupedSubtotalsTitle">
         <source>Subtotales de grupo</source>
@@ -8080,19 +8080,19 @@ Cordialement.</target>
       </trans-unit>
 <trans-unit id="dashboardExportPdfError" datatype="html">
   <source>No se ha podido generar el PDF del informe. Inténtalo de nuevo.</source>
-  <target>Impossible de générer le PDF du rapport. Réessayez.</target>
+  <target>Impossible de générer le PDF du rapport. Veuillez réessayer.</target>
 </trans-unit>
 <trans-unit id="dashboardExportImageError" datatype="html">
   <source>No se ha podido generar la imagen del informe. Inténtalo de nuevo.</source>
-  <target>Impossible de générer l'image du rapport. Réessayez.</target>
+  <target>Impossible de générer l'image du rapport. Veuillez réessayer.</target>
 </trans-unit>
 <trans-unit id="dashboardExportExcelError" datatype="html">
   <source>No se ha podido generar el Excel del informe. Inténtalo de nuevo.</source>
-  <target>Impossible de générer l'Excel du rapport. Réessayez.</target>
+  <target>Impossible de générer le fichier Excel du rapport. Veuillez réessayer.</target>
 </trans-unit>
 <trans-unit id="dashboardExportWordError" datatype="html">
   <source>No se ha podido generar el Word del informe. Inténtalo de nuevo.</source>
-  <target>Impossible de générer le Word du rapport. Réessayez.</target>
+  <target>Impossible de générer le document Word du rapport. Veuillez réessayer.</target>
 </trans-unit>
 <trans-unit id="SaveWarningTittle">
 <source>Solo puedes guardar cuando todos los paneles están configurados</source>
@@ -8881,10 +8881,6 @@ Cordialement.</target>
         <source>Opciones del panel</source>
         <target>Options du panneau</target>
       </trans-unit>
-<trans-unit id="foldersMergedText">
-  <source>se ha fusionado con</source>
-  <target>a été fusionné avec</target>
-</trans-unit>
 <trans-unit id="dsMapDeleteRelationHint" datatype="html">
   <source>Selecciona la relación y pulsa Supr para eliminarla</source>
   <target>Sélectionnez la relation et appuyez sur Suppr pour la supprimer</target>
@@ -9383,50 +9379,6 @@ Cordialement.</target>
 <trans-unit id="mondrianImportError">
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>Une erreur s’est produite lors de l’importation du schéma Mondrian</target>
-</trans-unit>
-<trans-unit id="hidePaginator">
-  <source>Ocultar paginador</source>
-  <target>Masquer la pagination</target>
-</trans-unit>
-<trans-unit id="dashboardExportPdfError">
-  <source>No se ha podido generar el PDF del informe. Inténtalo de nuevo.</source>
-  <target>Impossible de générer le PDF du rapport. Veuillez réessayer.</target>
-</trans-unit>
-<trans-unit id="dashboardExportImageError">
-  <source>No se ha podido generar la imagen del informe. Inténtalo de nuevo.</source>
-  <target>Impossible de générer l'image du rapport. Veuillez réessayer.</target>
-</trans-unit>
-<trans-unit id="dashboardExportExcelError">
-  <source>No se ha podido generar el Excel del informe. Inténtalo de nuevo.</source>
-  <target>Impossible de générer le fichier Excel du rapport. Veuillez réessayer.</target>
-</trans-unit>
-<trans-unit id="dashboardExportWordError">
-  <source>No se ha podido generar el Word del informe. Inténtalo de nuevo.</source>
-  <target>Impossible de générer le document Word du rapport. Veuillez réessayer.</target>
-</trans-unit>
-<trans-unit id="dsGroupSql">
-  <source>Bases de datos SQL</source>
-  <target>Bases de données SQL</target>
-</trans-unit>
-<trans-unit id="dsGroupFiles">
-  <source>Archivos</source>
-  <target>Fichiers</target>
-</trans-unit>
-<trans-unit id="dsGroupWeb">
-  <source>Servicios web</source>
-  <target>Services web</target>
-</trans-unit>
-<trans-unit id="dsGroupConnectors">
-  <source>Conectores</source>
-  <target>Connecteurs</target>
-</trans-unit>
-<trans-unit id="groupFilterLabel">
-  <source>Grupo</source>
-  <target>Groupe</target>
-</trans-unit>
-<trans-unit id="groupFilterPlaceholder">
-  <source>Selecciona grupos...</source>
-  <target>Sélectionnez des groupes...</target>
 </trans-unit>
 
       <trans-unit id="LogsAction">
