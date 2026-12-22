@@ -70,7 +70,6 @@
         "playwright": "^1.59.1",
         "ps-node-promise-es6": "0.0.1",
         "pug": "^3.0.2",
-        "puppeteer": "^24.31.0",
         "qs": "^6.11.0",
         "readable-stream": "^3.6.0",
         "sharp": "^0.34.5",

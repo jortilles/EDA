@@ -44,6 +44,10 @@ RUN npm install -g pm2 nodemon http-server
 
 
 COPY /eda /eda
+
+# Headless Chromium used by the API to render dashboards as PDF for scheduled emails
+RUN cd /eda/eda_api && npx playwright install chromium --with-deps --only-shell
+
 RUN chmod u+x /eda/docker_run.sh
 
 # entrypoint
