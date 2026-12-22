@@ -14,6 +14,7 @@ import { insertServerLog } from '../../services/server-log/server-log.service'
 import { recordVersion, listVersions, getVersionById } from '../../services/dashboard-version-log/dashboard-version-log.service'
 import mongoose, { QueryOptions } from 'mongoose'
 import ServerLogService from '../../services/server-log/server-log.service'
+import { ImportConflictService } from '../../services/object-transfer/import-conflict.service'
 import { DateUtil } from '../../utils/date.util'
 import { QueryModeUtil } from '../../utils/query-mode.util'
 import { SqlGuardUtil } from '../../utils/sql-guard.util'
@@ -839,9 +840,26 @@ export class DashboardController {
         return next(new HttpException(400, 'Dashboard config is required'));
       }
       // Files exported by Mongo tools may contain { $oid }; files without _id get a new one
-      const id = (typeof body._id === 'object' ? body._id?.$oid : body._id) || String(new mongoose.Types.ObjectId());
+      let id = (typeof body._id === 'object' ? body._id?.$oid : body._id) || String(new mongoose.Types.ObjectId());
       if (!mongoose.Types.ObjectId.isValid(id)) {
         return next(new HttpException(400, 'Invalid dashboard _id'));
+      }
+
+      // Same id or same title as an existing dashboard: ask, overwrite it or create a renamed copy
+      const action = ImportConflictService.parseAction(req.qs.onConflict);
+      if (action === 'rename') {
+        const newName = String(req.qs.name || '').trim();
+        if (!newName) return next(new HttpException(400, 'The new name of the dashboard is required'));
+        body.config.title = newName;
+        id = String(new mongoose.Types.ObjectId());
+      }
+      if (action) {
+        const existing = (action !== 'rename' ? await Dashboard.findById(id) : null)
+          || await ImportConflictService.findDashboardByName(body.config.title);
+        if (existing && action !== 'overwrite') {
+          return ImportConflictService.sendConflict(res, { _id: String(existing._id), name: existing.config?.title });
+        }
+        if (existing) id = String(existing._id);
       }
 
       const { group, ownerId, report } = await ObjectTransferService.resolveDashboardReferences(body);

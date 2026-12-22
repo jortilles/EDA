@@ -13,6 +13,8 @@ import { MondrianImportComponent } from '../../../plugins/mondrian-import/mondri
 import { RemoteTransferType } from '@eda/services/api/remote-transfer.service';
 import { RemoteSendDialogComponent } from './remote-send-dialog/remote-send-dialog.component';
 import { describeTransferReport } from './transfer-report';
+import { ImportConflictDialogComponent } from '@eda/shared/components/eda-dialogs/import-conflict-dialog/import-conflict-dialog.component';
+import { ImportConflictDecision, ImportConflictType, runImportWithConflicts } from '@eda/services/api/import-conflict';
 
 /** A model importer contributed by a plugin, shown as a collapsible panel on this page. */
 interface ImportPlugin {
@@ -27,7 +29,7 @@ interface ImportPlugin {
   selector: 'app-model-import-export',
   templateUrl: './model-import-export.page.html',
   standalone: true,
-  imports: [FormsModule, DropdownModule, IconComponent, NgComponentOutlet, RemoteSendDialogComponent],
+  imports: [FormsModule, DropdownModule, IconComponent, NgComponentOutlet, RemoteSendDialogComponent, ImportConflictDialogComponent],
   styleUrls: ['./model-import-export.page.css'],
   encapsulation: ViewEncapsulation.None
 })
@@ -64,6 +66,8 @@ export class ModelImportExportPage implements OnInit {
   isDraggingModel = signal<boolean>(false);
   // Object being sent to another Edalitics instance (null = send dialog closed)
   remoteSend = signal<{ type: RemoteTransferType; id: string; name: string } | null>(null);
+  // Name conflict of an import waiting for the user's decision (null = dialog closed)
+  importConflict = signal<{ type: ImportConflictType; name: string; resolve: (d: ImportConflictDecision | null) => void } | null>(null);
 
   private globalDSRoute = '/datasource';
   public downloadJsonDashboardHref: any;
@@ -315,17 +319,23 @@ handleModelImport() {
         });
       });
 
-      // Import keeping the _id; users and groups are matched by email / name in this instance
-      this.dataSourceService.importDataSource(json).subscribe({
-        next: (res: any) => {
-          this.alertService.addSuccess($localize`:@@modelImportedSuccessfully:Modelo importado correctamente`);
-          if (res?.passwordRequired) {
-            this.alertService.addWarning($localize`:@@importSetPasswordReminder:Es un modelo nuevo: la contraseña no se importa, establece la contraseña de la conexión del modelo.`);
-          }
-          this.showTransferReport('datasource', res);
-        },
-        error: () => this.alertService.addError($localize`:@@errorImportModel:Ha ocurrido un error al importar el modelo`)
-      });
+      // Import keeping the _id; users and groups are matched by email / name in this instance.
+      // A model with the same id or name is only overwritten (or the import renamed) when the user decides it
+      runImportWithConflicts(
+        decision => lastValueFrom(this.dataSourceService.importDataSource(json, decision)),
+        conflict => this.askImportConflict('datasource', conflict.name)
+      ).then((res: any) => {
+        if (!res) {
+          this.alertService.addInfo($localize`:@@importCancelled:Importación cancelada`);
+          return;
+        }
+        this.alertService.addSuccess($localize`:@@modelImportedSuccessfully:Modelo importado correctamente`);
+        if (res?.passwordRequired) {
+          this.alertService.addWarning($localize`:@@importSetPasswordReminder:Es un modelo nuevo: la contraseña no se importa, establece la contraseña de la conexión del modelo.`);
+        }
+        this.showTransferReport('datasource', res);
+        this.loadData();
+      }).catch(() => this.alertService.addError($localize`:@@errorImportModel:Ha ocurrido un error al importar el modelo`));
     } catch {
       this.alertService.addError($localize`:@@noCorrectJsonFormat:El archivo no tiene un formato JSON válido`);
     }
@@ -353,23 +363,29 @@ handleDashboardImport() {
       // Save the imported dashboard in memory
       this.dashboardFile.set(importedDashboard);
 
-      // Import keeping the _id; groups are matched by name and the owner by email in this instance
-      this.dashboardService.importDashboard(importedDashboard).subscribe(
-        (res: any) => {
-          if (res?.created) {
-            this.alertService.addSuccess($localize`:@@dashboardCreatedSuccessfully:Dashboard creado correctamente`);
-          } else {
-            this.alertService.addSuccess($localize`:@@dashboardUpdatedSuccessfully:Dashboard actualizado correctamente`);
-          }
-          if (res?.dataSourceMissing) {
-            this.alertService.addWarning($localize`:@@importDataSourceMissing:El modelo de datos de este dashboard no existe. Importa también el modelo de datos.`);
-          }
-          this.showTransferReport('dashboard', res);
-        },
-        err => {
-          this.alertService.addError($localize`:@@notPossibleImportDashboard:No se pudo importar el dashboard:` + ' ' + (err?.text || ''))
+      // Import keeping the _id; groups are matched by name and the owner by email in this instance.
+      // A dashboard with the same id or title is only overwritten (or the import renamed) when the user decides it
+      runImportWithConflicts(
+        decision => lastValueFrom(this.dashboardService.importDashboard(importedDashboard, decision)),
+        conflict => this.askImportConflict('dashboard', conflict.name)
+      ).then((res: any) => {
+        if (!res) {
+          this.alertService.addInfo($localize`:@@importCancelled:Importación cancelada`);
+          return;
         }
-      );
+        if (res?.created) {
+          this.alertService.addSuccess($localize`:@@dashboardCreatedSuccessfully:Dashboard creado correctamente`);
+        } else {
+          this.alertService.addSuccess($localize`:@@dashboardUpdatedSuccessfully:Dashboard actualizado correctamente`);
+        }
+        if (res?.dataSourceMissing) {
+          this.alertService.addWarning($localize`:@@importDataSourceMissing:El modelo de datos de este dashboard no existe. Importa también el modelo de datos.`);
+        }
+        this.showTransferReport('dashboard', res);
+        this.loadData();
+      }).catch(err => {
+        this.alertService.addError($localize`:@@notPossibleImportDashboard:No se pudo importar el dashboard:` + ' ' + (err?.text || ''))
+      });
     } catch (e) {
       this.alertService.addError($localize`:@@noValidJsonFormat:El archivo no tiene un formato JSON válido:` + e.message + 'error')
     }
@@ -384,6 +400,17 @@ handleDashboardImport() {
   this.dashboardFile.set(null);
   this.dashboardFileName.set('');
 }
+
+  /** Opens the name conflict dialog and waits for the user's decision (null = import cancelled) */
+  private askImportConflict(type: ImportConflictType, name: string): Promise<ImportConflictDecision | null> {
+    return new Promise(resolve => this.importConflict.set({ type, name, resolve }));
+  }
+
+  onImportConflictDecided(decision: ImportConflictDecision | null) {
+    const pending = this.importConflict();
+    this.importConflict.set(null);
+    pending?.resolve(decision);
+  }
 
   /** Shows which users / groups were matched or not found in this instance */
   private showTransferReport(type: RemoteTransferType, res: any) {

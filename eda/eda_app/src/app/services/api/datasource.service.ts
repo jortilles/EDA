@@ -3,6 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, BehaviorSubject, of } from 'rxjs';
 import { TreeNode } from 'primeng/api';
 import { ApiService } from './api.service';
+import { ImportConflictDecision, importConflictQuery } from './import-conflict';
 import { EditModelPanel, EditColumnPanel, EditTablePanel, Relation, ValueListSource } from '@eda/models/data-source-model/data-source-models';
 import { AlertService } from '../alerts/alert.service';
 import { AGG_TYPES } from '../../config/customizable/customizable_merged';
@@ -795,9 +796,12 @@ export class DataSourceService extends ApiService implements OnDestroy {
         return this.get(`${this.globalDSRoute}/${id}/export`);
     }
 
-    /** Imports a data model keeping its _id; users and groups are matched by email / name in this instance */
-    importDataSource(body: any): Observable<any> {
-        return this.post(`${this.globalDSRoute}/import`, body);
+    /**
+     * Imports a data model keeping its _id; users and groups are matched by email / name in this instance.
+     * Without a decision the API answers 409 when a model with the same id or name exists.
+     */
+    importDataSource(body: any, decision: ImportConflictDecision | null = null): Observable<any> {
+        return this.post(`${this.globalDSRoute}/import${importConflictQuery(decision)}`, body);
     }
 
     /** Raw datasource document, without loading it into the model editor state */

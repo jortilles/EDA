@@ -382,6 +382,14 @@ router.put('/:id', authGuard, DashboardController.update);
  *       name: token
  *       required: true
  *       description: authorization token
+ *     - in: query
+ *       name: onConflict
+ *       required: false
+ *       description: "ask: answers 409 when an element with the same id or name exists; overwrite: overwrites it; rename: creates a copy with a new id named after the name parameter. Omitted: overwrites by id"
+ *     - in: query
+ *       name: name
+ *       required: false
+ *       description: new name when onConflict is rename
  *     - in: body
  *       name: dashboard
  *       description: dashboard as returned by GET /dashboard/{id}/export
@@ -390,6 +398,8 @@ router.put('/:id', authGuard, DashboardController.update);
  *         description: Existing dashboard overwritten. Returns the users / groups report.
  *       201:
  *         description: Dashboard created with the given _id. Returns the users / groups report.
+ *       409:
+ *         description: onConflict ask and a dashboard with the same id or title exists (conflict = { _id, name }). Nothing was saved
  *       400:
  *         description: Missing config or invalid _id
  *       403:

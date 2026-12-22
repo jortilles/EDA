@@ -434,12 +434,22 @@ router.put('/:id', authGuard, roleGuard, DataSourceController.UpdateDataSource);
  *       name: token
  *       required: true
  *       description: authorization token
+ *     - in: query
+ *       name: onConflict
+ *       required: false
+ *       description: "ask: answers 409 when an element with the same id or name exists; overwrite: overwrites it; rename: creates a copy with a new id named after the name parameter. Omitted: overwrites by id"
+ *     - in: query
+ *       name: name
+ *       required: false
+ *       description: new name when onConflict is rename
  *     - in: body
  *       name: datasource
  *       description: data model as returned by GET /datasource/{id}/export
  *     responses:
  *       200:
  *         description: Model created or overwritten. Returns whether it was created and the users / groups report.
+ *       409:
+ *         description: onConflict ask and a model with the same id or name exists (conflict = { _id, name }). Nothing was saved
  *       400:
  *         description: Invalid model or _id
  *       403:

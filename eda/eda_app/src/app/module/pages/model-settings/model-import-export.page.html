@@ -232,6 +232,11 @@
 </div>
 
 <!-- Send a model or a dashboard to another Edalitics instance -->
+@if (importConflict(); as conflict) {
+<app-import-conflict-dialog [type]="conflict.type" [name]="conflict.name"
+  (decide)="onImportConflictDecided($event)"></app-import-conflict-dialog>
+}
+
 @if (remoteSend(); as item) {
 <app-remote-send-dialog [type]="item.type" [objectId]="item.id" [objectName]="item.name"
   (close)="closeRemoteSend()"></app-remote-send-dialog>

@@ -9,6 +9,8 @@ export interface MondrianImportRequest {
   description?: string;
   hideUnmapped?: boolean;
   allowCache?: boolean;
+  /** ask (default): the API answers 409 when a model with the same name exists; overwrite: overwrites it */
+  onConflict?: 'ask' | 'overwrite';
 }
 
 /** API of the Mondrian import plugin (API feature plugin mounted on /mondrian). */

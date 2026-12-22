@@ -50,6 +50,7 @@ export abstract class AbstractConnection {
             case 'BIT': return 'numeric';
             case 'INT4': return 'numeric';
             case 'INT8': return 'numeric';
+            case 'INT2': return 'numeric';
             case 'INT': return 'numeric';
             case 'INT64': return 'numeric';
             case 'INTEGER': return 'numeric';
@@ -63,12 +64,26 @@ export abstract class AbstractConnection {
             case 'VARBINARY': return 'numeric';
             case 'DOUBLE': return 'numeric';
             case 'DOUBLE PRECISSION': return 'numeric';
+            case 'DOUBLE PRECISION': return 'numeric';
             case 'FLOAT': return 'numeric';
+            case 'FLOAT4': return 'numeric';
             case 'FLOAT8': return 'numeric';
             case 'FLOAT16': return 'numeric';
             case 'FLOAT64': return 'numeric';
             case 'REAL': return 'numeric';
             case 'LONG': return 'numeric';
+            // Postgres / SQL Server currency types
+            case 'MONEY': return 'numeric';
+            case 'SMALLMONEY': return 'numeric';
+            // BigQuery high precision decimal
+            case 'BIGNUMERIC': return 'numeric';
+            // DuckDB extended integer types
+            case 'HUGEINT': return 'numeric';
+            case 'UHUGEINT': return 'numeric';
+            case 'UBIGINT': return 'numeric';
+            case 'UINTEGER': return 'numeric';
+            case 'USMALLINT': return 'numeric';
+            case 'UTINYINT': return 'numeric';
             case 'FIXED': return 'number';
             case 'DATE': return 'date';
             case 'TIMESTAMP': return 'date';
@@ -101,6 +116,7 @@ export abstract class AbstractConnection {
             case 'BIT': return 'int';
             case 'INT4': return 'int';
             case 'INT8': return 'int';
+            case 'INT2': return 'int';
             case 'INT': return 'int';
             case 'INT64': return 'int';
             case 'INTEGER': return 'int';
@@ -111,6 +127,12 @@ export abstract class AbstractConnection {
             case 'SERIAL': return 'int';
             case 'LONG': return 'int';
             case 'VARBINARY': return 'int';
+            case 'HUGEINT': return 'int';
+            case 'UHUGEINT': return 'int';
+            case 'UBIGINT': return 'int';
+            case 'UINTEGER': return 'int';
+            case 'USMALLINT': return 'int';
+            case 'UTINYINT': return 'int';
             case 'DECIMAL': return 'float';
             case 'DEC': return 'float';
             case 'DOUBLE': return 'float';

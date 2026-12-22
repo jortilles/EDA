@@ -72,6 +72,8 @@ test.describe('Importar/exportar modelos y dashboards (/admin/models/import-expo
             buffer: Buffer.from(JSON.stringify(exported)),
         });
         await modelsCard.getByRole('button', { name: esOrCa('Importar'), exact: true }).last().click();
+        // Same _id and name as the existing model: the import asks whether to overwrite it or rename it
+        await page.getByRole('button', { name: esOrCa('Sobrescribir') }).click({ timeout: 20_000 });
         // handleModelImport() recorre TODOS los dashboards visibles del admin (comprobacion
         // de integridad, una llamada GET /dashboard/:id por cada uno, sin limite de
         // concurrencia) antes/junto con el PUT real -- en una BBDD de dev con muchos
@@ -128,6 +130,8 @@ test.describe('Importar/exportar modelos y dashboards (/admin/models/import-expo
             buffer: Buffer.from(JSON.stringify(exported)),
         });
         await dashboardsCard.getByRole('button', { name: esOrCa('Importar'), exact: true }).last().click();
+        // Same _id as the existing dashboard: the import asks whether to overwrite it or rename it
+        await page.getByRole('button', { name: esOrCa('Sobrescribir') }).click({ timeout: 20_000 });
         await expect(page.getByText(esOrCa('Dashboard actualizado correctamente')), 'no aparece el toast de dashboard actualizado').toBeVisible({ timeout: 20_000 });
 
         const afterRes = await api.get(`/dashboard/${dashboardId}`);

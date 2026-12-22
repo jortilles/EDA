@@ -1,0 +1,46 @@
+<eda-dialog2 [display]="true" [header]="header" width="34vw" height="auto" [overflow]="'auto'"
+  [showApply]="false" (close)="onClose()"
+  [breakpoints]="{ lg: '60vw', md: '80vw', sm: '95vw' }">
+
+  <div content class="p-2 space-y-4">
+    @if (step() === 'choose') {
+    <p class="text-sm">
+      @if (type === 'datasource') {
+      <span i18n="@@importConflictModelExists">Ya existe un modelo de datos con el nombre</span>
+      } @else {
+      <span i18n="@@importConflictDashboardExists">Ya existe un dashboard con el nombre</span>
+      }
+      <span class="font-semibold"> "{{ name }}"</span>.
+      <span i18n="@@importConflictQuestion">¿Quieres sobrescribir el existente o importarlo con otro nombre?</span>
+    </p>
+    <div class="rounded-md border border-amber-300 bg-amber-50 text-amber-800 p-3 text-sm" i18n="@@importConflictOverwriteWarning">
+      Si lo sobrescribes, el contenido actual se sustituye por el importado y se conserva su identificador, su propietario y sus permisos.
+    </div>
+    } @else {
+    <div>
+      <label class="block text-sm font-medium mb-1" for="importConflictNewName" i18n="@@importConflictNewName">Nuevo nombre</label>
+      <input id="importConflictNewName" type="text" class="w-full rounded-md border border-gray-300 px-3 py-2"
+        [(ngModel)]="newName" (keyup.enter)="rename()" autofocus />
+      <p class="mt-1 text-xs text-gray-500" i18n="@@importConflictNewNameHint">Se creará un elemento nuevo con este nombre.</p>
+    </div>
+    }
+  </div>
+
+  <div footer class="flex gap-1.5">
+    @if (step() === 'choose') {
+    <button class="confirm-button" (click)="overwrite()">
+      <i class="fa fa-floppy-o"></i> <span i18n="@@importConflictOverwriteBtn">Sobrescribir</span>
+    </button>
+    <button class="confirm-button" (click)="askNewName()">
+      <i class="fa fa-pencil"></i> <span i18n="@@importConflictRenameBtn">Cambiar el nombre</span>
+    </button>
+    } @else {
+    <button class="cancel-button" (click)="back()">
+      <i class="fa fa-arrow-left"></i> <span i18n="@@importConflictBackBtn">Volver</span>
+    </button>
+    <button class="confirm-button" [disabled]="!canRename" (click)="rename()">
+      <i class="fa fa-upload"></i> <span i18n="@@importConflictImportBtn">Importar</span>
+    </button>
+    }
+  </div>
+</eda-dialog2>

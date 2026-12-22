@@ -33,9 +33,16 @@ const router = express.Router();
  *               type: string
  *             hideUnmapped:
  *               type: boolean
+ *             onConflict:
+ *               type: string
+ *               description: "ask (default): answers 409 when a model with the same name exists; overwrite: overwrites it keeping its id"
  *     responses:
+ *       200:
+ *         description: A datasource with the same name already existed and was overwritten keeping its id, owner and permissions (overwritten = true)
  *       201:
  *         description: Datasource created. Returns its id, a summary and the translation warnings
+ *       409:
+ *         description: A datasource with the same name already exists (conflict = { _id, name }). Nothing was saved
  *       400:
  *         description: Invalid Mondrian schema, missing connection data, unsupported connection type, or physical tables/columns of the schema that do not exist in the database (listed in missingTables and missingColumns)
  *       500:

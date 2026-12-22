@@ -2,6 +2,8 @@ import { NextFunction, Request, Response } from 'express';
 import DataSource, { IDataSource } from '../../module/datasource/model/datasource.model';
 import ConnectionModel from '../../module/datasource/model/connection.model';
 import { HttpException } from '../../module/global/model/index';
+import { DataSourceController } from '../../module/datasource/datasource.controller';
+import { ImportConflictService } from '../../services/object-transfer/import-conflict.service';
 import ManagerConnectionService from '../../services/connection/manager-connection.service';
 import { EnCrypterService } from '../../services/encrypter/encrypter.service';
 import { MondrianSchemaError, MondrianTranslatorService } from './mondrian-translator.service';
@@ -17,9 +19,13 @@ export class MondrianController {
      * the database (the import is rejected with the list of missing ones); finally the database is introspected
      * to get the real column types.
      * If the introspection fails, the model is built from the schema only and a warning is returned.
+     * When a data model with the same name already exists the API answers 409 with it (onConflict 'ask', the default)
+     * so the user can choose: import again with onConflict 'overwrite' to overwrite it (same _id, so its dashboards
+     * keep working; the owner, the permissions and the update history are kept) or with another name.
      *
      * body: {
      *   xml: string, name?: string, description?: string, hideUnmapped?: boolean, allowCache?: boolean,
+     *   onConflict?: 'ask' | 'overwrite',
      *   connection: { type, host, port, database, schema, user, password, sid, warehouse, poolLimit, ssl }
      * }
      */
@@ -48,6 +54,13 @@ export class MondrianController {
             } catch (err) {
                 if (err instanceof MondrianSchemaError) return next(new HttpException(400, err.message));
                 throw err;
+            }
+
+            // Checked before connecting to the database: the user decides first what to do with the existing model
+            const modelName = (name || model.schemaName || '').trim();
+            const existing = await ImportConflictService.findDataSourceByName(modelName);
+            if (existing && req.body.onConflict !== 'overwrite') {
+                return ImportConflictService.sendConflict(res, { _id: String(existing._id), name: existing.ds.metadata.model_name });
             }
 
             // A datasource whose connection does not work is useless: fail like GenerateDataModelSql does
@@ -108,7 +121,7 @@ export class MondrianController {
                         ssl: conn.ssl
                     },
                     metadata: {
-                        model_name: name || model.schemaName,
+                        model_name: modelName,
                         model_description: description || `Mondrian schema "${model.schemaName}" (${model.cubes.join(', ')})`,
                         model_id: '',
                         model_granted_roles: [],
@@ -123,10 +136,31 @@ export class MondrianController {
                 }
             });
 
-            const saved = await datasource.save();
-            return res.status(201).json({
+            // The user chose to overwrite the model with the same name
+            let dataSourceId;
+            if (existing) {
+                const metadata = datasource.ds.metadata;
+                metadata.model_owner = existing.ds.metadata.model_owner;
+                metadata.model_granted_roles = existing.ds.metadata.model_granted_roles || [];
+                metadata.model_updates = existing.ds.metadata.model_updates || [];
+                metadata.model_id = existing.ds.metadata.model_id || '';
+                // The shared upsert encrypts the password itself
+                datasource.ds.connection.password = conn.password || 'no';
+                await DataSourceController.upsertDataSource(
+                    { _id: String(existing._id), ds: JSON.parse(JSON.stringify(datasource.ds)) },
+                    String(existing._id),
+                    req.user
+                );
+                dataSourceId = existing._id;
+            } else {
+                const saved = await datasource.save();
+                dataSourceId = saved._id;
+            }
+
+            return res.status(existing ? 200 : 201).json({
                 ok: true,
-                data_source_id: saved._id,
+                data_source_id: dataSourceId,
+                overwritten: !!existing,
                 warnings: model.warnings,
                 summary: {
                     cubes: model.cubes.length,

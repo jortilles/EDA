@@ -7173,6 +7173,58 @@ Cumprimentos.</target>
   <source>Esquema de Mondrian importado correctamente</source>
   <target>Esquema do Mondrian importado com êxito</target>
 </trans-unit>
+      <trans-unit id="mondrianOverwrittenSuccessfully">
+  <source>Ya existía un modelo de datos con este nombre: se ha sobrescrito</source>
+  <target>Já existia um modelo de dados com este nome: foi substituído</target>
+</trans-unit>
+      <trans-unit id="importConflictHeader">
+  <source>Ya existe un elemento con este nombre</source>
+  <target>Já existe um elemento com este nome</target>
+</trans-unit>
+      <trans-unit id="importConflictModelExists">
+  <source>Ya existe un modelo de datos con el nombre</source>
+  <target>Já existe um modelo de dados com o nome</target>
+</trans-unit>
+      <trans-unit id="importConflictDashboardExists">
+  <source>Ya existe un dashboard con el nombre</source>
+  <target>Já existe um dashboard com o nome</target>
+</trans-unit>
+      <trans-unit id="importConflictQuestion">
+  <source>¿Quieres sobrescribir el existente o importarlo con otro nombre?</source>
+  <target>Pretende substituir o existente ou importá-lo com outro nome?</target>
+</trans-unit>
+      <trans-unit id="importConflictOverwriteWarning">
+  <source>Si lo sobrescribes, el contenido actual se sustituye por el importado y se conserva su identificador, su propietario y sus permisos.</source>
+  <target>Se o substituir, o conteúdo atual é substituído pelo importado e mantêm-se o identificador, o proprietário e as permissões.</target>
+</trans-unit>
+      <trans-unit id="importConflictNewName">
+  <source>Nuevo nombre</source>
+  <target>Novo nome</target>
+</trans-unit>
+      <trans-unit id="importConflictNewNameHint">
+  <source>Se creará un elemento nuevo con este nombre.</source>
+  <target>Será criado um novo elemento com este nome.</target>
+</trans-unit>
+      <trans-unit id="importConflictOverwriteBtn">
+  <source>Sobrescribir</source>
+  <target>Substituir</target>
+</trans-unit>
+      <trans-unit id="importConflictRenameBtn">
+  <source>Cambiar el nombre</source>
+  <target>Mudar o nome</target>
+</trans-unit>
+      <trans-unit id="importConflictBackBtn">
+  <source>Volver</source>
+  <target>Voltar</target>
+</trans-unit>
+      <trans-unit id="importConflictImportBtn">
+  <source>Importar</source>
+  <target>Importar</target>
+</trans-unit>
+      <trans-unit id="importCancelled">
+  <source>Importación cancelada</source>
+  <target>Importação cancelada</target>
+</trans-unit>
       <trans-unit id="mondrianImportError">
   <source>Ha ocurrido un error al importar el esquema de Mondrian</source>
   <target>Ocorreu um erro ao importar o esquema do Mondrian</target>

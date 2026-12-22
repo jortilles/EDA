@@ -6,6 +6,8 @@ import { lastValueFrom } from 'rxjs';
 import { AlertService, DataSourceService, SpinnerService } from '@eda/services/service.index';
 import { IconComponent } from '@eda/shared/components/icon/icon.component';
 import { MondrianImportService } from './mondrian-import.service';
+import { ImportConflictDialogComponent } from '@eda/shared/components/eda-dialogs/import-conflict-dialog/import-conflict-dialog.component';
+import { ImportConflictDecision, runImportWithConflicts } from '@eda/services/api/import-conflict';
 
 interface MondrianImportResult {
   dataSourceId: string;
@@ -29,7 +31,7 @@ interface MondrianMissingObjects {
   templateUrl: './mondrian-import.component.html',
   styleUrls: ['./mondrian-import.component.css'],
   standalone: true,
-  imports: [CommonModule, ReactiveFormsModule, IconComponent]
+  imports: [CommonModule, ReactiveFormsModule, IconComponent, ImportConflictDialogComponent]
 })
 export class MondrianImportComponent implements OnInit {
   private fb = inject(FormBuilder);
@@ -56,6 +58,8 @@ export class MondrianImportComponent implements OnInit {
   ];
 
   public form: FormGroup;
+  /** Existing model with the same name, waiting for the user's decision (null = dialog closed) */
+  public importConflict = signal<{ name: string; resolve: (d: ImportConflictDecision | null) => void } | null>(null);
   public showPassword = false;
 
   file = signal<File | null>(null);
@@ -216,17 +220,38 @@ export class MondrianImportComponent implements OnInit {
     this.missing.set(null);
     this.spinnerService.on();
     try {
-      const res: any = await lastValueFrom(this.mondrianImportService.importSchema({
-        xml,
-        name: v.name?.trim() || undefined,
-        hideUnmapped: v.hideUnmapped,
-        allowCache: v.allowCache,
-        connection: this.buildConnection()
-      }));
+      // A model with the same name is only overwritten (or the import renamed) when the user decides it
+      let name: string = v.name?.trim() || undefined;
+      const res: any = await runImportWithConflicts(
+        decision => {
+          if (decision?.action === 'rename') {
+            name = decision.name;
+            this.form.patchValue({ name });
+          }
+          return lastValueFrom(this.mondrianImportService.importSchema({
+            xml,
+            name,
+            hideUnmapped: v.hideUnmapped,
+            allowCache: v.allowCache,
+            connection: this.buildConnection(),
+            onConflict: decision?.action === 'overwrite' ? 'overwrite' : 'ask'
+          }));
+        },
+        conflict => this.askImportConflict(conflict.name)
+      );
+      if (!res) {
+        this.alertService.addInfo($localize`:@@importCancelled:Importación cancelada`);
+        return;
+      }
       this.result.set({ dataSourceId: res.data_source_id, summary: res.summary, warnings: res.warnings || [] });
       this.file.set(null);
       this.fileName.set('');
-      this.alertService.addSuccess($localize`:@@mondrianImportedSuccessfully:Esquema de Mondrian importado correctamente`);
+      if (res.overwritten) {
+        // A model with the same name already existed: the API overwrote it keeping its id
+        this.alertService.addSuccess($localize`:@@mondrianOverwrittenSuccessfully:Ya existía un modelo de datos con este nombre: se ha sobrescrito`);
+      } else {
+        this.alertService.addSuccess($localize`:@@mondrianImportedSuccessfully:Esquema de Mondrian importado correctamente`);
+      }
     } catch (err) {
       const missingTables: string[] = err?.data?.missingTables || [];
       const missingColumns: string[] = err?.data?.missingColumns || [];
@@ -240,6 +265,20 @@ export class MondrianImportComponent implements OnInit {
     } finally {
       this.spinnerService.off();
     }
+  }
+
+  /** Opens the name conflict dialog (without the spinner, which would cover it) and waits for the decision */
+  private async askImportConflict(name: string): Promise<ImportConflictDecision | null> {
+    this.spinnerService.off();
+    const decision = await new Promise<ImportConflictDecision | null>(resolve => this.importConflict.set({ name, resolve }));
+    if (decision) this.spinnerService.on();
+    return decision;
+  }
+
+  onImportConflictDecided(decision: ImportConflictDecision | null) {
+    const pending = this.importConflict();
+    this.importConflict.set(null);
+    pending?.resolve(decision);
   }
 
   openDataSource() {

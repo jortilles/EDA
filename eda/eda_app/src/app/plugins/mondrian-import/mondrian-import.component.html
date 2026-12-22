@@ -159,6 +159,63 @@
     </div>
   </div>
 
+  <!-- Missing physical tables/columns: the import was rejected -->
+  @if (missing(); as miss) {
+  <div class="mt-6 space-y-3 rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-700 dark:bg-red-950 dark:text-red-200">
+    <p class="font-medium" i18n="@@mondrianMissingObjectsTitle">
+      Corrige el esquema o la base de datos y vuelve a importar: estas tablas o columnas no existen
+    </p>
+    @if (miss.tables.length) {
+    <div>
+      <p class="mb-1 font-medium" i18n="@@mondrianMissingTables">Tablas que no existen</p>
+      <ul class="max-h-48 list-disc overflow-auto pl-5">
+        @for (table of miss.tables; track table) {
+        <li>{{ table }}</li>
+        }
+      </ul>
+    </div>
+    }
+    @if (miss.columns.length) {
+    <div>
+      <p class="mb-1 font-medium" i18n="@@mondrianMissingColumns">Columnas que no existen</p>
+      <ul class="max-h-48 list-disc overflow-auto pl-5">
+        @for (column of miss.columns; track column) {
+        <li>{{ column }}</li>
+        }
+      </ul>
+    </div>
+    }
+  </div>
+  }
+
+  <!-- Import result: above the actions so it stays visible -->
+  @if (result(); as res) {
+  <div class="mt-6 space-y-3 rounded-md border border-gray-200 p-4 text-sm dark:border-gray-700">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <p class="font-medium">
+        <span i18n="@@mondrianSummaryCubes">Cubos</span>: {{ res.summary?.cubes }} ·
+        <span i18n="@@mondrianSummaryTables">Tablas</span>: {{ res.summary?.tables }} ·
+        <span i18n="@@mondrianSummaryColumns">Columnas</span>: {{ res.summary?.columns }} ·
+        <span i18n="@@mondrianSummaryRelations">Relaciones</span>: {{ res.summary?.relations }}
+      </p>
+      <button type="button" (click)="openDataSource()"
+        class="btn-corporate-primary inline-flex h-9 items-center justify-center rounded-md px-4 font-medium">
+        <span i18n="@@mondrianOpenDataSource">Abrir la fuente de datos</span>
+      </button>
+    </div>
+    @if (res.warnings.length) {
+    <div>
+      <p class="mb-1 font-medium" i18n="@@mondrianWarnings">Elementos que requieren revisión</p>
+      <ul class="max-h-48 list-disc overflow-auto pl-5 text-gray-600 dark:text-gray-300">
+        @for (warning of res.warnings; track $index) {
+        <li>{{ warning }}</li>
+        }
+      </ul>
+    </div>
+    }
+  </div>
+  }
+
   <!-- Actions -->
   <div class="mt-6 flex flex-col gap-3 sm:flex-row">
     <button type="button" (click)="testConnection()"
@@ -173,59 +230,7 @@
   </div>
 </form>
 
-<!-- Missing physical tables/columns: the import was rejected -->
-@if (missing(); as miss) {
-<div class="mt-6 space-y-3 rounded-md border border-red-300 bg-red-50 p-4 text-sm text-red-800 dark:border-red-700 dark:bg-red-950 dark:text-red-200">
-  <p class="font-medium" i18n="@@mondrianMissingObjectsTitle">
-    Corrige el esquema o la base de datos y vuelve a importar: estas tablas o columnas no existen
-  </p>
-  @if (miss.tables.length) {
-  <div>
-    <p class="mb-1 font-medium" i18n="@@mondrianMissingTables">Tablas que no existen</p>
-    <ul class="max-h-48 list-disc overflow-auto pl-5">
-      @for (table of miss.tables; track table) {
-      <li>{{ table }}</li>
-      }
-    </ul>
-  </div>
-  }
-  @if (miss.columns.length) {
-  <div>
-    <p class="mb-1 font-medium" i18n="@@mondrianMissingColumns">Columnas que no existen</p>
-    <ul class="max-h-48 list-disc overflow-auto pl-5">
-      @for (column of miss.columns; track column) {
-      <li>{{ column }}</li>
-      }
-    </ul>
-  </div>
-  }
-</div>
-}
-
-<!-- Import result -->
-@if (result(); as res) {
-<div class="mt-6 space-y-3 rounded-md border border-gray-200 p-4 text-sm dark:border-gray-700">
-  <div class="flex flex-wrap items-center justify-between gap-2">
-    <p class="font-medium">
-      <span i18n="@@mondrianSummaryCubes">Cubos</span>: {{ res.summary?.cubes }} ·
-      <span i18n="@@mondrianSummaryTables">Tablas</span>: {{ res.summary?.tables }} ·
-      <span i18n="@@mondrianSummaryColumns">Columnas</span>: {{ res.summary?.columns }} ·
-      <span i18n="@@mondrianSummaryRelations">Relaciones</span>: {{ res.summary?.relations }}
-    </p>
-    <button type="button" (click)="openDataSource()"
-      class="btn-corporate-primary inline-flex h-9 items-center justify-center rounded-md px-4 font-medium">
-      <span i18n="@@mondrianOpenDataSource">Abrir la fuente de datos</span>
-    </button>
-  </div>
-  @if (res.warnings.length) {
-  <div>
-    <p class="mb-1 font-medium" i18n="@@mondrianWarnings">Elementos que requieren revisión</p>
-    <ul class="max-h-48 list-disc overflow-auto pl-5 text-gray-600 dark:text-gray-300">
-      @for (warning of res.warnings; track $index) {
-      <li>{{ warning }}</li>
-      }
-    </ul>
-  </div>
-  }
-</div>
+@if (importConflict(); as conflict) {
+<app-import-conflict-dialog type="datasource" [name]="conflict.name"
+  (decide)="onImportConflictDecided($event)"></app-import-conflict-dialog>
 }

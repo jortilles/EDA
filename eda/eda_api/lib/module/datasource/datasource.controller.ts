@@ -21,6 +21,7 @@ import { resolvePluginModelLocale } from '../../plugins/plugin-locale';
 import { dropSyncControlTables, mergePluginRelations } from '../../plugins/plugin-relations';
 import mongoose from 'mongoose';
 import { ObjectTransferService, PASSWORD_MASK } from '../../services/object-transfer/object-transfer.service';
+import { ImportConflictService } from '../../services/object-transfer/import-conflict.service';
 const cache_config = require('../../../config/cache.config');
 
 export class DataSourceController {
@@ -272,13 +273,34 @@ export class DataSourceController {
             if (!body?.ds?.connection || !body?.ds?.metadata || !body?.ds?.model) {
                 return next(new HttpException(400, 'Invalid datasource'));
             }
-            const id = typeof body._id === 'object' ? body._id?.$oid : body._id;
+            let id = typeof body._id === 'object' ? body._id?.$oid : body._id;
             if (!id || !mongoose.Types.ObjectId.isValid(id)) {
                 return next(new HttpException(400, 'A valid datasource _id is required'));
             }
             body._id = id;
             // The password is never accepted in an import
             body.ds.connection.password = PASSWORD_MASK;
+
+            // Same id or same name as an existing model: ask, overwrite it or create a renamed copy
+            const action = ImportConflictService.parseAction(req.qs.onConflict);
+            if (action === 'rename') {
+                const newName = String(req.qs.name || '').trim();
+                if (!newName) return next(new HttpException(400, 'The new name of the model is required'));
+                body.ds.metadata.model_name = newName;
+                id = String(new mongoose.Types.ObjectId());
+                body._id = id;
+            }
+            if (action) {
+                const existing = (action !== 'rename' ? await DataSource.findById(id) : null)
+                    || await ImportConflictService.findDataSourceByName(body.ds.metadata.model_name);
+                if (existing && action !== 'overwrite') {
+                    return ImportConflictService.sendConflict(res, { _id: String(existing._id), name: existing.ds.metadata.model_name });
+                }
+                if (existing) {
+                    id = String(existing._id);
+                    body._id = id;
+                }
+            }
 
             const permissions = await ObjectTransferService.resolveDataSourcePermissions(body);
             // Maps are created before the model, which references them by mapID

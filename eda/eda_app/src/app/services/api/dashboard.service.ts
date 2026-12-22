@@ -1,6 +1,7 @@
 import { Injectable, Output, EventEmitter } from '@angular/core';
 import { Observable, BehaviorSubject, Subject } from 'rxjs';
 import { ApiService } from './api.service';
+import { ImportConflictDecision, importConflictQuery } from './import-conflict';
 
 @Injectable({
     providedIn: 'root'
@@ -65,9 +66,12 @@ export class DashboardService extends ApiService {
         return this.get(`${this.route}${id}/export`);
     }
 
-    /** Imports a dashboard keeping its _id; groups are matched by name and the owner by email */
-    importDashboard(dashboard): Observable<any> {
-        return this.post(`${this.route}import`, dashboard);
+    /**
+     * Imports a dashboard keeping its _id; groups are matched by name and the owner by email.
+     * Without a decision the API answers 409 when a dashboard with the same id or title exists.
+     */
+    importDashboard(dashboard, decision: ImportConflictDecision | null = null): Observable<any> {
+        return this.post(`${this.route}import${importConflictQuery(decision)}`, dashboard);
     }
 
     updateDashboard(id, body): Observable<any> {

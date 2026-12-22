@@ -8,8 +8,10 @@ import { AggregationTypes } from '../../module/global/model/aggregation-types';
  *  - Cube fact <Table>/<View>          -> EDA table (fact) or EDA view
  *  - Hierarchy <Table>/<View>/<Join>   -> EDA tables (dimension) + relations for every <Join>
  *  - Dimension foreignKey/primaryKey   -> EDA relation fact -> dimension
- *  - Table shared by several dimensions (or by a dimension and a cube) -> hidden EDA table + one EDA view
- *                                         per dimension: (SELECT * FROM table) as <dimension>
+ *  - Several dimensions joined to a table through the same keys -> a single EDA table holding all their levels
+ *  - Table joined through different keys (role playing) or shared by a dimension and a cube -> one EDA view
+ *                                         per usage: (SELECT * FROM table) as <dimension>. The physical table
+ *                                         itself is left out of the model unless it is a fact table
  *  - Degenerate dimension (no table)    -> EDA view (SELECT DISTINCT <level columns> FROM fact) as <dimension>,
  *                                         related with the fact table through the level key columns
  *  - Level / Property                  -> column display names, descriptions, types and visibility
@@ -44,6 +46,8 @@ interface ColumnRef {
     /** Lower value = stronger label (a measure or level caption beats a key column label). */
     priority: number;
     decimals?: number;
+    /** Name of the Mondrian measure mapped onto this column: the column must be numeric to be aggregated. */
+    measure?: string;
 }
 
 interface ComputedRef {
@@ -77,7 +81,7 @@ interface PhysicalTable {
     baseTable?: string;
     /** Columns selected by a derived view. Undefined means all the columns of the base table. */
     baseColumns?: string[];
-    /** Physical table only reached through derived views: kept in the model, but hidden. */
+    /** Physical table only reached through derived views: not added to the EDA model unless it is a fact table. */
     hidden?: boolean;
 }
 
@@ -200,6 +204,8 @@ export class MondrianTranslatorService {
         // 1. Base tables: the introspected one when it exists, otherwise an empty shell.
         //    A derived view takes the introspected columns of its base table.
         model.tables.forEach((physical, key) => {
+            // A physical table only read through derived views would be an orphan table without relations
+            if (physical.hidden && physical.kind !== 'fact') return;
             const isView = physical.kind === 'view';
             const dbTable = isView
                 ? (physical.baseTable ? dbTables.get(physical.baseTable.toLowerCase()) : undefined)
@@ -235,7 +241,7 @@ export class MondrianTranslatorService {
             if (physical.label) table.display_name = { default: physical.label, localized: [] };
             table.description = { default: physical.description || table.display_name.default, localized: [] };
             table.relations = [];
-            table.visible = !(physical.hidden && physical.kind !== 'fact');
+            table.visible = true;
             edaTables.set(key, table);
         });
 
@@ -259,6 +265,10 @@ export class MondrianTranslatorService {
             } else if (!dbTables.has(tableName.toLowerCase()) && ref.type && ref.type !== column.column_type) {
                 // Column created from the schema: a later reference may give a better type
                 this.setColumnType(column, ref.type, ref.decimals);
+            } else if (ref.measure && column.column_type !== 'numeric') {
+                // A measure is numeric by definition: an unmapped database type must not make it a text column
+                model.warnings.push(`Column "${tableName}.${ref.column}" of measure "${ref.measure}" has the database type "${column.column_type}": it was set as numeric, check that the database can aggregate it`);
+                this.setColumnType(column, 'numeric', ref.decimals);
             }
 
             const current = labelPriority.get(column);
@@ -485,8 +495,9 @@ class SchemaParser {
      * Counts the usages of every physical table before parsing: as the fact table of a cube and as the
      * table of each dimension hierarchy. A table with more than one usage is "shared": each dimension
      * gets its own view on it and the physical table is hidden.
-     * A dimension is identified by the name it has in the cube, so the same dimension in several cubes
-     * is a single usage, while a shared dimension used twice in a cube (role playing) is two usages.
+     * A usage is identified by how the hierarchy joins the fact table (foreignKey, primaryKey and relation),
+     * so several dimensions or hierarchies joined through the same keys (or the same dimension in several
+     * cubes) are a single usage, while a table joined through different keys (role playing) is two usages.
      */
     private scanTableUsages(cubes: XmlNode[]) {
         const ch = MondrianTranslatorService.children;
@@ -513,7 +524,7 @@ class SchemaParser {
                 ch(definition, 'Hierarchy').forEach(h => {
                     const relationNode = ch(h, 'Table', 'View', 'Join', 'InlineTable')[0];
                     collectViews(relationNode);
-                    const usage = this.usageKey(dim.$?.name || definition.$?.name, h);
+                    const usage = this.usageKey(dim.$?.foreignKey, h);
                     this.relationTableNames(relationNode).forEach(t => add(t, usage));
                 });
             });
@@ -530,7 +541,31 @@ class SchemaParser {
         return [];
     }
 
-    private usageKey(dimName: string, hierarchy: XmlNode): string {
+    /** Identifies how a hierarchy is joined with the fact table: same key = same EDA table (or view). */
+    private usageKey(foreignKey: string, hierarchy: XmlNode): string {
+        const relationNode = MondrianTranslatorService.children(hierarchy, 'Table', 'View', 'Join', 'InlineTable')[0];
+        const primaryKey = hierarchy.$?.primaryKey || foreignKey || '';
+        return [foreignKey || '', hierarchy.$?.primaryKeyTable || '', primaryKey, this.relationSignature(relationNode)].join('\u0000');
+    }
+
+    /** Structural signature of a relation element: tables, views and join keys. */
+    private relationSignature(node: XmlNode): string {
+        if (!node) return '';
+        const attr = node.$ || {};
+        switch (node['#name']) {
+            case 'Table': return `T(${attr.schema || ''}.${attr.name || ''})`;
+            case 'View': return `V(${attr.alias || ''})`;
+            case 'Join': {
+                const children = MondrianTranslatorService.children(node, 'Table', 'View', 'Join', 'InlineTable');
+                return `J(${attr.leftAlias || ''},${attr.leftKey || ''},${attr.rightAlias || ''},${attr.rightKey || ''},`
+                    + `${children.map(c => this.relationSignature(c)).join(',')})`;
+            }
+            default: return `${node['#name']}(${attr.alias || ''})`;
+        }
+    }
+
+    /** Identifies a dimension hierarchy by its name in the cube (used for degenerate dimension views). */
+    private dimensionKey(dimName: string, hierarchy: XmlNode): string {
         return `${dimName || ''}\u0000${hierarchy.$?.name || ''}`;
     }
 
@@ -656,7 +691,7 @@ class SchemaParser {
                 }
                 pkTable = hierarchyTables[0];
             } else {
-                this.dimensionContext = { key: this.usageKey(dimName, h), viewName, isJoin: relationNode['#name'] === 'Join' };
+                this.dimensionContext = { key: this.usageKey(foreignKey, h), viewName, isJoin: relationNode['#name'] === 'Join' };
                 const tables = this.parseRelation(relationNode, 'dimension', scope);
                 this.dimensionContext = null;
                 if (!tables.length) return; // InlineTable or invalid relation, already warned
@@ -716,7 +751,7 @@ class SchemaParser {
             return null;
         }
 
-        const mapKey = `${this.usageKey(dimName, h)}\u0000${fact}`;
+        const mapKey = `${this.dimensionKey(dimName, h)}\u0000${fact}`;
         let name = this.derivedViews.get(mapKey);
         if (!name) {
             name = this.uniqueName(viewName);
@@ -814,7 +849,7 @@ class SchemaParser {
             const key = `${fact}.${column}`.toLowerCase();
             if (!this.claimedMeasureColumns.has(key)) {
                 this.claimedMeasureColumns.add(key);
-                this.model.columnRefs.push({ tables: [fact], column, label: caption, description, type: 'numeric', visible, priority: 0, decimals });
+                this.model.columnRefs.push({ tables: [fact], column, label: caption, description, type: 'numeric', visible, priority: 0, decimals, measure: caption });
                 return;
             }
         }
@@ -921,11 +956,17 @@ class SchemaParser {
         }
     }
 
-    /** Sets the table label once. The first cube label wins over any dimension label. */
+    /**
+     * Sets the table label. The first cube label wins over any dimension label, and the labels of
+     * several dimensions sharing the table are joined ("Markets / Customers").
+     */
     private labelTable(name: string, label: string, description: string, isFact: boolean) {
         const table = this.model.tables.get(name);
         if (!table || !label || table.labelSource === 'fact') return;
-        if (!isFact && table.labelSource) return;
+        if (!isFact && table.labelSource === 'dimension') {
+            if (!table.label.split(' / ').includes(label)) table.label = `${table.label} / ${label}`;
+            return;
+        }
         table.label = label;
         table.description = description;
         table.labelSource = isFact ? 'fact' : 'dimension';
