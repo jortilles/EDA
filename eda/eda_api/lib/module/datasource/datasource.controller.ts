@@ -189,6 +189,22 @@ export class DataSourceController {
     }
 
 
+    /**
+     * Counts how many dashboards depend on each datasource.
+     * All the dashboards are counted, whatever their visibility or owner.
+     * @returns map of datasource id -> number of dashboards
+     */
+    private static async countDashboardsByDataSource(): Promise<Map<string, number>> {
+        const groups = await Dashboard.aggregate([{ $group: { _id: '$config.ds._id', count: { $sum: 1 } } }]);
+        const counts = new Map<string, number>();
+        // The reference can be stored as string or as ObjectId, so both are added under the same key
+        for (const { _id, count } of groups) {
+            const key = String(_id);
+            counts.set(key, (counts.get(key) ?? 0) + count);
+        }
+        return counts;
+    }
+
     /* Aquesta funció retorna els datasources disponibles per editar al llistat de l'esquerra.
    Aquesta funció sustitueix GetDataSourcesNames en la nova versió on cada usuari por afegir i editar models de dades */
     static async GetDataSourcesNamesForEdit(req: Request, res: Response, next: NextFunction) {
@@ -207,7 +223,12 @@ export class DataSourceController {
                 }
 
                 // Transformar datos
-                const output = dataSources.map(ds => ({ _id: ds._id, model_name: ds.ds.metadata.model_name }));
+                const dashboardCounts = await DataSourceController.countDashboardsByDataSource();
+                const output = dataSources.map(ds => ({
+                    _id: ds._id,
+                    model_name: ds.ds.metadata.model_name,
+                    dashboards_count: dashboardCounts.get(String(ds._id)) ?? 0
+                }));
 
                 // Ordenar por model_name ignorando mayúsculas
                 output.sort((a, b) => {
@@ -234,7 +255,12 @@ export class DataSourceController {
                 }
 
                 // Transformar los documentos
-                const output = dataSources.map(ds => ({ _id: ds._id, model_name: ds.ds.metadata.model_name }));
+                const dashboardCounts = await DataSourceController.countDashboardsByDataSource();
+                const output = dataSources.map(ds => ({
+                    _id: ds._id,
+                    model_name: ds.ds.metadata.model_name,
+                    dashboards_count: dashboardCounts.get(String(ds._id)) ?? 0
+                }));
 
                 // Ordenar por model_name ignorando mayúsculas
                 output.sort((a, b) => {

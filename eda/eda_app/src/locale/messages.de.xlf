@@ -7467,6 +7467,14 @@ Un saludo.</source>
         <source>Mapas no disponibles; vuelve a subirlos en el modelo de datos:</source>
         <target>Karten nicht verfügbar; laden Sie sie im Datenmodell erneut hoch:</target>
       </trans-unit>
+      <trans-unit id="associatedReports" datatype="html">
+        <source>Informes asociados</source>
+        <target>Zugehörige Berichte</target>
+      </trans-unit>
+      <trans-unit id="associatedReportsTooltip" datatype="html">
+        <source>Cantidad de informes que dependen de cada datasource</source>
+        <target>Anzahl der Berichte, die von jeder Datenquelle abhängen</target>
+      </trans-unit>
   </body>
   </file>
 </xliff>

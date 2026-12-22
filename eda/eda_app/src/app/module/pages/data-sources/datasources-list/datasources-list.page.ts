@@ -9,6 +9,7 @@ import { DataSourceNamesService } from '@eda/services/shared/datasource-names.se
 import * as _ from 'lodash';
 import { Router } from '@angular/router';
 import { DropdownModule } from 'primeng/dropdown';
+import { TooltipModule } from 'primeng/tooltip';
 import { AlertService, DataSourceService, SpinnerService } from '@eda/services/service.index';
 import Swal from 'sweetalert2';
 
@@ -16,7 +17,7 @@ import Swal from 'sweetalert2';
   selector: 'app-datasources-list',
   templateUrl: './datasources-list.page.html',
   standalone: true,
-  imports: [SharedModule, FormsModule, IconComponent, DropdownModule],
+  imports: [SharedModule, FormsModule, IconComponent, DropdownModule, TooltipModule],
   styleUrls: ['./datasources-list.page.css']
 })
 export class DataSourceListPage implements OnInit {
@@ -38,9 +39,11 @@ export class DataSourceListPage implements OnInit {
     return [...this.dataSources]
       .sort((a, b) => {
         if (!this.sortConfig) return 0;
-        return this.sortConfig.direction === 'asc'
-          ? a[this.sortConfig.key].localeCompare(b[this.sortConfig.key])
-          : b[this.sortConfig.key].localeCompare(a[this.sortConfig.key]);
+        const { key, direction } = this.sortConfig;
+        const result = key === 'dashboards_count'
+          ? (a[key] ?? 0) - (b[key] ?? 0)
+          : a[key].localeCompare(b[key]);
+        return direction === 'asc' ? result : -result;
       })
       .filter(dataSource =>
         dataSource.model_name.toLowerCase().includes(this.searchTerm.toLowerCase())

@@ -7450,6 +7450,14 @@ Cumprimentos.</target>
         <source>Mapas no disponibles; vuelve a subirlos en el modelo de datos:</source>
         <target>Mapas não disponíveis; carregue-os novamente no modelo de dados:</target>
       </trans-unit>
+      <trans-unit id="associatedReports" datatype="html">
+        <source>Informes asociados</source>
+        <target>Relatórios associados</target>
+      </trans-unit>
+      <trans-unit id="associatedReportsTooltip" datatype="html">
+        <source>Cantidad de informes que dependen de cada datasource</source>
+        <target>Quantidade de relatórios que dependem de cada fonte de dados</target>
+      </trans-unit>
     </body>
   </file>
 </xliff>

@@ -10137,6 +10137,14 @@ Pozdrawiam.</target>
         <source>Mapas no disponibles; vuelve a subirlos en el modelo de datos:</source>
         <target>Mapy niedostępne; prześlij je ponownie w modelu danych:</target>
       </trans-unit>
+      <trans-unit id="associatedReports" datatype="html">
+        <source>Informes asociados</source>
+        <target>Powiązane raporty</target>
+      </trans-unit>
+      <trans-unit id="associatedReportsTooltip" datatype="html">
+        <source>Cantidad de informes que dependen de cada datasource</source>
+        <target>Liczba raportów zależnych od każdego źródła danych</target>
+      </trans-unit>
 </body>
 </file>
 </xliff>

@@ -7427,6 +7427,14 @@ Cordiali saluti.</target>
         <source>Mapas no disponibles; vuelve a subirlos en el modelo de datos:</source>
         <target>Mappe non disponibili; caricale di nuovo nel modello di dati:</target>
       </trans-unit>
+      <trans-unit id="associatedReports" datatype="html">
+        <source>Informes asociados</source>
+        <target>Report associati</target>
+      </trans-unit>
+      <trans-unit id="associatedReportsTooltip" datatype="html">
+        <source>Cantidad de informes que dependen de cada datasource</source>
+        <target>Numero di report che dipendono da ciascuna origine dati</target>
+      </trans-unit>
   </body>
   </file>
 </xliff>

@@ -10215,6 +10215,14 @@ OR<ph id="5"/>
         <source>Mapas no disponibles; vuelve a subirlos en el modelo de datos:</source>
         <target>Maps not available; upload them again in the data model:</target>
       </trans-unit>
+      <trans-unit id="associatedReports" datatype="html">
+        <source>Informes asociados</source>
+        <target>Associated reports</target>
+      </trans-unit>
+      <trans-unit id="associatedReportsTooltip" datatype="html">
+        <source>Cantidad de informes que dependen de cada datasource</source>
+        <target>Number of reports that depend on each data source</target>
+      </trans-unit>
 </body>
 </file>
 </xliff>

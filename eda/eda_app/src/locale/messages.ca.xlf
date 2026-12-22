@@ -9656,6 +9656,14 @@ Salutacions.</target>
         <source>Mapas no disponibles; vuelve a subirlos en el modelo de datos:</source>
         <target>Mapes no disponibles; torna a pujar-los al model de dades:</target>
       </trans-unit>
+      <trans-unit id="associatedReports" datatype="html">
+        <source>Informes asociados</source>
+        <target>Informes associats</target>
+      </trans-unit>
+      <trans-unit id="associatedReportsTooltip" datatype="html">
+        <source>Cantidad de informes que dependen de cada datasource</source>
+        <target>Quantitat d'informes que depenen de cada font de dades</target>
+      </trans-unit>
 </body>
   </file>
 </xliff>

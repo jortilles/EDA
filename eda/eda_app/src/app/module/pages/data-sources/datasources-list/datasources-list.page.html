@@ -15,15 +15,19 @@
     <table class="w-full">
       <thead class="bg-gray-100">
         <tr>
-          <th (click)="handleSort('name')" class="text-left cursor-pointer p-3" i18n="@@name">Nombre</th>
-          <th class="p-3 text-right" i18n="@@actions">Acciones</th>
+          <th (click)="handleSort('model_name')" class="text-left cursor-pointer p-5" i18n="@@name">Nombre</th>
+          <th (click)="handleSort('dashboards_count')" class="text-right cursor-pointer p-2">
+            <span i18n="@@associatedReports" pTooltip="Cantidad de informes que dependen de cada datasource" i18n-pTooltip="@@associatedReportsTooltip" tooltipPosition="top">Informes asociados</span>
+          </th>
+          <th class="p-2 text-right" i18n="@@actions">Acciones</th>
         </tr>
       </thead>
       <tbody class="font-semibold">
         @for (dataSource of paginatedDataSources; track dataSource._id) {
         <tr>
-          <td class="p-3 cursor-pointer" (click)="handleEditDataSource(dataSource)">{{ dataSource.model_name }}</td>
-          <td class="p-3 text-right">
+          <td class="p-5 cursor-pointer" (click)="handleEditDataSource(dataSource)">{{ dataSource.model_name }}</td>
+          <td class="p-2 text-right">{{ dataSource.dashboards_count ?? 0 }}</td>
+          <td class="p-2 text-right">
             <div class="flex justify-end">
               <button class="rounded-md p-2 cursor-pointer hover:bg-muted" (click)="handleEditDataSource(dataSource)">
                 <eda-icon name="pencil"></eda-icon>

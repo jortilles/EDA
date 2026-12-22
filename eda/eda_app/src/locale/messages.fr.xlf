@@ -9649,6 +9649,14 @@ Cordialement.</target>
         <source>Mapas no disponibles; vuelve a subirlos en el modelo de datos:</source>
         <target>Cartes non disponibles ; téléversez-les à nouveau dans le modèle de données :</target>
       </trans-unit>
+      <trans-unit id="associatedReports" datatype="html">
+        <source>Informes asociados</source>
+        <target>Rapports associés</target>
+      </trans-unit>
+      <trans-unit id="associatedReportsTooltip" datatype="html">
+        <source>Cantidad de informes que dependen de cada datasource</source>
+        <target>Nombre de rapports qui dépendent de chaque source de données</target>
+      </trans-unit>
 </body>
   </file>
 </xliff>
