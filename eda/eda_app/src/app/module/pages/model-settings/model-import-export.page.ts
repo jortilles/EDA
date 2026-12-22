@@ -13,6 +13,7 @@ import { MondrianImportComponent } from '../../../plugins/mondrian-import/mondri
 import { RemoteTransferType } from '@eda/services/api/remote-transfer.service';
 import { RemoteSendDialogComponent } from './remote-send-dialog/remote-send-dialog.component';
 import { describeTransferReport } from './transfer-report';
+import { hasMissingFields } from './model-integrity';
 import { ImportConflictDialogComponent } from '@eda/shared/components/eda-dialogs/import-conflict-dialog/import-conflict-dialog.component';
 import { ImportConflictDecision, ImportConflictType, runImportWithConflicts } from '@eda/services/api/import-conflict';
 
@@ -283,41 +284,7 @@ handleModelImport() {
   fileReader.onload = () => {
     try {
       const json = JSON.parse(fileReader.result as string);
-      const modelId = json._id;
       const tables = json.ds.model.tables;
-      const modelInconsistencies: string[] = [];
-      let isInconsistentDM = true;
-      
-
-      // Iterate dashboards to check integrity
-      this.dashboards.forEach(({ value }) => {
-        this.dashboardService.getDashboard(value._id).subscribe({
-          next: ({ dashboard }) => {
-            if (modelId === dashboard.config.ds._id) {
-              dashboard.config.panel.forEach(panel => {
-                panel.content.query.query.fields.forEach(field => {
-                  const table = tables.find(t => t.table_name === field.table_id);
-                  if (!table) {
-                    isInconsistentDM = false;
-                    if (!modelInconsistencies.includes(dashboard.config.title)) {
-                      modelInconsistencies.push(dashboard.config.title);
-                    }
-                  } else {
-                    const column = table.columns.find(c => c.column_name === field.column_name);
-                    if (!column) {
-                      isInconsistentDM = false;
-                      if (!modelInconsistencies.includes(dashboard.config.title)) {
-                        modelInconsistencies.push(dashboard.config.title);
-                      }
-                    }
-                  }
-                });
-              });
-            }
-          },
-          error: () => this.alertService.addError($localize`:@@errorVerifyingModelIntegrity:Error al verificar integridad del modelo`)
-        });
-      });
 
       // Import keeping the _id; users and groups are matched by email / name in this instance.
       // A model with the same id or name is only overwritten (or the import renamed) when the user decides it
@@ -334,6 +301,7 @@ handleModelImport() {
           this.alertService.addWarning($localize`:@@importSetPasswordReminder:Es un modelo nuevo: la contraseña no se importa, establece la contraseña de la conexión del modelo.`);
         }
         this.showTransferReport('datasource', res);
+        this.checkModelIntegrity(res._id, tables);
         this.loadData();
       }).catch(() => this.alertService.addError($localize`:@@errorImportModel:Ha ocurrido un error al importar el modelo`));
     } catch {
@@ -400,6 +368,32 @@ handleDashboardImport() {
   this.dashboardFile.set(null);
   this.dashboardFileName.set('');
 }
+
+  /**
+   * Warns about the dashboards of an imported model that use tables or columns it no longer has.
+   * Runs after the import and only loads the dashboards of that model, so it never delays the import.
+   */
+  private async checkModelIntegrity(modelId: string, tables: any[]) {
+    const modelDashboards = this.dashboards.filter(({ value }) => value.config?.ds?._id === modelId);
+    const results = await Promise.allSettled(
+      modelDashboards.map(({ value }) => lastValueFrom(this.dashboardService.getDashboard(value._id)))
+    );
+
+    if (results.some(result => result.status === 'rejected')) {
+      this.alertService.addError($localize`:@@errorVerifyingModelIntegrity:Error al verificar integridad del modelo`);
+    }
+
+    const inconsistent = modelDashboards
+      .filter((_, index) => {
+        const result = results[index];
+        return result.status === 'fulfilled' && hasMissingFields((result.value as any).dashboard, tables);
+      })
+      .map(({ label }) => label);
+
+    if (inconsistent.length) {
+      this.alertService.addWarning($localize`:@@modelInconsistenciesS:Se han encontrado inconsistencias en los siguientes informes: ` + ' ' + inconsistent.join(', '));
+    }
+  }
 
   /** Opens the name conflict dialog and waits for the user's decision (null = import cancelled) */
   private askImportConflict(type: ImportConflictType, name: string): Promise<ImportConflictDecision | null> {

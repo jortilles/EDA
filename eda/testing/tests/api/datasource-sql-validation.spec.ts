@@ -47,9 +47,10 @@ test.describe('Validacion de conectores SQL externos (/datasource/check-connecti
         });
     }
 
-    test('check-connection con un type no soportado devuelve 404', async ({ api }) => {
+    test('check-connection con un type no soportado devuelve 400', async ({ api }) => {
         const res = await api.get('/datasource/check-connection', { type: 'db-que-no-existe', host: 'x' });
-        expect(res.status()).toBe(404);
+        expect(res.status()).toBe(400);
+        expect(await res.text()).toContain('db-que-no-existe');
     });
 
     test('check-connection sin permisos de admin/datasource-creator devuelve 403', async ({ apiAsLimitedUser }) => {

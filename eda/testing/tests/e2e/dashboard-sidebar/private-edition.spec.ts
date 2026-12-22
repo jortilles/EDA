@@ -65,10 +65,10 @@ test('Menu lateral del dashboard: "Edición privada habilitada" oculta de verdad
     async function limitedUserCanEdit(): Promise<boolean> {
         // HALLAZGO: navegar dos veces seguidas a la MISMA url hash (p.ej. volver a
         // llamar a esta funcion con el mismo dashboardId, como aqui: antes/despues de
-        // activar la edicion privada) no dispara una recarga real -- el navegador no
+        // cambiar la edicion privada) no dispara una recarga real -- el navegador no
         // hace nada si el href no cambia, asi que la segunda llamada seguia viendo el
-        // estado cacheado de la PRIMERA carga (onlyIcanEdit todavia en false, de antes
-        // de activarlo). Pasar por 'about:blank' fuerza una navegacion real cada vez.
+        // estado cacheado de la PRIMERA carga (onlyIcanEdit con el valor de antes de
+        // cambiarlo). Pasar por 'about:blank' fuerza una navegacion real cada vez.
         await limitedPage.goto('about:blank');
         await limitedPage.goto(`/#/dashboard/${dashboardId}`);
         await expect(limitedPage.locator('#myDashboard'), 'el usuario limitado no puede ni cargar el informe publico').toBeVisible({ timeout: 15_000 });
@@ -92,47 +92,43 @@ test('Menu lateral del dashboard: "Edición privada habilitada" oculta de verdad
         return canSee > 0;
     }
 
-    try {
-        // --- Antes de activar "Edición privada": el usuario normal SI deberia poder editar ---
-        expect(await limitedUserCanEdit(), 'antes de activar la edicion privada, el usuario normal deberia ver "Guardar"').toBe(true);
-
-        // --- El admin activa "Edición privada habilitada" ---
+    // Toggles the private edition from the admin sidebar, saves and checks the stored value
+    async function togglePrivateEdition(enable: boolean) {
+        const enabledLabel = esOrCa('Edición privada habilitada');
+        const disabledLabel = esOrCa('Edición privada deshabilitada');
         await openMoreOptionsInSidebar(page);
-        const enableButton = page.locator('.sidebarLabels', { hasText: esOrCa('Edición privada deshabilitada') });
-        await expect(enableButton, 'no aparece la opcion de edicion privada en el menu lateral').toBeVisible({ timeout: 10_000 });
-        await enableButton.click();
+        const toggle = page.locator('.sidebarLabels', { hasText: enable ? disabledLabel : enabledLabel });
+        await expect(toggle, 'no aparece la opcion de edicion privada con el estado esperado').toBeVisible({ timeout: 10_000 });
+        await toggle.click();
         await openMoreOptionsInSidebar(page);
-        await expect(page.locator('.sidebarLabels', { hasText: esOrCa('Edición privada habilitada') }), 'la etiqueta deberia pasar a "habilitada"').toBeVisible({ timeout: 10_000 });
+        await expect(page.locator('.sidebarLabels', { hasText: enable ? enabledLabel : disabledLabel }), 'la etiqueta de edicion privada deberia cambiar').toBeVisible({ timeout: 10_000 });
+        // The toast of a previous save must be gone, or it would be taken for this one
+        await expect(page.locator('.swal2-popup, .p-toast-message')).toHaveCount(0, { timeout: 15_000 });
         await clickSaveInSidebar(page);
         await expect(page.locator('.swal2-popup, .p-toast-message-success, .p-toast-message-error'), 'no aparece ningun toast tras guardar').toBeVisible({ timeout: 60_000 });
         await expect(page.locator('.p-toast-message-error')).toHaveCount(0);
 
-        const afterEnable = await (await api.get(`/dashboard/${dashboardId}`)).json();
-        expect(afterEnable.dashboard?.config?.onlyIcanEdit, 'onlyIcanEdit deberia persistir a true').toBe(true);
+        const saved = await (await api.get(`/dashboard/${dashboardId}`)).json();
+        expect(saved.dashboard?.config?.onlyIcanEdit, `onlyIcanEdit deberia persistir a ${enable}`).toBe(enable);
+    }
 
-        // --- Con la edicion privada activada: el usuario normal YA NO deberia poder editar ---
-        // Se reintenta un par de veces antes de dar el fallo por bueno: la API ya
-        // confirma onlyIcanEdit=true en este punto (assert anterior), asi que un
-        // primer fallo aqui seria margen de propagacion, no el comportamiento real.
-        // limitedUserCanEdit() ya espera hasta 30s solo para la carga del informe --
-        // un timeout exterior de toPass() mas corto que eso le cortaria el paso a
-        // mitad del PRIMER intento, sin margen real para reintentar.
+    // The API already confirms the stored value, so a first mismatch is only propagation margin.
+    // The outer timeout leaves room for a real retry: each load may take up to 30s.
+    async function expectLimitedUserCanEdit(expected: boolean, message: string) {
         await expect(async () => {
-            expect(await limitedUserCanEdit(), 'con la edicion privada activada, el usuario normal NO deberia ver "Guardar"').toBe(false);
+            expect(await limitedUserCanEdit(), message).toBe(expected);
         }).toPass({ timeout: 90_000 });
+    }
 
-        // --- El admin la desactiva: cierra el ciclo ---
-        await openMoreOptionsInSidebar(page);
-        await page.locator('.sidebarLabels', { hasText: esOrCa('Edición privada habilitada') }).click();
-        await openMoreOptionsInSidebar(page);
-        await expect(page.locator('.sidebarLabels', { hasText: esOrCa('Edición privada deshabilitada') }), 'la etiqueta deberia volver a "deshabilitada"').toBeVisible({ timeout: 10_000 });
-        await clickSaveInSidebar(page);
-        await expect(page.locator('.swal2-popup, .p-toast-message-success, .p-toast-message-error')).toBeVisible({ timeout: 60_000 });
+    try {
+        // Private edition is the default (PRIVATE_EDITION_ACTIVATED): nobody has touched it yet
+        await expectLimitedUserCanEdit(false, 'por defecto la edicion es privada: el usuario normal NO deberia ver "Guardar"');
 
-        const afterDisable = await (await api.get(`/dashboard/${dashboardId}`)).json();
-        expect(afterDisable.dashboard?.config?.onlyIcanEdit, 'onlyIcanEdit deberia volver a false').toBe(false);
+        await togglePrivateEdition(false);
+        await expectLimitedUserCanEdit(true, 'con la edicion privada desactivada, el usuario normal deberia ver "Guardar"');
 
-        expect(await limitedUserCanEdit(), 'tras desactivar la edicion privada, el usuario normal deberia volver a ver "Guardar"').toBe(true);
+        await togglePrivateEdition(true);
+        await expectLimitedUserCanEdit(false, 'con la edicion privada activada de nuevo, el usuario normal NO deberia ver "Guardar"');
     } finally {
         await limitedContext.close();
     }

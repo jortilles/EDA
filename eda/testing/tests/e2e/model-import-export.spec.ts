@@ -74,19 +74,58 @@ test.describe('Importar/exportar modelos y dashboards (/admin/models/import-expo
         await modelsCard.getByRole('button', { name: esOrCa('Importar'), exact: true }).last().click();
         // Same _id and name as the existing model: the import asks whether to overwrite it or rename it
         await page.getByRole('button', { name: esOrCa('Sobrescribir') }).click({ timeout: 20_000 });
-        // handleModelImport() recorre TODOS los dashboards visibles del admin (comprobacion
-        // de integridad, una llamada GET /dashboard/:id por cada uno, sin limite de
-        // concurrencia) antes/junto con el PUT real -- en una BBDD de dev con muchos
-        // dashboards reales esto puede tardar bastante mas que un toast normal, y aun mas
-        // cuando el resto de la suite e2e esta corriendo en paralelo contra el mismo servidor
-        // (visto en la practica: 45s no bastaron con 8 workers a la vez).
-        await expect(page.getByText(esOrCa('Modelo importado correctamente')), 'no aparece el toast de modelo importado').toBeVisible({ timeout: 90_000 });
+        await expect(page.getByText(esOrCa('Modelo importado correctamente')), 'no aparece el toast de modelo importado').toBeVisible({ timeout: 20_000 });
 
         const afterRes = await api.get(`/datasource/${dsId}`);
         expect(afterRes.ok()).toBeTruthy();
         const after = await afterRes.json();
         const afterColumn = after.dataSource.ds.model.tables[0].columns.find((c: any) => c.column_name === 'producto');
         expect(afterColumn.display_name.default, 'el cambio reimportado no quedo guardado en el servidor').toBe(newDisplayName);
+    });
+
+    test('reimportar un modelo sin una columna avisa de los dashboards que la usan', async ({ page, api, uniqueName, track }) => {
+        test.setTimeout(90_000);
+        const dsRes = await createSalesDuckDbDataSource(api, uniqueName('integrity-ds'), uniqueName('integrityfolder').toLowerCase());
+        expect(dsRes.status(), await dsRes.text()).toBe(201);
+        const dsId = (await dsRes.json()).data_source_id;
+        track('datasource', dsId);
+
+        const model = (await (await api.get(`/datasource/${dsId}/export`)).json()).dataSource;
+        const table = model.ds.model.tables[0];
+        const panelUsing = (column: string) => ({
+            id: column, title: column, w: 10, h: 5, x: 0, y: 0,
+            content: { query: { query: { queryMode: 'EDA', fields: [{ table_id: table.table_name, column_name: column }], filters: [] } } },
+        });
+        const createDashboard = async (title: string, column: string) => {
+            const res = await api.post('/dashboard', {
+                config: { title, visible: 'private', panel: [panelUsing(column)], ds: { _id: dsId }, styles: {}, tag: [] },
+            });
+            expect(res.status(), await res.text()).toBe(201);
+            track('dashboard', (await res.json()).dashboard._id);
+        };
+        const brokenTitle = uniqueName('integrity-broken');
+        const validTitle = uniqueName('integrity-valid');
+        await createDashboard(brokenTitle, 'producto');
+        await createDashboard(validTitle, 'categoria');
+
+        const dashboardsLoaded = page.waitForResponse(r => /\/dashboard\/?\?/.test(r.url()) && r.ok());
+        await page.goto('/#/admin/models/import-export');
+        await dashboardsLoaded;
+
+        table.columns = table.columns.filter((c: any) => c.column_name !== 'producto');
+        const modelsCard = page.locator('.grid.gap-6.md\\:grid-cols-2 > div').nth(0);
+        await modelsCard.getByRole('button', { name: esOrCa('Importar'), exact: true }).first().click();
+        await modelsCard.locator('input[type="file"]').setInputFiles({
+            name: 'modelo.json',
+            mimeType: 'application/json',
+            buffer: Buffer.from(JSON.stringify(model)),
+        });
+        await modelsCard.getByRole('button', { name: esOrCa('Importar'), exact: true }).last().click();
+        await page.getByRole('button', { name: esOrCa('Sobrescribir') }).click({ timeout: 20_000 });
+
+        const warning = page.locator('.p-toast-message-warn', { hasText: brokenTitle });
+        await expect(warning, 'no avisa del dashboard que usa la columna eliminada').toBeVisible({ timeout: 20_000 });
+        await expect(warning, 'avisa de un dashboard que sigue siendo valido').not.toContainText(validTitle);
     });
 
     test('exportar un dashboard trae el JSON real, y reimportarlo modificado actualiza su titulo de verdad', async ({ page, api, uniqueName, track }) => {

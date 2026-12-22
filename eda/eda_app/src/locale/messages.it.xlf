@@ -5002,6 +5002,10 @@
         <source>Dashboard exportado correctamente</source>
         <target>Dashboard esportata correttamente</target>
       </trans-unit>
+      <trans-unit id="modelInconsistenciesS">
+      <source>Se han encontrado inconsistencias en los siguientes informes: </source>
+      <target>Sono state trovate incongruenze nei seguenti report: </target>
+      </trans-unit>
       <trans-unit id="errorVerifyingModelIntegrity" datatype="html">
         <source>Error al verificar integridad del modelo</source>
         <target>Errore nella verifica dell'integrità del modello</target>
