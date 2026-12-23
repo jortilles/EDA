@@ -6,7 +6,7 @@
 export class SqlGuardUtil {
 
     private static readonly DDL_KEYWORDS = [
-        'CREATE', 'ALTER', 'DROP', 'TRUNCATE', 'RENAME', 'COMMENT',
+        'CREATE', 'ALTER', 'DROP', 'TRUNCATE', 'RENAME',  
         'INSERT', 'UPDATE', 'DELETE', 'MERGE', 'COPY',
         'CALL', 'EXEC', 'EXECUTE'
     ];
