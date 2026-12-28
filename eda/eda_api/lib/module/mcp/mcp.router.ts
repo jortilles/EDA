@@ -234,7 +234,7 @@ McpRouter.post('/chat', authGuard, async (req: Request, res: Response) => {
             console.log('[CHAT] Iteración', iterations, '— llamando a IA...');
 
             const turnResult = await provider.turn(
-                [buildEnhancedSystemPrompt(reqUser || {}), CHAT_MAIN_SYSTEM_PROMPT],
+                [buildEnhancedSystemPrompt(reqUser || {}), CHAT_MAIN_SYSTEM_PROMPT, ...(aiConfig.CONTEXT ? [aiConfig.CONTEXT] : [])],
                 history,
                 normalizedTools,
                 MAX_TOKENS || 4096
