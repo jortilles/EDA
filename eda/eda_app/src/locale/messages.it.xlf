@@ -3301,6 +3301,10 @@ Cordiali saluti.</target>
         <source>DISPONIBLE</source>
         <target>DISPONIBILE</target>
       </trans-unit>
+      <trans-unit id="aiStrictCharts" datatype="html">
+        <source>NO GENERAR GRÁFICOS COMO RESPUESTA</source>
+        <target>NON GENERARE GRAFICI COME RISPOSTA</target>
+      </trans-unit>
       <trans-unit id="aiConfigSaved" datatype="html">
         <source>Configuración de IA guardada correctamente</source>
         <target>Configurazione IA salvata correttamente</target>

@@ -3265,6 +3265,10 @@ Cumprimentos.</target>
         <source>DISPONIBLE</source>
         <target>DISPONÍVEL</target>
       </trans-unit>
+      <trans-unit id="aiStrictCharts" datatype="html">
+        <source>NO GENERAR GRÁFICOS COMO RESPUESTA</source>
+        <target>NÃO GERAR GRÁFICOS COMO RESPOSTA</target>
+      </trans-unit>
       <trans-unit id="aiConfigSaved" datatype="html">
         <source>Configuración de IA guardada correctamente</source>
         <target>Configuração de IA guardada corretamente</target>
