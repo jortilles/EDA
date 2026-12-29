@@ -6,7 +6,7 @@ import { MCPAIProviderFactory } from '../../services/prompt/providers/mcp/mcp-ai
 import { MCPHistoryMessage } from '../../services/prompt/providers/mcp/mcp-ai-provider.interface';
 import { NormalizedTool } from '../../services/prompt/providers/ai-provider.interface';
 import { authGuard } from '../../guards/auth-guard';
-import { buildEnhancedSystemPrompt, CHAT_MAIN_SYSTEM_PROMPT } from './mcp.prompts';
+import { buildEnhancedSystemPrompt, CHAT_MAIN_SYSTEM_PROMPT, CHART_HONESTY_RULE } from './mcp.prompts';
 import * as MCPUtils from './mcp.helpers';
 import * as mcpServer from './mcp.server';
 import { isFirstWorker } from '../../utils/cluster.util';
@@ -234,7 +234,12 @@ McpRouter.post('/chat', authGuard, async (req: Request, res: Response) => {
             console.log('[CHAT] Iteración', iterations, '— llamando a IA...');
 
             const turnResult = await provider.turn(
-                [buildEnhancedSystemPrompt(reqUser || {}), CHAT_MAIN_SYSTEM_PROMPT, ...(aiConfig.CONTEXT ? [aiConfig.CONTEXT] : [])],
+                [
+                    buildEnhancedSystemPrompt(reqUser || {}),
+                    CHAT_MAIN_SYSTEM_PROMPT,
+                    ...(aiConfig.STRICT_CHARTS ? [CHART_HONESTY_RULE] : []),
+                    ...(aiConfig.CONTEXT ? [aiConfig.CONTEXT] : []),
+                ],
                 history,
                 normalizedTools,
                 MAX_TOKENS || 4096

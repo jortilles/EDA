@@ -120,6 +120,12 @@ export function validateAiConfig(body: any, currentConfig: any = {}): AiConfigVa
         else values.AVAILABLE = body.AVAILABLE;
     }
 
+    // STRICT_CHARTS: strict boolean
+    if (isProvided(body.STRICT_CHARTS)) {
+        if (typeof body.STRICT_CHARTS !== 'boolean') errors.push('STRICT_CHARTS must be a boolean');
+        else values.STRICT_CHARTS = body.STRICT_CHARTS;
+    }
+
     // Integer ranges
     const integerField = (field: string, min: number, max: number) => {
         if (!isProvided(body[field])) return;

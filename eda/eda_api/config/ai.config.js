@@ -9,6 +9,7 @@ module.exports = applyConfigOverwrite('ai_config', {
     MODEL: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
     CONTEXT: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
     AVAILABLE: false,
+    STRICT_CHARTS: false,
     LIMIT: 200,
     MAX_LIMIT: 300,
     // Credenciales para el MCP integrado (/ia/mcp)
