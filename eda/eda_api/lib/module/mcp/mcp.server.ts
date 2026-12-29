@@ -11,6 +11,7 @@ import {
     getAllDashboards,
     filterDatasourceForAI,
     detectRankingIntent,
+    formatStoredDashboardFilters,
 } from './mcp.helpers';
 
 // ============================================================
@@ -549,13 +550,26 @@ export function createMcpServer(requestUser?: any, dashboardContext?: DashboardC
                             const modelId: string = query.model_id;
                             const innerQuery: any = JSON.parse(JSON.stringify(query.query));
 
-                            // The user may be asking from the very dashboard they have open, with filters
-                            // (comarca, municipi, data...) applied live on screen that were never saved to
-                            // the panel's own stored query. Without this, the tool would answer with the
-                            // panel's saved/default filters while the screen shows different, live-filtered
-                            // data — a mismatch that looks like the assistant is wrong, when really it just
-                            // never knew about the on-screen filters. Replace same-column saved filters with
-                            // the live ones so results match what the user is actually looking at.
+                            // The dashboard's own global filter bar (comarca, municipi, data...) is saved
+                            // separately from each panel's query, in dashboard.config.filters — it only
+                            // reaches the panel's query live, in the browser, when the dashboard is open.
+                            // The assistant has no such live link (it may be asked from a different tab,
+                            // or from the home page, with no dashboard open at all), so it must read the
+                            // last *saved* state of that filter bar instead — same idea as asking "what
+                            // filters does this report use", just resolved here instead of in the browser.
+                            const storedGlobalFilters = formatStoredDashboardFilters(db.config?.filters);
+                            if (storedGlobalFilters.length > 0) {
+                                const storedColumns = new Set(storedGlobalFilters.map((f: any) => f.filter_column));
+                                const savedPanelFilters: any[] = Array.isArray(innerQuery.filters) ? innerQuery.filters : [];
+                                innerQuery.filters = [
+                                    ...savedPanelFilters.filter((f: any) => !storedColumns.has(f.filter_column)),
+                                    ...storedGlobalFilters,
+                                ];
+                                console.log(`[MCP] panel ${idx} — filtros globales guardados del dashboard aplicados sobre:`, [...storedColumns].join(', '));
+                            }
+
+                            // If the request also carries live, same-tab filters (see dashboardContext),
+                            // those are fresher than what's saved and take the final say.
                             if (dashboardContext?.dashboardId === dashboard_id && Array.isArray(dashboardContext.filters) && dashboardContext.filters.length > 0) {
                                 const liveColumns = new Set(dashboardContext.filters.map((f: any) => f.filter_column));
                                 const savedFilters: any[] = Array.isArray(innerQuery.filters) ? innerQuery.filters : [];
