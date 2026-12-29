@@ -92,8 +92,20 @@ McpRouter.post('/', async (req: Request, res: Response) => {
         console.log('[MCP] Sin x-user-token → se usará loginInternal con el usuario del config');
     }
 
+    // Contexto del dashboard que el usuario tiene abierto en pantalla (enviado desde /chat),
+    // con sus filtros aplicados en vivo — ver x-dashboard-context más abajo.
+    let dashboardContext: any = null;
+    const dashboardContextHeader = req.headers['x-dashboard-context'] as string;
+    if (dashboardContextHeader) {
+        try {
+            dashboardContext = JSON.parse(decodeURIComponent(dashboardContextHeader));
+        } catch (e: any) {
+            console.warn('[MCP] x-dashboard-context inválido:', e.message);
+        }
+    }
+
     try {
-        const server = mcpServer.createMcpServer(requestUser);
+        const server = mcpServer.createMcpServer(requestUser, dashboardContext);
         const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
         res.on('close', () => transport.close());
         await server.connect(transport);
@@ -135,6 +147,16 @@ McpRouter.get('/', (_req: Request, res: Response) => {
  *                     enum: [user, assistant]
  *                   content:
  *                     type: string
+ *             dashboardContext:
+ *               type: object
+ *               description: Optional. The dashboard the user is currently viewing and its live, on-screen filters, so get_data_from_dashboard answers with the same data the user sees instead of only the panel's saved filters.
+ *               properties:
+ *                 dashboardId:
+ *                   type: string
+ *                 filters:
+ *                   type: array
+ *                   items:
+ *                     type: object
  *     responses:
  *       200:
  *         description: AI response returned. May include optional dashboard/panel options array for exploration results.
@@ -156,12 +178,17 @@ McpRouter.post('/chat', authGuard, async (req: Request, res: Response) => {
         return res.status(503).json({ ok: false, response: 'El asistente de IA no está disponible. Configura la API key en la configuración.' });
     }
 
-    const { messages } = req.body;
+    const { messages, dashboardContext } = req.body;
     const userId = (req as any).user?._id?.toString() ?? '';
 
     if (!messages || !Array.isArray(messages)) {
         return res.status(400).json({ ok: false, response: 'Se requiere el campo messages[].' });
     }
+
+    // dashboardContext (opcional): { dashboardId, filters } del dashboard que el usuario
+    // tiene abierto en pantalla, con sus filtros aplicados en vivo (ver uso en mcp.server.ts).
+    const hasDashboardContext = dashboardContext && typeof dashboardContext === 'object' && dashboardContext.dashboardId;
+    console.log('[CHAT] dashboardContext recibido:', hasDashboardContext ? `dashboard ${dashboardContext.dashboardId} con ${(dashboardContext.filters ?? []).length} filtro(s)` : '(ninguno)');
 
     // SSE setup
     res.setHeader('Content-Type', 'text/event-stream');
@@ -196,7 +223,12 @@ McpRouter.post('/chat', authGuard, async (req: Request, res: Response) => {
         const lastUserMsg = [...messages].reverse().find((m: any) => m.role === 'user')?.content ?? '';
         const ctx = MCPUtils.createChatContext(reqUser || {}, typeof lastUserMsg === 'string' ? lastUserMsg : '');
         const transport = new StreamableHTTPClientTransport(new URL(MCP_URL), {
-            requestInit: { headers: { 'x-user-token': userToken } },
+            requestInit: {
+                headers: {
+                    'x-user-token': userToken,
+                    ...(hasDashboardContext ? { 'x-dashboard-context': encodeURIComponent(JSON.stringify(dashboardContext)) } : {}),
+                },
+            },
         });
         await mcpClient.connect(transport);
         console.log('[CHAT] Conexión MCP establecida OK');

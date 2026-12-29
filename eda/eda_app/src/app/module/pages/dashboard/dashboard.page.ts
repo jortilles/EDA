@@ -167,6 +167,15 @@ export class DashboardPage implements OnInit {
       (data) => this.notSaved = data
     );
 
+    // Allow the chat assistant (mounted outside this page) to ask, at send time, which
+    // report is open here and with which filters — so it can query it with the same
+    // on-screen filters instead of only the ones saved in each panel.
+    this.dashboardService.registerActiveDashboardContextProvider(() => {
+      if (!this.dashboardId) return null;
+      const filters = (this.globalFilter?.globalFilters ?? []).filter((f: any) => f.isGlobal);
+      return { dashboardId: this.dashboardId, filters };
+    });
+
     this.assistantService.availableChatGpt().subscribe((resp: any) => {
       if(resp.response.available) {
         this.availableChatGpt = true;
@@ -218,6 +227,7 @@ export class DashboardPage implements OnInit {
     if (this.notSavedSubscription) {
         this.notSavedSubscription.unsubscribe();
     }
+    this.dashboardService.clearActiveDashboardContextProvider();
     // Don't let this dashboard's "unsaved changes" state leak into the next dashboard navigated to.
     this.dashboardService.setNotSaved(false);
   }

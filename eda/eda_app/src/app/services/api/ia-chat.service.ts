@@ -56,7 +56,7 @@ export type ChatEvent =
 export class IaChatService extends ApiService {
   private readonly route = '/ia/chat';
 
-  sendMessage(messages: ChatMessage[]): Observable<ChatEvent> {
+  sendMessage(messages: ChatMessage[], dashboardContext?: { dashboardId: string; filters: any[] } | null): Observable<ChatEvent> {
     return new Observable(observer => {
       const token = localStorage.getItem('token') ?? '';
       const url = `${this.API}${this.route}?token=${encodeURIComponent(token)}`;
@@ -65,7 +65,7 @@ export class IaChatService extends ApiService {
       fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ messages }),
+        body: JSON.stringify({ messages, ...(dashboardContext ? { dashboardContext } : {}) }),
         signal: controller.signal,
       }).then(async (resp) => {
         if (!resp.ok) {
