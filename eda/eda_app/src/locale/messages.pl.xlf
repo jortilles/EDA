@@ -6008,6 +6008,10 @@ Po skonfigurowaniu możesz go wywołać w dowolnym momencie za pomocą przycisku
         <source>DISPONIBLE</source>
         <target>DOSTĘPNY</target>
       </trans-unit>
+      <trans-unit id="aiStrictCharts" datatype="html">
+        <source>NO GENERAR GRÁFICOS COMO RESPUESTA</source>
+        <target>NIE GENERUJ WYKRESÓW W ODPOWIEDZI</target>
+      </trans-unit>
       <trans-unit id="aiConfigSaved" datatype="html">
         <source>Configuración de IA guardada correctamente</source>
         <target>Konfiguracja AI została zapisana</target>

@@ -5973,6 +5973,10 @@ Once configured you can invoke it whenever you want from the button.</target>
   <source>DISPONIBLE</source>
   <target>AVAILABLE</target>
 </trans-unit>
+<trans-unit id="aiStrictCharts" datatype="html">
+  <source>NO GENERAR GRÁFICOS COMO RESPUESTA</source>
+  <target>DO NOT GENERATE CHARTS IN RESPONSES</target>
+</trans-unit>
 <trans-unit id="aiConfigSaved" datatype="html">
   <source>Configuración de IA guardada correctamente</source>
   <target>AI configuration saved successfully</target>

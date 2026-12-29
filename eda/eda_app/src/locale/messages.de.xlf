@@ -3919,6 +3919,10 @@
         <source>DISPONIBLE</source>
         <target>VERFÜGBAR</target>
       </trans-unit>
+      <trans-unit id="aiStrictCharts" datatype="html">
+        <source>NO GENERAR GRÁFICOS COMO RESPUESTA</source>
+        <target>KEINE DIAGRAMME ALS ANTWORT GENERIEREN</target>
+      </trans-unit>
       <trans-unit id="aiConfigSaved" datatype="html">
         <source>Configuración de IA guardada correctamente</source>
         <target>KI-Konfiguration erfolgreich gespeichert</target>

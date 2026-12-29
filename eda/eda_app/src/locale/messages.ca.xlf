@@ -5523,6 +5523,10 @@ Resum d'atributs
         <source>DISPONIBLE</source>
         <target>DISPONIBLE</target>
       </trans-unit>
+      <trans-unit id="aiStrictCharts" datatype="html">
+        <source>NO GENERAR GRÁFICOS COMO RESPUESTA</source>
+        <target>NO GENERAR GRÀFICS COM A RESPOSTA</target>
+      </trans-unit>
 <trans-unit id="aiConfigSaved" datatype="html">
   <source>Configuración de IA guardada correctamente</source>
   <target>Configuració d'IA desada correctament</target>

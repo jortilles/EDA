@@ -5491,6 +5491,10 @@ Une fois configurée, vous pouvez l'activer à tout moment à partir du bouton.<
         <source>DISPONIBLE</source>
         <target>DISPONIBLE</target>
       </trans-unit>
+      <trans-unit id="aiStrictCharts" datatype="html">
+        <source>NO GENERAR GRÁFICOS COMO RESPUESTA</source>
+        <target>NE PAS GÉNÉRER DE GRAPHIQUES EN RÉPONSE</target>
+      </trans-unit>
 <trans-unit id="aiConfigSaved">
   <source>Configuración de IA guardada correctamente</source>
   <target>Configuration de l'IA enregistrée avec succès</target>
