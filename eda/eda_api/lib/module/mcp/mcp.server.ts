@@ -73,7 +73,12 @@ function generateBarChart(columnas: string[], filas: any[][]): BarChartPayload |
 // MCP SERVER
 // ============================================================
 
-export function createMcpServer(requestUser?: any) {
+interface DashboardContext {
+    dashboardId?: string;
+    filters?: any[];
+}
+
+export function createMcpServer(requestUser?: any, dashboardContext?: DashboardContext) {
     console.log('[MCP] createMcpServer - registrando tools...');
     const server = new McpServer({ name: 'eda-mcp', version: '1.0.0' });
 
@@ -543,6 +548,23 @@ export function createMcpServer(requestUser?: any) {
                         try {
                             const modelId: string = query.model_id;
                             const innerQuery: any = JSON.parse(JSON.stringify(query.query));
+
+                            // The user may be asking from the very dashboard they have open, with filters
+                            // (comarca, municipi, data...) applied live on screen that were never saved to
+                            // the panel's own stored query. Without this, the tool would answer with the
+                            // panel's saved/default filters while the screen shows different, live-filtered
+                            // data — a mismatch that looks like the assistant is wrong, when really it just
+                            // never knew about the on-screen filters. Replace same-column saved filters with
+                            // the live ones so results match what the user is actually looking at.
+                            if (dashboardContext?.dashboardId === dashboard_id && Array.isArray(dashboardContext.filters) && dashboardContext.filters.length > 0) {
+                                const liveColumns = new Set(dashboardContext.filters.map((f: any) => f.filter_column));
+                                const savedFilters: any[] = Array.isArray(innerQuery.filters) ? innerQuery.filters : [];
+                                innerQuery.filters = [
+                                    ...savedFilters.filter((f: any) => !liveColumns.has(f.filter_column)),
+                                    ...dashboardContext.filters,
+                                ];
+                                console.log(`[MCP] panel ${idx} — filtros en vivo del dashboard aplicados sobre:`, [...liveColumns].join(', '));
+                            }
 
                             // Filtrar campos con ia_visibility=NONE
                             try {

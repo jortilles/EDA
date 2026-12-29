@@ -206,6 +206,15 @@ export class DashboardPage implements OnInit {
     // Allow other components (e.g. the side menu) to save the report before leaving it.
     this.dashboardService.registerSaveHandler(() => this.saveDashboard());
 
+    // Allow the chat assistant (mounted outside this page) to ask, at send time, which
+    // report is open here and with which filters — so it can query it with the same
+    // on-screen filters instead of only the ones saved in each panel.
+    this.dashboardService.registerActiveDashboardContextProvider(() => {
+      if (!this.dashboardId) return null;
+      const filters = (this.globalFilter?.globalFilters ?? []).filter((f: any) => f.isGlobal);
+      return { dashboardId: this.dashboardId, filters };
+    });
+
     // When navigating between reports (same component, different id), reset the
     // unsaved-changes flag and reload the dashboard so it never opens marked as modified.
     this.routeDashboardId = this.route.snapshot.paramMap.get('id');
@@ -321,6 +330,7 @@ export class DashboardPage implements OnInit {
         this.routeParamsSubscription.unsubscribe();
     }
     this.dashboardService.clearSaveHandler();
+    this.dashboardService.clearActiveDashboardContextProvider();
     // Don't let this dashboard's "unsaved changes" state leak into the next dashboard navigated to.
     this.dashboardService.setNotSaved(false);
   }

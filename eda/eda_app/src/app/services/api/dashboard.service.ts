@@ -18,6 +18,8 @@ export class DashboardService extends ApiService {
 
     private saveHandler?: () => Promise<any>;
 
+    private activeDashboardContextProvider?: () => { dashboardId: string; filters: any[] } | null;
+
     setNotSaved(value: boolean): void {
         this._notSaved.next(value);
     }
@@ -39,6 +41,24 @@ export class DashboardService extends ApiService {
         if (this.saveHandler) {
             await this.saveHandler();
         }
+    }
+
+    /**
+     * The report page registers here how to read its own id and live applied filters, so the
+     * chat assistant (mounted elsewhere, unaware of which report is open) can ask for them right
+     * before sending a message — getting the filters as they are at that instant, not a stale copy.
+     */
+    registerActiveDashboardContextProvider(provider: () => { dashboardId: string; filters: any[] } | null): void {
+        this.activeDashboardContextProvider = provider;
+    }
+
+    clearActiveDashboardContextProvider(): void {
+        this.activeDashboardContextProvider = undefined;
+    }
+
+    /** The currently open report and its live applied filters, when there is a report page open. */
+    getActiveDashboardContext(): { dashboardId: string; filters: any[] } | null {
+        return this.activeDashboardContextProvider ? this.activeDashboardContextProvider() : null;
     }
 
     getDashboards(): Observable<any> {
