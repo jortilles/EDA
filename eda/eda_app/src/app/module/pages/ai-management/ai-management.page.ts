@@ -24,6 +24,7 @@ export class AiManagementPage implements OnInit {
 
   isSubmitting = signal(false);
   availableEnabled = signal(false);
+  strictChartsEnabled = signal(false);
   showApiKey = signal(false);
   showAwsSecretKey = signal(false);
 
@@ -55,6 +56,7 @@ export class AiManagementPage implements OnInit {
       MODEL: ['', Validators.required],
       CONTEXT: ['', Validators.required],
       AVAILABLE: [false],
+      STRICT_CHARTS: [false],
       LIMIT: [100, [Validators.required, Validators.min(1)]],
       MAX_TOKENS: [1000, [Validators.required, Validators.min(1)]],
       EDA_APP_URL: ['', Validators.required],
@@ -81,6 +83,7 @@ export class AiManagementPage implements OnInit {
         MODEL: cfg.MODEL,
         CONTEXT: cfg.CONTEXT,
         AVAILABLE: cfg.AVAILABLE,
+        STRICT_CHARTS: cfg.STRICT_CHARTS ?? false,
         LIMIT: cfg.LIMIT,
         MAX_TOKENS: cfg.MAX_TOKENS ? cfg.MAX_TOKENS : 1000,
         EDA_APP_URL: cfg.EDA_APP_URL ? cfg.EDA_APP_URL : '',
@@ -89,6 +92,7 @@ export class AiManagementPage implements OnInit {
         MCP_PASSWORD: cfg.MCP_PASSWORD ? cfg.MCP_PASSWORD : '',
       });
       this.availableEnabled.set(cfg.AVAILABLE);
+      this.strictChartsEnabled.set(cfg.STRICT_CHARTS ?? false);
       this.iaFormStateService.setFormData(cfg);
     } catch (err: any) {
       this.alertService.addError(err);
@@ -100,6 +104,11 @@ export class AiManagementPage implements OnInit {
   toggleAvailable() {
     this.availableEnabled.update(v => !v);
     this.aiForm.patchValue({ AVAILABLE: this.availableEnabled() });
+  }
+
+  toggleStrictCharts() {
+    this.strictChartsEnabled.update(v => !v);
+    this.aiForm.patchValue({ STRICT_CHARTS: this.strictChartsEnabled() });
   }
 
   toggleShowApiKey() {
