@@ -197,8 +197,8 @@
               </div>
             </div>
 
-            <!-- LIMIT y AVAILABLE -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <!-- LIMIT, STRICT_CHARTS y AVAILABLE -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
 
               <!-- LIMIT -->
               <div class="space-y-2">
@@ -219,12 +219,29 @@
                 </div>
               </div>
 
+              <!-- STRICT_CHARTS -->
+              <div class="space-y-2">
+                <label class="text-sm font-medium" i18n="@@aiStrictCharts">NO GENERAR GRÁFICOS COMO RESPUESTA</label>
+                <div class="flex items-center h-10 space-x-3">
+                  <button type="button" role="switch" [attr.aria-checked]="strictChartsEnabled()" (click)="toggleStrictCharts()"
+                    class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"
+                    [ngClass]="{'toggle-active': strictChartsEnabled(), 'bg-input': !strictChartsEnabled()}">
+                    <span
+                      class="pointer-events-none block h-5 w-5 rounded-full bg-white shadow-lg ring-0 transition-transform"
+                      [class.translate-x-5]="strictChartsEnabled()" [class.translate-x-0]="!strictChartsEnabled()"></span>
+                  </button>
+                  <span class="text-sm text-gray-600 dark:text-gray-400">
+                    {{ strictChartsEnabled() ? 'Activo' : 'Inactivo' }}
+                  </span>
+                </div>
+              </div>
+
               <!-- AVAILABLE -->
               <div class="space-y-2">
                 <label class="text-sm font-medium" i18n="@@aiAvailable">DISPONIBLE</label>
                 <div class="flex items-center h-10 space-x-3">
                   <button type="button" role="switch" [attr.aria-checked]="availableEnabled()" (click)="toggleAvailable()"
-                    class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"                    
+                    class="peer inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-50"
                     [ngClass]="{'toggle-active': availableEnabled(), 'bg-input': !availableEnabled()}">
                     <span
                       class="pointer-events-none block h-5 w-5 rounded-full bg-white shadow-lg ring-0 transition-transform"

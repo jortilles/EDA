@@ -7214,6 +7214,10 @@ Un cop configurat podràs invocar-lo sempre que vulguis des del botó.</target>
         <source>DISPONIBLE</source>
         <target>DISPONIBLE</target>
       </trans-unit>
+      <trans-unit id="aiStrictCharts" datatype="html">
+        <source>NO GENERAR GRÁFICOS COMO RESPUESTA</source>
+        <target>NO GENERAR GRÀFICS COM A RESPOSTA</target>
+      </trans-unit>
       <trans-unit id="navegableFrom" datatype="html">
         <source>Navegable desde</source>
         <target>Navegable des de</target>

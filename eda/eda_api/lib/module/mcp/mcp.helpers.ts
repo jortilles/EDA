@@ -286,3 +286,45 @@ export function detectRankingIntent(q: string): { topN: number | null; direction
     return { topN, direction };
 }
 
+// --- Filtros globales del dashboard guardados en BD (dashboard.config.filters) ---
+// Formato RAW tal y como los guarda GlobalFilterComponent: selectedColumn, selectedTable,
+// selectedItems, etc. (ver eda_app GlobalFiltersService.formatFilter). Cuando el usuario
+// pregunta desde una sesión/pestaña distinta a la del dashboard abierto, esto es lo único
+// a lo que el asistente puede acceder (no hay memoria JS compartida entre pestañas) — por
+// eso se usan los filtros guardados, no los que estén aplicados "en caliente" en otra sesión.
+// Solo se traducen los casos simples y seguros; el resto se descarta (mejor no aplicar un
+// filtro que aplicarlo mal con una fecha o lista equivocada).
+export function formatStoredDashboardFilters(rawFilters: any[]): any[] {
+    if (!Array.isArray(rawFilters)) return [];
+    const result: any[] = [];
+    for (const f of rawFilters) {
+        try {
+            if (!f?.isGlobal) continue;
+            if (f.pathList) continue; // filtro dependiente/árbol: demasiado complejo para replicar aquí con seguridad
+            if (f.dynamicValue && f.selectedRange && f.selectedRange !== 'customDate') continue; // rango dinámico ("esta semana"...): requiere resolver fechas, se omite
+            const columnType: string | undefined = f.selectedColumn?.column_type ?? f.column?.value?.column_type;
+            const columnName: string | undefined = f.selectedColumn?.column_name ?? f.column?.value?.column_name;
+            const tableName: string | undefined = f.selectedTable?.table_name ?? f.table?.value;
+            const items: any[] = Array.isArray(f.selectedItems) ? f.selectedItems : [];
+            if (!columnName || !tableName || items.length === 0) continue;
+
+            const isDate = columnType === 'date';
+            const v1 = items[0];
+            const v2 = isDate ? (items[1] ?? v1) : undefined; // fecha única seleccionada → mismo día como rango
+
+            result.push({
+                filter_id: f.id,
+                filter_table: tableName,
+                filter_column: columnName,
+                filter_column_type: columnType,
+                filter_type: isDate ? 'between' : 'in',
+                filter_elements: isDate
+                    ? [{ value1: v1 ? [v1] : [] }, { value2: v2 ? [v2] : [] }]
+                    : [{ value1: items }],
+                isGlobal: true,
+            });
+        } catch (_) { /* filtro con forma inesperada: se omite, no se aplica a medias */ }
+    }
+    return result;
+}
+

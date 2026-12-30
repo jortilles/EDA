@@ -6907,6 +6907,10 @@ OR<ph id="5"/>
   <source>DISPONIBLE</source>
   <target>AVAILABLE</target>
 </trans-unit>
+<trans-unit id="aiStrictCharts" datatype="html">
+  <source>NO GENERAR GRÁFICOS COMO RESPUESTA</source>
+  <target>DO NOT GENERATE CHARTS IN RESPONSES</target>
+</trans-unit>
 <trans-unit id="navegableFrom" datatype="html">
   <source>Navegable desde</source>
   <target>Navegable from</target>
