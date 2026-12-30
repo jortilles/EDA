@@ -12,6 +12,7 @@ import {
     filterDatasourceForAI,
     detectRankingIntent,
     formatStoredDashboardFilters,
+    getAnthropicConfig,
 } from './mcp.helpers';
 
 // ============================================================
@@ -32,6 +33,11 @@ interface BarChartPayload {
 }
 
 function generateBarChart(columnas: string[], filas: any[][]): BarChartPayload | null {
+    // STRICT_CHARTS ("NO GENERAR GRÁFICOS COMO RESPUESTA" en ai-management): el toggle antes
+    // solo añadía CHART_HONESTY_RULE al prompt (no afirmar gráficos no generados), pero no
+    // impedía generarlos de verdad. Cortarlo aquí, en el único punto de generación, hace que
+    // la UI cumpla lo que dice su etiqueta actual.
+    if (getAnthropicConfig().STRICT_CHARTS) return null;
     if (columnas.length < 2 || filas.length < 2) return null;
 
     const samples = filas.slice(0, Math.min(8, filas.length));
