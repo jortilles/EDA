@@ -94,6 +94,23 @@ export class HomePage implements OnInit, OnDestroy {
 
   isArray = Array.isArray;
 
+  // Info-icon tooltip: positioned via `fixed` + computed coords (not `absolute`) so it escapes
+  // the `overflow-hidden` on the <main> layout wrapper instead of being clipped by it when a card
+  // sits near the left edge of the grid (it was rendering behind the left sidebar). `position:
+  // fixed` itself is a static CSS class (never in the flow, even pre-hover); only its coordinates
+  // come from here. Width stays content-sized (w-max/max-w in the template) instead of a fixed
+  // 32rem, so short content (most reports) doesn't leave a big empty strip on the right.
+  infoTooltipStyle: { [key: string]: string } = {};
+
+  onInfoIconEnter(event: MouseEvent, tooltipEl: HTMLElement): void {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect();
+    const margin = 8;
+    const width = tooltipEl.offsetWidth;
+    const left = Math.max(margin, Math.min(rect.right - width, window.innerWidth - width - margin));
+    const bottom = window.innerHeight - rect.top + 4;
+    this.infoTooltipStyle = { left: `${left}px`, bottom: `${bottom}px` };
+  }
+
   // ---- Drag & drop: dashboards/folders across visibility columns and tag folders ----
   private isCdkDragging = false;
   private draggedEl: HTMLElement | null = null;
