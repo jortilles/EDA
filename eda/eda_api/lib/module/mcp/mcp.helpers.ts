@@ -287,6 +287,82 @@ export function detectRankingIntent(q: string): { topN: number | null; direction
 }
 
 // --- Filtros globales del dashboard guardados en BD (dashboard.config.filters) ---
+// ============================================================
+// RANGOS DE FECHA DINÁMICOS ("esta semana", "mes en curso"...)
+// ============================================================
+// Réplica server-side de DateUtils.getRange() (eda_app/.../date-utils.service.ts).
+// El navegador recalcula estos rangos cada vez que abre el dashboard; lo guardado en Mongo
+// (selectedItems / filter_elements) es solo una foto fija del día en que se guardó/abrió por
+// última vez. El asistente no tiene navegador, así que si quiere el mismo dato que ve el
+// usuario en pantalla hoy, tiene que recalcular el rango él mismo — no basta con omitirlo.
+function toISODate(d: Date): string {
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+function addDays(d: Date, n: number): Date { const r = new Date(d); r.setDate(r.getDate() + n); return r; }
+function addMonths(d: Date, n: number): Date { const r = new Date(d); r.setMonth(r.getMonth() + n); return r; }
+function addYears(d: Date, n: number): Date { const r = new Date(d); r.setFullYear(r.getFullYear() + n); return r; }
+function startOfMonth(d: Date): Date { return new Date(d.getFullYear(), d.getMonth(), 1); }
+function endOfMonth(d: Date): Date { return new Date(d.getFullYear(), d.getMonth() + 1, 0); }
+function startOfYear(d: Date): Date { return new Date(d.getFullYear(), 0, 1); }
+function endOfYear(d: Date): Date { return new Date(d.getFullYear(), 11, 31); }
+function startOfQuarter(d: Date): Date { const q = Math.floor(d.getMonth() / 3); return new Date(d.getFullYear(), q * 3, 1); }
+function endOfQuarter(d: Date): Date { const q = Math.floor(d.getMonth() / 3); return new Date(d.getFullYear(), q * 3 + 3, 0); }
+function startOfIsoWeek(d: Date): Date { const r = new Date(d); const day = r.getDay() || 7; if (day !== 1) r.setDate(r.getDate() - (day - 1)); return r; }
+function endOfIsoWeek(d: Date): Date { const r = startOfIsoWeek(d); return addDays(r, 6); }
+
+/** Resuelve un preset de DateUtils.getRange() a fechas reales de hoy. null = preset no soportado
+ *  aquí (el llamador debe omitir el filtro antes que aplicarlo con una fecha equivocada). */
+export function resolveDynamicRange(range: string): [string, string] | null {
+    const today = new Date();
+    switch (range) {
+        case 'all':
+        case 'beforeTodayIncluded':   return [toISODate(new Date(1939, 0, 1)), toISODate(today)];
+        case 'null':                  return [toISODate(new Date(1900, 0, 1)), toISODate(new Date(1900, 0, 1))];
+        case 'today':                 return [toISODate(today), toISODate(today)];
+        case 'yesterday':             return [toISODate(addDays(today, -1)), toISODate(addDays(today, -1))];
+        case 'beforeYesterday':       return [toISODate(addDays(today, -2)), toISODate(addDays(today, -2))];
+        case 'tomorrow':              return [toISODate(addDays(today, 1)), toISODate(addDays(today, 1))];
+        case 'pastTomorrow':          return [toISODate(addDays(today, 2)), toISODate(addDays(today, 2))];
+        case 'weekStart':             return [toISODate(startOfIsoWeek(today)), toISODate(today)];
+        case 'weekStartFull':         return [toISODate(startOfIsoWeek(today)), toISODate(endOfIsoWeek(today))];
+        case 'pastWeek':              { const d = addDays(today, -7); return [toISODate(startOfIsoWeek(d)), toISODate(d)]; }
+        case 'pastWeekFull':          { const d = addDays(today, -7); const mon = startOfIsoWeek(d); return [toISODate(mon), toISODate(addDays(mon, 6))]; }
+        case 'nextWeek':              { const d = addDays(today, 7); return [toISODate(startOfIsoWeek(d)), toISODate(endOfIsoWeek(d))]; }
+        case 'monthStart':            return [toISODate(startOfMonth(today)), toISODate(today)];
+        case 'monthStartFull':        return [toISODate(startOfMonth(today)), toISODate(endOfMonth(today))];
+        case 'pastMonth':             { const d = addMonths(today, -1); return [toISODate(startOfMonth(d)), toISODate(d)]; }
+        case 'pastMonthFull':         { const d = addMonths(today, -1); return [toISODate(startOfMonth(d)), toISODate(endOfMonth(d))]; }
+        case 'nextMonth':             { const d = addMonths(today, 1); return [toISODate(startOfMonth(d)), toISODate(endOfMonth(d))]; }
+        case 'monthStartPreviousYear': { const d = addYears(today, -1); return [toISODate(startOfMonth(d)), toISODate(d)]; }
+        case 'monthFullPreviousYear':  { const d = addYears(today, -1); return [toISODate(startOfMonth(d)), toISODate(endOfMonth(d))]; }
+        case 'yearStart':             return [toISODate(startOfYear(today)), toISODate(today)];
+        case 'yearStartFull':         return [toISODate(startOfYear(today)), toISODate(endOfYear(today))];
+        case 'yearStartPreviousYear':     { const d = addYears(today, -1); return [toISODate(startOfYear(d)), toISODate(d)]; }
+        case 'yearStartPreviousYearFull': { const d = addYears(today, -1); return [toISODate(startOfYear(d)), toISODate(endOfYear(d))]; }
+        case 'nextYear':              { const d = addYears(today, 1); return [toISODate(startOfYear(d)), toISODate(endOfYear(d))]; }
+        case 'quarterStart':          return [toISODate(startOfQuarter(today)), toISODate(today)];
+        case 'lastQuarter':           { const d = addMonths(today, -3); return [toISODate(startOfQuarter(d)), toISODate(endOfQuarter(d))]; }
+        case 'nextQuarter':           { const d = addMonths(today, 3); return [toISODate(startOfQuarter(d)), toISODate(endOfQuarter(d))]; }
+        case 'last3':   return [toISODate(addDays(today, -2)), toISODate(today)];
+        case 'last7':   return [toISODate(addDays(today, -6)), toISODate(today)];
+        case 'last15':  return [toISODate(addDays(today, -14)), toISODate(today)];
+        case 'last30':  return [toISODate(addDays(today, -29)), toISODate(today)];
+        case 'last60':  return [toISODate(addDays(today, -59)), toISODate(today)];
+        case 'last90':  return [toISODate(addDays(today, -89)), toISODate(today)];
+        case 'last120': return [toISODate(addDays(today, -119)), toISODate(today)];
+        case 'last365': return [toISODate(addDays(today, -364)), toISODate(today)];
+        case 'next3':   return [toISODate(addDays(today, 1)), toISODate(addDays(today, 3))];
+        case 'next7':   return [toISODate(addDays(today, 1)), toISODate(addDays(today, 7))];
+        case 'next15':  return [toISODate(addDays(today, 1)), toISODate(addDays(today, 15))];
+        case 'next30':  return [toISODate(addDays(today, 1)), toISODate(addDays(today, 30))];
+        case 'next60':  return [toISODate(addDays(today, 1)), toISODate(addDays(today, 60))];
+        case 'next90':  return [toISODate(addDays(today, 1)), toISODate(addDays(today, 90))];
+        case 'next120': return [toISODate(addDays(today, 1)), toISODate(addDays(today, 120))];
+        case 'next365': return [toISODate(addDays(today, 1)), toISODate(addDays(today, 365))];
+        default: return null; // preset no reconocido (o 'customDate'): que decida el llamador
+    }
+}
+
 // Formato RAW tal y como los guarda GlobalFilterComponent: selectedColumn, selectedTable,
 // selectedItems, etc. (ver eda_app GlobalFiltersService.formatFilter). Cuando el usuario
 // pregunta desde una sesión/pestaña distinta a la del dashboard abierto, esto es lo único
@@ -301,14 +377,22 @@ export function formatStoredDashboardFilters(rawFilters: any[]): any[] {
         try {
             if (!f?.isGlobal) continue;
             if (f.pathList) continue; // filtro dependiente/árbol: demasiado complejo para replicar aquí con seguridad
-            // dynamicValue falta en filtros legacy guardados antes de que existiera ese campo (el
-            // frontend lo rellena al vuelo a partir de selectedRange, ver normalizeLegacyFilter en
-            // global-filters.service.ts) — por eso aquí solo miramos selectedRange, igual que él.
-            if (f.selectedRange && f.selectedRange !== 'customDate') continue; // rango dinámico ("esta semana"...): requiere resolver fechas, se omite
             const columnType: string | undefined = f.selectedColumn?.column_type ?? f.column?.value?.column_type;
             const columnName: string | undefined = f.selectedColumn?.column_name ?? f.column?.value?.column_name;
             const tableName: string | undefined = f.selectedTable?.table_name ?? f.table?.value;
-            const items: any[] = Array.isArray(f.selectedItems) ? f.selectedItems : [];
+
+            // dynamicValue falta en filtros legacy guardados antes de que existiera ese campo (el
+            // frontend lo rellena al vuelo a partir de selectedRange, ver normalizeLegacyFilter en
+            // global-filters.service.ts) — por eso aquí solo miramos selectedRange, igual que él.
+            // Si es un rango dinámico ("mes en curso", "esta semana"...), lo recalculamos a hoy en
+            // vez de usar el selectedItems guardado, que es solo una foto fija de cuando se guardó
+            // el dashboard. Si el preset no está soportado, se omite — mejor no aplicar nada que
+            // aplicar una fecha equivocada.
+            const isDynamicRange = !!f.selectedRange && f.selectedRange !== 'customDate';
+            const resolvedRange = isDynamicRange ? resolveDynamicRange(f.selectedRange) : null;
+            if (isDynamicRange && !resolvedRange) continue;
+
+            const items: any[] = resolvedRange ?? (Array.isArray(f.selectedItems) ? f.selectedItems : []);
             if (!columnName || !tableName || items.length === 0) continue;
 
             const isDate = columnType === 'date';

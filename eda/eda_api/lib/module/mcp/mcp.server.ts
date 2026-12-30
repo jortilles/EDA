@@ -12,6 +12,7 @@ import {
     filterDatasourceForAI,
     detectRankingIntent,
     formatStoredDashboardFilters,
+    resolveDynamicRange,
     getAnthropicConfig,
 } from './mcp.helpers';
 
@@ -584,6 +585,26 @@ export function createMcpServer(requestUser?: any, dashboardContext?: DashboardC
                                     ...dashboardContext.filters,
                                 ];
                                 console.log(`[MCP] panel ${idx} — filtros en vivo del dashboard aplicados sobre:`, [...liveColumns].join(', '));
+                            }
+
+                            // A panel's own saved filters (not in the global filter bar) can also carry a
+                            // dynamic range (e.g. this panel's own "last 365 days") baked in as a frozen
+                            // date from whenever the dashboard was last saved/opened — same staleness bug
+                            // as the global bar, just scoped to one panel. Re-resolve those to today too;
+                            // if the preset isn't recognized, drop the filter rather than keep a wrong date.
+                            if (Array.isArray(innerQuery.filters) && innerQuery.filters.length > 0) {
+                                innerQuery.filters = innerQuery.filters.map((f: any) => {
+                                    if (!f?.selectedRange || f.selectedRange === 'customDate') return f;
+                                    const resolved = resolveDynamicRange(f.selectedRange);
+                                    if (!resolved) return null;
+                                    console.log(`[MCP] panel ${idx} — filtro de panel con rango dinámico "${f.selectedRange}" recalculado a hoy sobre:`, f.filter_column);
+                                    return {
+                                        ...f,
+                                        filter_type: 'between',
+                                        filter_elements: [{ value1: [resolved[0]] }, { value2: [resolved[1]] }],
+                                        filter_codes: [{ value1: [resolved[0]] }, { value2: [resolved[1]] }],
+                                    };
+                                }).filter(Boolean);
                             }
 
                             // Filtrar campos con ia_visibility=NONE
