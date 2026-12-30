@@ -301,7 +301,10 @@ export function formatStoredDashboardFilters(rawFilters: any[]): any[] {
         try {
             if (!f?.isGlobal) continue;
             if (f.pathList) continue; // filtro dependiente/árbol: demasiado complejo para replicar aquí con seguridad
-            if (f.dynamicValue && f.selectedRange && f.selectedRange !== 'customDate') continue; // rango dinámico ("esta semana"...): requiere resolver fechas, se omite
+            // dynamicValue falta en filtros legacy guardados antes de que existiera ese campo (el
+            // frontend lo rellena al vuelo a partir de selectedRange, ver normalizeLegacyFilter en
+            // global-filters.service.ts) — por eso aquí solo miramos selectedRange, igual que él.
+            if (f.selectedRange && f.selectedRange !== 'customDate') continue; // rango dinámico ("esta semana"...): requiere resolver fechas, se omite
             const columnType: string | undefined = f.selectedColumn?.column_type ?? f.column?.value?.column_type;
             const columnName: string | undefined = f.selectedColumn?.column_name ?? f.column?.value?.column_name;
             const tableName: string | undefined = f.selectedTable?.table_name ?? f.table?.value;
